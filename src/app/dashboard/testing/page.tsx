@@ -33,7 +33,9 @@ function describe(e: LoggedEvent["event"]): string {
     case "bootstrap_failed":
       return `${e.reason} · ${e.elapsedMs} ms`;
     case "queue_started":
-      return `${e.format} · ${e.frameCount} frames · ${e.keyframes} keyframes after frame 0`;
+      return `${e.format} · ${e.frameCount} frames · checking ${e.keyframes} of ${e.totalKeyframes} keyframes after frame 0${
+        e.format === "v3" ? " (one random keyframe per 0.5 s window)" : ""
+      }`;
     case "keyframe":
       return `#${e.index} @ ${e.time.toFixed(2)}s → ${e.result} (${e.reason}) · ${e.checkMs} ms · playhead ${e.mediaTime.toFixed(2)}s`;
     case "seek":
@@ -109,7 +111,9 @@ export default function VerificationTestingPage() {
         .find((later) => later.event.type === "keyframe" && Math.abs(later.event.time - floor) < 0.05);
       if (hit) seekLatencies.push(hit.atMs - e.atMs);
     });
+    const lastCheckedTime = kf.reduce((m, k) => Math.max(m, k.time), 0);
     return {
+      checksPerSecond: lastCheckedTime > 0 ? kf.length / lastCheckedTime : null,
       verified: kf.filter((k) => k.result === "verified").length,
       skipped: kf.filter((k) => k.result === "skipped").length,
       failed: kf.filter((k) => k.result === "failed").length,
@@ -238,6 +242,10 @@ export default function VerificationTestingPage() {
           <Stat
             label="Check time p50 / p95 / max"
             value={summary.p50 === null ? "-" : `${summary.p50} / ${summary.p95} / ${summary.max} ms`}
+          />
+          <Stat
+            label="Checks per second of video"
+            value={summary.checksPerSecond === null ? "-" : summary.checksPerSecond.toFixed(2)}
           />
           <Stat
             label="Seek → floor keyframe checked"

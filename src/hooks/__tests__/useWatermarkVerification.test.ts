@@ -1,5 +1,9 @@
 import {act, renderHook, waitFor} from "@testing-library/react";
-import {KEYFRAME_VERIFY_DEADLINE_MS, useWatermarkVerification} from "../useWatermarkVerification";
+import {
+  KEYFRAME_VERIFY_DEADLINE_MS,
+  useWatermarkVerification,
+  type VerificationDebugEvent,
+} from "../useWatermarkVerification";
 import {
   getFrameYFromWasm,
   getFrameYuvFromWasm,
@@ -70,6 +74,9 @@ function v3Reading(userId: number, signatureByte: number | null): V3FrameReading
     codewords: new Uint8Array(288),
   };
 }
+
+/** Every frame a keyframe (every-frame watermarking, N=1): 60 frames at 30 fps. */
+const DENSE_KEYFRAMES = Array.from({length: 60}, (_, i) => ({index: i, time: i / 30}));
 
 /** Minimal HTMLVideoElement stand-in with requestVideoFrameCallback. */
 function fakeVideo() {
@@ -269,6 +276,22 @@ describe("useWatermarkVerification (viewer)", () => {
       const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v2.mp4", {enabled: true}));
       await waitFor(() => expect(result.current.status).toBe("failed"));
     });
+
+    it("still checks every keyframe (no window sampling for v2)", async () => {
+      mockedGetWasmVideoTrackInfo.mockResolvedValue({
+        nbSamples: 60,
+        width: 4,
+        height: 4,
+        keyframes: DENSE_KEYFRAMES,
+      });
+      const {ref} = fakeVideo();
+      const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v2-dense.mp4", {enabled: true}));
+      await waitFor(() => expect(mockedGetFrameYFromWasm).toHaveBeenCalledWith("https://example.com/v2-dense.mp4", 59));
+      await flushAsync();
+      const checked = mockedGetFrameYFromWasm.mock.calls.map(([, i]) => i);
+      expect(checked).toEqual(Array.from({length: 59}, (_, i) => i + 1));
+      expect(result.current.status).toBe("verified");
+    });
   });
 
   describe("watermark format v3", () => {
@@ -385,6 +408,52 @@ describe("useWatermarkVerification (viewer)", () => {
           jest.advanceTimersByTime(1500);
         });
         expect(result.current.status).toBe("failed");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("checks one keyframe per 0.5 s window when every frame is a keyframe (N=1)", async () => {
+      mockedGetWasmVideoTrackInfo.mockResolvedValue({nbSamples: 60, width: 1000, height: 4, keyframes: DENSE_KEYFRAMES});
+      const {ref, video} = fakeVideo();
+      const events: VerificationDebugEvent[] = [];
+      const {result} = renderHook(() =>
+        useWatermarkVerification(ref, "https://example.com/v3-dense.mp4", {
+          enabled: true,
+          onDebugEvent: (e) => events.push(e),
+        })
+      );
+      // frames 1..59 at 30 fps span windows 0..3 (t < 2 s): 4 checks, after the frame-0 bootstrap decode
+      await waitFor(() => expect(events.filter((e) => e.type === "keyframe")).toHaveLength(4));
+      for (let i = 0; i < 5; i++) await flushAsync();
+      const ongoing = mockedGetFrameYuvFromWasm.mock.calls.map(([, i]) => i).filter((i) => i !== 0);
+      expect(ongoing).toHaveLength(4);
+      expect(ongoing.map((i) => Math.floor(i / 15))).toEqual([0, 1, 2, 3]); // one per window, in order
+      expect(events.find((e) => e.type === "queue_started")).toMatchObject({keyframes: 4, totalKeyframes: 59});
+      expect(result.current.status).toBe("verified");
+      expect(video.pause).not.toHaveBeenCalled();
+    });
+
+    it("applies the deadline to sampled keyframes only", async () => {
+      jest.useFakeTimers();
+      try {
+        mockedGetWasmVideoTrackInfo.mockResolvedValue({
+          nbSamples: 60,
+          width: 1000,
+          height: 4,
+          keyframes: DENSE_KEYFRAMES,
+        });
+        const {ref, present} = fakeVideo();
+        const {result} = renderHook(() =>
+          useWatermarkVerification(ref, "https://example.com/v3-dense-deadline.mp4", {enabled: true})
+        );
+        for (let i = 0; i < 40 && mockedGetFrameYuvFromWasm.mock.calls.length < 5; i++) await flushAsync();
+        expect(result.current.status).toBe("verified");
+        present(1.9); // the playhead passed 56 keyframes; only the 4 sampled ones are tracked, all verified
+        await act(async () => {
+          jest.advanceTimersByTime(KEYFRAME_VERIFY_DEADLINE_MS * 2);
+        });
+        expect(result.current.status).toBe("verified");
       } finally {
         jest.useRealTimers();
       }
