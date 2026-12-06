@@ -1,4 +1,14 @@
 import '@testing-library/jest-dom'
+import {webcrypto} from 'crypto'
+import {TextDecoder as UtilTextDecoder, TextEncoder as UtilTextEncoder} from 'util'
+
+if (typeof global.TextEncoder === 'undefined') {
+  global.TextEncoder = UtilTextEncoder
+  global.TextDecoder = UtilTextDecoder
+}
+if (!global.crypto?.subtle) {
+  Object.defineProperty(global, 'crypto', {value: webcrypto})
+}
 
 // Mock Next.js router
 jest.mock('next/navigation', () => ({

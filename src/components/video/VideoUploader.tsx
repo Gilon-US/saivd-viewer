@@ -8,6 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useVideoUpload, UploadResult } from '@/hooks/useVideoUpload';
+import { isSaivdFile, openSaivdFile } from '@/lib/open-saivd-file';
 
 type VideoUploaderProps = {
   onUploadComplete?: (result: UploadResult) => void;
@@ -23,6 +24,7 @@ export function VideoUploader({
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [decrypting, setDecrypting] = useState(false);
   
   const { uploadVideo, cancelUpload, uploads } = useVideoUpload();
   
@@ -44,9 +46,31 @@ export function VideoUploader({
   }, [selectedVideo]);
   
   const handleFilesSelected = (files: File[]) => {
-    const videoFile = files.length > 0 ? files[0] : null;
-    setSelectedVideo(videoFile);
+    const picked = files.length > 0 ? files[0] : null;
+    if (!picked) {
+      setSelectedVideo(null);
+      setError(null);
+      return;
+    }
+    if (!isSaivdFile(picked)) {
+      setSelectedVideo(picked);
+      setError(null);
+      return;
+    }
+
+    setSelectedVideo(null);
     setError(null);
+    setDecrypting(true);
+    void openSaivdFile(picked)
+      .then((opened) => {
+        setSelectedVideo(opened);
+      })
+      .catch((openError: unknown) => {
+        setError(openError instanceof Error ? openError.message : 'Could not open this protected file');
+      })
+      .finally(() => {
+        setDecrypting(false);
+      });
   };
   
   const handleUpload = async () => {
@@ -91,12 +115,20 @@ export function VideoUploader({
     <div className={`space-y-6 ${className}`}>
       <FileUploader
         accept={{
-          'video/*': ['.mp4', '.mov', '.avi', '.webm']
+          'video/*': ['.mp4', '.mov', '.avi', '.webm'],
+          'application/octet-stream': ['.saivd'],
         }}
         maxSize={maxSize}
         onFilesSelected={handleFilesSelected}
       />
       
+      {decrypting && (
+        <div className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+          <LoadingSpinner size="sm" />
+          Decrypting protected file…
+        </div>
+      )}
+
       {videoPreviewUrl && selectedVideo && (
         <Card>
           <CardContent className="p-4">

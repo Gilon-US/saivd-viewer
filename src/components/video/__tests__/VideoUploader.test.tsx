@@ -13,6 +13,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { VideoUploader } from '../VideoUploader';
 import { FileUploader } from '@/components/FileUploader';
 
+jest.mock('@/lib/open-saivd-file', () => ({
+  isSaivdFile: (file: File) => file.name.toLowerCase().endsWith('.saivd'),
+  openSaivdFile: jest.fn(),
+}));
+
 // Mock dependencies
 jest.mock('@/components/FileUploader', () => ({
   FileUploader: jest.fn(),
@@ -70,7 +75,10 @@ describe('VideoUploader Component', () => {
     // Check that FileUploader was called with correct props
     expect(FileUploader).toHaveBeenCalledWith(
       expect.objectContaining({
-        accept: { 'video/*': ['.mp4', '.mov', '.avi', '.webm'] },
+        accept: {
+          'video/*': ['.mp4', '.mov', '.avi', '.webm'],
+          'application/octet-stream': ['.saivd'],
+        },
         maxSize: 1000,
       }),
       expect.anything()

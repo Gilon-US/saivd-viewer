@@ -28,13 +28,21 @@ export default function FileUploader({
   const [error, setError] = useState<string | null>(null);
 
   const onDrop = useCallback((acceptedFiles: File[], fileRejections: FileRejection[]) => {
-    // Handle file rejections
-    if (fileRejections.length > 0) {
-      const rejection = fileRejections[0];
+    const allowsSaivd = Object.values(accept).some((extensions) => extensions.includes('.saivd'));
+    const saivdFiles = allowsSaivd
+      ? fileRejections
+          .filter((rejection) => rejection.file.name.toLowerCase().endsWith('.saivd') && rejection.errors.every((error) => error.code === 'file-invalid-type'))
+          .map((rejection) => rejection.file)
+      : [];
+    const otherRejections = fileRejections.filter((rejection) => !saivdFiles.includes(rejection.file));
+    const files = [...acceptedFiles, ...saivdFiles];
+
+    if (otherRejections.length > 0 && files.length === 0) {
+      const rejection = otherRejections[0];
       if (rejection.errors[0].code === 'file-too-large') {
         setError(`File is too large. Maximum size is ${maxSize / (1024 * 1024)}MB.`);
       } else if (rejection.errors[0].code === 'file-invalid-type') {
-        setError('Invalid file type. Please upload a video file.');
+        setError(allowsSaivd ? 'Invalid file type. Please upload a video or a .saivd file.' : 'Invalid file type. Please upload a video file.');
       } else {
         setError(rejection.errors[0].message);
       }
@@ -45,11 +53,11 @@ export default function FileUploader({
     setError(null);
     
     // Update selected files
-    setSelectedFiles(acceptedFiles);
+    setSelectedFiles(files);
     
     // Call parent callback
-    onFilesSelected(acceptedFiles);
-  }, [maxSize, onFilesSelected]);
+    onFilesSelected(files);
+  }, [accept, maxSize, onFilesSelected]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

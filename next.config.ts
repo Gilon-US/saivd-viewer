@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: !strictModeDisabledForSession,
   transpilePackages: ["@ffmpeg/ffmpeg", "@ffmpeg/util", "mp4box"],
+  serverExternalPackages: ["libsodium-wrappers"],
   /**
    * Strip diagnostic console output from production builds. Keeps console.error
    * and console.warn so real failures still surface in the browser console for
