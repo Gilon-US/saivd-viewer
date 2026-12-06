@@ -5,9 +5,8 @@ import {
   wasabiClient,
   WASABI_BUCKET,
   URL_EXPIRATION_SECONDS,
-  ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_SIZE,
 } from "@/lib/wasabi";
+import {getAllowedImageTypes, getMaxImageSizeBytes, getMinImageSizeBytes} from "@/lib/app-settings";
 import {v4 as uuidv4} from "uuid";
 
 /** Presigned POST for claim pipeline (and future uploads). PNG preferred for watermarks. */
@@ -33,26 +32,46 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!ALLOWED_IMAGE_TYPES.includes(contentType)) {
+    const [allowedImageTypes, maxImageSize, minImageSize] = await Promise.all([
+      getAllowedImageTypes(),
+      getMaxImageSizeBytes(),
+      getMinImageSizeBytes(),
+    ]);
+    const imageType = contentType === "image/jpg" ? "image/jpeg" : contentType;
+
+    if (!allowedImageTypes.includes(imageType)) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "validation_error",
-            message: `Invalid file type. Supported: ${ALLOWED_IMAGE_TYPES.join(", ")}`,
+            message: `Invalid file type. Supported: ${allowedImageTypes.join(", ")}`,
           },
         },
         {status: 400},
       );
     }
 
-    if (filesize > MAX_IMAGE_SIZE) {
+    if (minImageSize > 0 && filesize < minImageSize) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: "validation_error",
-            message: `File too large. Maximum size: ${MAX_IMAGE_SIZE / (1024 * 1024)}MB`,
+            message: `File too small. Minimum size: ${Math.round(minImageSize / 1024)}KB`,
+          },
+        },
+        {status: 400},
+      );
+    }
+
+    if (filesize > maxImageSize) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "validation_error",
+            message: `File too large. Maximum size: ${(maxImageSize / (1024 * 1024)).toLocaleString("en-US")}MB`,
           },
         },
         {status: 400},
@@ -67,7 +86,7 @@ export async function POST(request: NextRequest) {
       Key: key,
       Fields: {"Content-Type": contentType},
       Conditions: [
-        ["content-length-range", 0, MAX_IMAGE_SIZE],
+        ["content-length-range", 0, maxImageSize],
         ["starts-with", "$Content-Type", "image/"],
       ],
       Expires: URL_EXPIRATION_SECONDS,

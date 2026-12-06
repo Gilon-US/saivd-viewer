@@ -11,6 +11,8 @@ import {useImages} from "@/hooks/useImages";
 import {cn} from "@/lib/utils";
 import {UploadIcon, RefreshCwIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
+import type {LibraryKind} from "@/lib/library-file";
+import type {LibraryUploadResult} from "@/components/media/LibraryUploader";
 
 export type MediaTab = "videos" | "images";
 
@@ -42,10 +44,15 @@ export function MediaDashboard({initialTab = "videos"}: MediaDashboardProps) {
     else refreshImages();
   };
 
-  const handleUploadComplete = () => {
-    if (activeTab === "videos") {
-      setTimeout(() => refresh(), 1000);
-    }
+  const handleUploadComplete = (result: LibraryUploadResult) => {
+    if (result.kind === "image") setTimeout(() => refreshImages(), 500);
+    else setTimeout(() => refresh(), 1000);
+  };
+
+  const handleUploadClose = (savedKind?: LibraryKind) => {
+    setIsUploadModalOpen(false);
+    if (savedKind === "image" && activeTab !== "images") router.push(IMAGES_PATH);
+    if (savedKind === "video" && activeTab !== "videos") router.push(VIDEOS_PATH);
   };
 
   const isRefreshing = activeTab === "videos" ? isLoading : imagesLoading;
@@ -120,7 +127,7 @@ export function MediaDashboard({initialTab = "videos"}: MediaDashboardProps) {
 
       <UploadModal
         isOpen={isUploadModalOpen}
-        onClose={() => setIsUploadModalOpen(false)}
+        onClose={handleUploadClose}
         onUploadComplete={handleUploadComplete}
       />
     </div>

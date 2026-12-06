@@ -2,6 +2,7 @@ import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {HeadObjectCommand} from "@aws-sdk/client-s3";
 import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
+import {duplicateLibraryMessage, sameLibraryVideo} from "@/lib/library-duplicates";
 
 /**
  * POST /api/videos/confirm
@@ -72,6 +73,27 @@ export async function POST(request: NextRequest) {
       wasabi_endpoint: process.env.WASABI_ENDPOINT,
       wasabi_bucket: WASABI_BUCKET,
     });
+
+    const {data: existingVideos, error: lookupError} = await supabase
+      .from("videos")
+      .select("filename")
+      .eq("user_id", userData.user.id)
+      .limit(10000);
+
+    if (lookupError) {
+      console.error("Error checking existing videos:", lookupError);
+      return NextResponse.json(
+        {success: false, error: {code: "database_error", message: "Failed to check existing videos"}},
+        {status: 500}
+      );
+    }
+
+    if (sameLibraryVideo(filename, existingVideos ?? [])) {
+      return NextResponse.json(
+        {success: false, error: {code: "duplicate", message: duplicateLibraryMessage("video", filename)}},
+        {status: 409}
+      );
+    }
 
     // Thumbnail generation is now handled in the browser via preview_thumbnail_data
     // Server-side thumbnail generation can be added later as an enhancement

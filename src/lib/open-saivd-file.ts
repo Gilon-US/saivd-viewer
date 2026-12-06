@@ -1,4 +1,11 @@
-import {decryptEnvelope, readEnvelopeId, videoTypeForFilename, type EnvelopeVersion} from "@/lib/saivd-envelope";
+import {
+  decryptEnvelope,
+  imageTypeForFilename,
+  readEnvelopeId,
+  sniffImageType,
+  videoTypeForFilename,
+  type EnvelopeVersion,
+} from "@/lib/saivd-envelope";
 
 function bytesFromBase64(value: string): Uint8Array {
   const binary = atob(value);
@@ -31,6 +38,21 @@ export async function openSaivdFile(file: File): Promise<File> {
     version: version as EnvelopeVersion,
     filename,
   });
+  const declared = payload.data?.assetType === "image" ? "image" : payload.data?.assetType === "video" ? "video" : null;
+  const sniffed = sniffImageType(plain);
+  const assetType = declared ?? (sniffed ? "image" : "video");
+  const type = assetType === "image" ? sniffed ?? imageTypeForFilename(filename) : videoTypeForFilename(filename);
+  const recoveredName = assetType === "image" ? filenameForImageType(filename, type) : filename;
   const body = plain.buffer.slice(plain.byteOffset, plain.byteOffset + plain.byteLength) as ArrayBuffer;
-  return new File([body], filename, {type: videoTypeForFilename(filename)});
+  return new File([body], recoveredName, {type});
+}
+
+function filenameForImageType(filename: string, type: string): string {
+  const ext = type === "image/jpeg" ? "jpg" : type === "image/webp" ? "webp" : type === "image/gif" ? "gif" : "png";
+  const stem = filename.replace(/\.[^/.]+$/, "") || "image";
+  return `${stem}.${ext}`;
+}
+
+export function isImageFile(file: File): boolean {
+  return file.type.startsWith("image/");
 }

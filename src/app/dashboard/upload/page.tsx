@@ -2,11 +2,10 @@
 
 import {useState, FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
-import {VideoUploader} from '@/components/video/VideoUploader';
+import {LibraryUploader, type LibraryUploadResult} from '@/components/media/LibraryUploader';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {ArrowLeftIcon, HardDriveUploadIcon, LinkIcon} from 'lucide-react';
-import {UploadResult} from '@/hooks/useVideoUpload';
 import {cn} from '@/lib/utils';
 
 type Tab = 'disk' | 'link';
@@ -21,13 +20,13 @@ function extractClaimToken(input: string): string | null {
 
 export default function UploadPage() {
   const [uploadComplete, setUploadComplete] = useState(false);
-  const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
+  const [uploadResult, setUploadResult] = useState<LibraryUploadResult | null>(null);
   const [tab, setTab] = useState<Tab>('disk');
   const [claimLink, setClaimLink] = useState('');
   const [claimError, setClaimError] = useState<string | null>(null);
   const router = useRouter();
 
-  const handleUploadComplete = (result: UploadResult) => {
+  const handleUploadComplete = (result: LibraryUploadResult) => {
     setUploadResult(result);
     setUploadComplete(true);
   };
@@ -83,9 +82,9 @@ export default function UploadPage() {
           {tab === 'disk' && (
             <>
               <p className="text-gray-500 dark:text-gray-400 mb-6">
-                Supported formats: MP4, MOV, AVI, WEBM. Maximum file size: 500MB.
+                Select a protected .saivd file. An image inside it is saved in My Images. A video inside it is saved in My Videos. Size and type limits are set in Settings → General.
               </p>
-              <VideoUploader onUploadComplete={handleUploadComplete} />
+              <LibraryUploader onUploadComplete={handleUploadComplete} />
             </>
           )}
 
@@ -126,11 +125,15 @@ export default function UploadPage() {
               Upload Complete!
             </h2>
             <p className="text-gray-600 dark:text-gray-400 mb-4">
-              Your video has been uploaded successfully and is now available in your video library.
+              {uploadResult?.kind === 'image'
+                ? 'Your image has been uploaded and is now in your image library.'
+                : 'Your video has been uploaded successfully and is now available in your video library.'}
             </p>
             {uploadResult && (
               <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg text-left max-w-md mx-auto">
-                <h3 className="font-medium mb-2 text-gray-900 dark:text-gray-100">Video Details</h3>
+                <h3 className="font-medium mb-2 text-gray-900 dark:text-gray-100">
+                  {uploadResult.kind === 'image' ? 'Image details' : 'Video details'}
+                </h3>
                 <p className="text-sm text-gray-700 dark:text-gray-300">
                   <span className="font-medium">Filename:</span> {uploadResult.filename}
                 </p>
@@ -139,10 +142,10 @@ export default function UploadPage() {
           </div>
           <div className="flex justify-center gap-3">
             <Button variant="outline" onClick={() => { setUploadComplete(false); setUploadResult(null); }}>
-              Upload Another Video
+              Upload another file
             </Button>
-            <Button onClick={() => router.push('/dashboard/videos')}>
-              View My Videos
+            <Button onClick={() => router.push(uploadResult?.kind === 'image' ? '/dashboard/images' : '/dashboard/videos')}>
+              {uploadResult?.kind === 'image' ? 'View My Images' : 'View My Videos'}
             </Button>
           </div>
         </div>

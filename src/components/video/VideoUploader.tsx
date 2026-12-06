@@ -8,7 +8,10 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useVideoUpload, UploadResult } from '@/hooks/useVideoUpload';
-import { isSaivdFile, openSaivdFile } from '@/lib/open-saivd-file';
+import { sameLibraryFilename, type LibraryName } from '@/lib/library-duplicates';
+import { DuplicateNamePrompt, fileWithName } from '@/components/media/DuplicateNamePrompt';
+import { MAX_VIDEO_BYTES } from '@/lib/library-file';
+import { isImageFile, isSaivdFile, openSaivdFile } from '@/lib/open-saivd-file';
 
 type VideoUploaderProps = {
   onUploadComplete?: (result: UploadResult) => void;
@@ -19,12 +22,15 @@ type VideoUploaderProps = {
 export function VideoUploader({ 
   onUploadComplete, 
   className = '',
-  maxSize = 500 * 1024 * 1024, // 500MB
+  maxSize = MAX_VIDEO_BYTES,
 }: VideoUploaderProps) {
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [decrypting, setDecrypting] = useState(false);
+  const [duplicate, setDuplicate] = useState(false);
+  const [checkingDuplicate, setCheckingDuplicate] = useState(false);
+  const [libraryNames, setLibraryNames] = useState<LibraryName[]>([]);
   
   const { uploadVideo, cancelUpload, uploads } = useVideoUpload();
   
@@ -44,6 +50,39 @@ export function VideoUploader({
       URL.revokeObjectURL(url);
     };
   }, [selectedVideo]);
+
+  useEffect(() => {
+    if (!selectedVideo) {
+      setDuplicate(false);
+      setCheckingDuplicate(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingDuplicate(true);
+    setDuplicate(false);
+
+    void fetch('/api/videos/dedup-index', {credentials: 'include'})
+      .then(async (response) => {
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body?.success) return [] as LibraryName[];
+        const videos = (body.data?.videos ?? []) as LibraryName[];
+        return videos;
+      })
+      .then((names) => {
+        if (cancelled) return;
+        setLibraryNames(names);
+        if (sameLibraryFilename(selectedVideo.name, names)) setDuplicate(true);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCheckingDuplicate(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedVideo]);
   
   const handleFilesSelected = (files: File[]) => {
     const picked = files.length > 0 ? files[0] : null;
@@ -53,8 +92,8 @@ export function VideoUploader({
       return;
     }
     if (!isSaivdFile(picked)) {
-      setSelectedVideo(picked);
-      setError(null);
+      setSelectedVideo(null);
+      setError('Please upload a .saivd file.');
       return;
     }
 
@@ -63,6 +102,10 @@ export function VideoUploader({
     setDecrypting(true);
     void openSaivdFile(picked)
       .then((opened) => {
+        if (isImageFile(opened)) {
+          setError('This is a protected image. Upload it from My Images.');
+          return;
+        }
         setSelectedVideo(opened);
       })
       .catch((openError: unknown) => {
@@ -73,26 +116,39 @@ export function VideoUploader({
       });
   };
   
-  const handleUpload = async () => {
-    if (!selectedVideo || isUploading) return; // Prevent multiple clicks
-    
+  const reportUploadError = (err: unknown) => {
+    if (err instanceof Error && err.name !== 'AbortError') {
+      setError(err.message || 'An error occurred during upload');
+    } else if (typeof err === 'object' && err !== null && 'message' in err) {
+      setError((err as { message: string }).message || 'An error occurred during upload');
+    } else {
+      setError('An unknown error occurred during upload');
+    }
+  };
+
+  const uploadNamed = async (file: File) => {
     try {
       setError(null);
-      const result = await uploadVideo(selectedVideo);
-      
+      const result = await uploadVideo(file);
       if (onUploadComplete) {
         onUploadComplete(result);
       }
     } catch (err: unknown) {
-      // Only set error if it's not an abort error (user cancelled)
-      if (err instanceof Error && err.name !== 'AbortError') {
-        setError(err.message || 'An error occurred during upload');
-      } else if (typeof err === 'object' && err !== null && 'message' in err) {
-        setError((err as { message: string }).message || 'An error occurred during upload');
-      } else {
-        setError('An unknown error occurred during upload');
-      }
+      reportUploadError(err);
     }
+  };
+
+  const handleUpload = () => {
+    if (!selectedVideo || isUploading || checkingDuplicate || duplicate) return;
+    void uploadNamed(selectedVideo);
+  };
+
+  const handleUseName = (nextName: string) => {
+    if (!selectedVideo || isUploading || checkingDuplicate) return;
+    if (!nextName.trim() || sameLibraryFilename(nextName, libraryNames)) return;
+    const renamed = fileWithName(selectedVideo, nextName);
+    setSelectedVideo(renamed);
+    void uploadNamed(renamed);
   };
   
   const handleCancel = () => {
@@ -115,9 +171,9 @@ export function VideoUploader({
     <div className={`space-y-6 ${className}`}>
       <FileUploader
         accept={{
-          'video/*': ['.mp4', '.mov', '.avi', '.webm'],
           'application/octet-stream': ['.saivd'],
         }}
+        invalidTypeMessage="Please upload a .saivd file."
         maxSize={maxSize}
         onFilesSelected={handleFilesSelected}
       />
@@ -166,7 +222,7 @@ export function VideoUploader({
             </Button>
             <Button 
               onClick={handleUpload}
-              disabled={isUploading}
+              disabled={isUploading || checkingDuplicate || duplicate}
             >
               {isUploading ? (
                 <>
@@ -199,6 +255,17 @@ export function VideoUploader({
         </>
       )}
       
+      {duplicate && selectedVideo && (
+        <DuplicateNamePrompt
+          kind="video"
+          filename={selectedVideo.name}
+          existing={libraryNames}
+          disabled={isUploading}
+          onUseName={handleUseName}
+          onCancel={() => setSelectedVideo(null)}
+        />
+      )}
+
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>

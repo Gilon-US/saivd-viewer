@@ -76,7 +76,6 @@ describe('VideoUploader Component', () => {
     expect(FileUploader).toHaveBeenCalledWith(
       expect.objectContaining({
         accept: {
-          'video/*': ['.mp4', '.mov', '.avi', '.webm'],
           'application/octet-stream': ['.saivd'],
         },
         maxSize: 1000,

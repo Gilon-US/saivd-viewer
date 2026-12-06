@@ -2,6 +2,7 @@ import {NextRequest, NextResponse} from "next/server";
 import {HeadObjectCommand} from "@aws-sdk/client-s3";
 import {createClient} from "@/utils/supabase/server";
 import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
+import {duplicateLibraryMessage, sameLibraryImage} from "@/lib/library-duplicates";
 
 /** Confirm image in Wasabi — stores watermarked file key in original_url (same as videos). */
 export async function POST(request: NextRequest) {
@@ -32,6 +33,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {success: false, error: {code: "not_found", message: "Uploaded file not found in storage"}},
         {status: 404},
+      );
+    }
+
+    const {data: existing, error: lookupError} = await supabase
+      .from("images")
+      .select("filename")
+      .eq("user_id", user.id)
+      .limit(10000);
+
+    if (lookupError) {
+      console.error("[images/confirm] duplicate lookup failed:", lookupError);
+      return NextResponse.json(
+        {success: false, error: {code: "database_error", message: "Failed to check existing images"}},
+        {status: 500},
+      );
+    }
+
+    if (sameLibraryImage(filename, existing ?? [])) {
+      return NextResponse.json(
+        {success: false, error: {code: "duplicate", message: duplicateLibraryMessage("image", filename)}},
+        {status: 409},
       );
     }
 

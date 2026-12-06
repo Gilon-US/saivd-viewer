@@ -37,7 +37,7 @@ jest.mock('@aws-sdk/s3-presigned-post', () => ({
 jest.mock('@/lib/wasabi', () => ({
   wasabiClient: {},
   WASABI_BUCKET: 'test-bucket',
-  MAX_FILE_SIZE: 500 * 1024 * 1024,
+  MAX_FILE_SIZE: 5000 * 1024 * 1024,
   ALLOWED_VIDEO_TYPES: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/webm'],
   URL_EXPIRATION_SECONDS: 3600,
 }));
@@ -193,7 +193,7 @@ describe('Upload API Endpoint', () => {
       json: jest.fn().mockResolvedValue({
         filename: 'large-video.mp4',
         contentType: 'video/mp4',
-        filesize: 1000 * 1024 * 1024, // 1000MB (exceeds 500MB limit)
+        filesize: 6000 * 1024 * 1024, // 6,000MB (exceeds 5,000MB limit)
       }),
     } as unknown as NextRequest;
     

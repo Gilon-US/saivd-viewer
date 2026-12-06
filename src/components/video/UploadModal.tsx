@@ -2,17 +2,17 @@
 
 import {useState, FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
-import {VideoUploader} from '@/components/video/VideoUploader';
+import {LibraryUploader, type LibraryUploadResult} from '@/components/media/LibraryUploader';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {XIcon, HardDriveUploadIcon, LinkIcon} from 'lucide-react';
-import {UploadResult} from '@/hooks/useVideoUpload';
 import {cn} from '@/lib/utils';
+import type {LibraryKind} from '@/lib/library-file';
 
 type UploadModalProps = {
   isOpen: boolean;
-  onClose: () => void;
-  onUploadComplete: (result: UploadResult) => void;
+  onClose: (savedKind?: LibraryKind) => void;
+  onUploadComplete: (result: LibraryUploadResult) => void;
 };
 
 type Tab = 'disk' | 'link';
@@ -30,21 +30,25 @@ function extractClaimToken(input: string): string | null {
 export function UploadModal({isOpen, onClose, onUploadComplete}: UploadModalProps) {
   const router = useRouter();
   const [uploadComplete, setUploadComplete] = useState(false);
+  const [savedKind, setSavedKind] = useState<LibraryKind | null>(null);
   const [tab, setTab] = useState<Tab>('disk');
   const [claimLink, setClaimLink] = useState('');
   const [claimError, setClaimError] = useState<string | null>(null);
 
-  const handleUploadComplete = (result: UploadResult) => {
+  const handleUploadComplete = (result: LibraryUploadResult) => {
+    setSavedKind(result.kind);
     setUploadComplete(true);
     onUploadComplete(result);
   };
 
   const handleClose = () => {
+    const kind = savedKind ?? undefined;
     setUploadComplete(false);
+    setSavedKind(null);
     setTab('disk');
     setClaimLink('');
     setClaimError(null);
-    onClose();
+    onClose(kind);
   };
 
   const handleClaimSubmit = (e: FormEvent) => {
@@ -105,9 +109,9 @@ export function UploadModal({isOpen, onClose, onUploadComplete}: UploadModalProp
               {tab === 'disk' && (
                 <div className="space-y-4">
                   <p className="text-gray-500 dark:text-gray-400">
-                    Select a video to upload. Supported formats: MP4, MOV, AVI, WEBM. Maximum file size: 500MB.
+                    Select a protected .saivd file. An image inside it is saved in My Images. A video inside it is saved in My Videos. Size and type limits are set in Settings → General.
                   </p>
-                  <VideoUploader onUploadComplete={handleUploadComplete} />
+                  <LibraryUploader onUploadComplete={handleUploadComplete} />
                 </div>
               )}
 
@@ -150,12 +154,14 @@ export function UploadModal({isOpen, onClose, onUploadComplete}: UploadModalProp
                   Upload Complete!
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400">
-                  Your video has been uploaded successfully and is now available in your video library.
+                  {savedKind === 'image'
+                    ? 'Your image has been uploaded and is now in your image library.'
+                    : 'Your video has been uploaded successfully and is now available in your video library.'}
                 </p>
               </div>
               <div className="flex justify-center gap-3">
                 <Button variant="outline" onClick={() => setUploadComplete(false)}>
-                  Upload Another Video
+                  Upload another file
                 </Button>
                 <Button onClick={handleClose}>Close</Button>
               </div>

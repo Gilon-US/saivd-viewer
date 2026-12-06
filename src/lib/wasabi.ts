@@ -1,4 +1,5 @@
 import { S3Client } from '@aws-sdk/client-s3';
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from '@/lib/library-file';
 
 /**
  * Wasabi S3-compatible client configuration
@@ -43,8 +44,8 @@ export const wasabiClient = new S3Client({
 export const WASABI_BUCKET = process.env.WASABI_BUCKET_NAME!;
 
 // Constants for file upload limits
-export const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB
-export const MAX_IMAGE_SIZE = 50 * 1024 * 1024; // 50MB
+export const MAX_FILE_SIZE = MAX_VIDEO_BYTES; // 5,000MB
+export const MAX_IMAGE_SIZE = MAX_IMAGE_BYTES; // 500MB
 export const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/webm'];
 export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 export const URL_EXPIRATION_SECONDS = 3600; // 1 hour

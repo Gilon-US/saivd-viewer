@@ -5,6 +5,7 @@ import { useDropzone, FileRejection } from 'react-dropzone';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { UploadIcon, XIcon, FileIcon } from 'lucide-react';
+import { MAX_VIDEO_BYTES } from '@/lib/library-file';
 // Import statements
 
 type FileUploaderProps = {
@@ -12,6 +13,7 @@ type FileUploaderProps = {
   maxSize?: number;
   maxFiles?: number;
   onFilesSelected: (files: File[]) => void;
+  invalidTypeMessage?: string;
   className?: string;
 };
 
@@ -19,9 +21,10 @@ export default function FileUploader({
   accept = {
     'video/*': ['.mp4', '.mov', '.avi', '.webm']
   },
-  maxSize = 500 * 1024 * 1024, // 500MB
+  maxSize = MAX_VIDEO_BYTES,
   maxFiles = 1,
   onFilesSelected,
+  invalidTypeMessage,
   className = '',
 }: FileUploaderProps) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -40,9 +43,9 @@ export default function FileUploader({
     if (otherRejections.length > 0 && files.length === 0) {
       const rejection = otherRejections[0];
       if (rejection.errors[0].code === 'file-too-large') {
-        setError(`File is too large. Maximum size is ${maxSize / (1024 * 1024)}MB.`);
+        setError(`File is too large. Maximum size is ${(maxSize / (1024 * 1024)).toLocaleString("en-US")}MB.`);
       } else if (rejection.errors[0].code === 'file-invalid-type') {
-        setError(allowsSaivd ? 'Invalid file type. Please upload a video or a .saivd file.' : 'Invalid file type. Please upload a video file.');
+        setError(invalidTypeMessage ?? (allowsSaivd ? 'Please upload a .saivd file.' : 'Invalid file type. Please upload a video file.'));
       } else {
         setError(rejection.errors[0].message);
       }
@@ -57,7 +60,7 @@ export default function FileUploader({
     
     // Call parent callback
     onFilesSelected(files);
-  }, [accept, maxSize, onFilesSelected]);
+  }, [accept, invalidTypeMessage, maxSize, onFilesSelected]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -98,7 +101,7 @@ export default function FileUploader({
               or click to select a file
             </p>
             <p className="text-xs text-gray-400">
-              Maximum file size: {maxSize / (1024 * 1024)}MB
+              Maximum file size: {(maxSize / (1024 * 1024)).toLocaleString("en-US")}MB
             </p>
           </div>
         </div>

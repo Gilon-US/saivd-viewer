@@ -273,7 +273,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
         </div>
         <h2 className="text-xl font-semibold mb-2">No videos yet</h2>
         <p className="text-gray-500 dark:text-gray-400 mb-6 max-w-md">
-          Upload your first video to get started. You can upload MP4, MOV, AVI, or WEBM files up to 500MB.
+          Upload a protected .saivd file. A video inside it is saved here. Size limits are set in Settings → General.
         </p>
         <Button onClick={onOpenUploadModal}>
           <UploadIcon className="mr-2 h-4 w-4" />

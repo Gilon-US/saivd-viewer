@@ -34,6 +34,7 @@ export async function GET(_request: NextRequest, context: {params: Promise<{id: 
         success: true,
         data: {
           contentKey: Buffer.from(contentKey).toString("base64"),
+          assetType: record.assetType === "image" ? "image" : "video",
           assetId: meta.assetId,
           version: meta.version,
           filename: meta.filename,
