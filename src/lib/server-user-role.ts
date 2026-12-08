@@ -29,6 +29,7 @@ export function getSetUserRoleBlocker(input: {
 
 export async function applyUserRoleChange(params: {
   actorUserId: string;
+  actorEmail: string | null | undefined;
   targetId: string;
   newRole: AppRole;
   request?: Request;
@@ -37,7 +38,7 @@ export async function applyUserRoleChange(params: {
 
   const {data: actor, error: actorErr} = await svc
     .from("profiles")
-    .select("role, email")
+    .select("role")
     .eq("id", params.actorUserId)
     .maybeSingle();
   if (actorErr || !actor) return {ok: false, message: "only superuser can change roles"};
@@ -64,7 +65,7 @@ export async function applyUserRoleChange(params: {
 
   const blocker = getSetUserRoleBlocker({
     actorRole: actor.role as string | null | undefined,
-    actorEmail: actor.email,
+    actorEmail: params.actorEmail,
     actorUserId: params.actorUserId,
     targetId: params.targetId,
     targetRole,
