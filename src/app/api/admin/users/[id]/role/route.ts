@@ -45,6 +45,7 @@ export async function POST(request: NextRequest, ctx: {params: Promise<{id: stri
 
   const applied = await applyUserRoleChange({
     actorUserId: gate.user.id,
+    actorEmail: gate.user.email,
     targetId: id,
     newRole: role,
     request,
