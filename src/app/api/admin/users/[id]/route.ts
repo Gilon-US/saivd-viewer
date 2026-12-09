@@ -29,17 +29,42 @@ function isMissingOptionalColumn(error: {message?: string} | null): boolean {
   return message.includes("numeric_user_id") || URL_KEYS.some((key) => message.includes(key));
 }
 
-function withLegacyFields<T extends Record<string, unknown>>(row: T) {
+type ProfileDetail = {
+  id: string;
+  numeric_user_id: number | null;
+  email: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  twitter_url: string | null;
+  instagram_url: string | null;
+  facebook_url: string | null;
+  youtube_url: string | null;
+  tiktok_url: string | null;
+  website_url: string | null;
+  role: string;
+  updated_at?: string;
+};
+
+function textField(row: Record<string, unknown>, key: string): string | null {
+  return typeof row[key] === "string" ? row[key] : null;
+}
+
+function asProfileDetail(row: unknown): ProfileDetail {
+  const value = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
   return {
-    ...row,
-    numeric_user_id: null,
-    avatar_url: null,
-    twitter_url: null,
-    instagram_url: null,
-    facebook_url: null,
-    youtube_url: null,
-    tiktok_url: null,
-    website_url: null,
+    id: textField(value, "id") ?? "",
+    numeric_user_id: typeof value.numeric_user_id === "number" ? value.numeric_user_id : null,
+    email: textField(value, "email") ?? "",
+    display_name: textField(value, "display_name"),
+    avatar_url: textField(value, "avatar_url"),
+    twitter_url: textField(value, "twitter_url"),
+    instagram_url: textField(value, "instagram_url"),
+    facebook_url: textField(value, "facebook_url"),
+    youtube_url: textField(value, "youtube_url"),
+    tiktok_url: textField(value, "tiktok_url"),
+    website_url: textField(value, "website_url"),
+    role: textField(value, "role") ?? "user",
+    updated_at: textField(value, "updated_at") ?? undefined,
   };
 }
 
@@ -59,7 +84,7 @@ export async function GET(_req: NextRequest, ctx: {params: Promise<{id: string}>
     if (legacy.error || !legacy.data) {
       return NextResponse.json({success: false, error: "User not found"}, {status: 404});
     }
-    return NextResponse.json({success: true, data: withLegacyFields(legacy.data)});
+    return NextResponse.json({success: true, data: asProfileDetail(legacy.data)});
   }
 
   return NextResponse.json({success: false, error: "User not found"}, {status: 404});
@@ -106,20 +131,18 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
 
   const svc = createServiceRoleClient();
   const beforeFull = await svc.from("profiles").select(COLUMNS).eq("id", id).single();
-  let before = beforeFull.data;
-  let beforeErr = beforeFull.error;
-  if (isMissingOptionalColumn(beforeErr)) {
+  let before: ProfileDetail | null = !beforeFull.error && beforeFull.data ? asProfileDetail(beforeFull.data) : null;
+  if (!before && isMissingOptionalColumn(beforeFull.error)) {
     const legacy = await svc.from("profiles").select(COLUMNS_LEGACY).eq("id", id).single();
-    before = legacy.data ? withLegacyFields(legacy.data) : null;
-    beforeErr = legacy.error;
+    before = !legacy.error && legacy.data ? asProfileDetail(legacy.data) : null;
   }
-  if (beforeErr || !before) return NextResponse.json({success: false, error: "User not found"}, {status: 404});
+  if (!before) return NextResponse.json({success: false, error: "User not found"}, {status: 404});
 
   const wrote = await svc.from("profiles").update(updatePayload).eq("id", id).select(`${COLUMNS}, updated_at`).single();
-  let after = wrote.data;
+  let after: ProfileDetail | null = !wrote.error && wrote.data ? asProfileDetail(wrote.data) : null;
   let updErr = wrote.error;
 
-  if (isMissingOptionalColumn(updErr)) {
+  if (!after && isMissingOptionalColumn(updErr)) {
     const requestedUrl = URL_KEYS.some((key) => typeof updatePayload[key] === "string" && updatePayload[key]);
     if (requestedUrl) {
       return NextResponse.json(
@@ -134,7 +157,7 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
       .eq("id", id)
       .select(`${COLUMNS_LEGACY}, updated_at`)
       .single();
-    after = legacyWrite.data ? {...withLegacyFields(legacyWrite.data), updated_at: legacyWrite.data.updated_at} : null;
+    after = !legacyWrite.error && legacyWrite.data ? asProfileDetail(legacyWrite.data) : null;
     updErr = legacyWrite.error;
   }
 
