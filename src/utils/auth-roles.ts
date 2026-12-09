@@ -64,5 +64,6 @@ export async function requireRole(allowed: Role[]): Promise<RequireRoleResult> {
   return {supabase, user: {id: user.id, email: user.email}, role: effective, error: null};
 }
 
-export const requireStaff = () => requireRole(["admin", "superuser"]);
+/** Admin, superuser, and artist_admin. Artist admin has the same powers as admin. */
+export const requireStaff = () => requireRole(["admin", "superuser", "artist_admin"]);
 export const requireSuperuser = () => requireRole(["superuser"]);

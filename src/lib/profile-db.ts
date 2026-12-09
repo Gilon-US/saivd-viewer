@@ -1,5 +1,5 @@
 import {DEFAULT_QR_OVERLAY_POSITION} from "@/lib/presentation-qr/position";
-import {createClient} from "@/utils/supabase/server";
+import {createServiceRoleClient} from "@/utils/supabase/admin";
 
 export const PROFILE_COLUMNS_WITH_QR =
   "id, email, display_name, qr_overlay_position, role, created_at, updated_at";
@@ -16,14 +16,13 @@ export type ProfileRow = {
   updated_at: string;
 };
 
-type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
-
 function isMissingQrOverlayColumn(error: {message?: string} | null): boolean {
   const message = error?.message ?? "";
   return message.includes("qr_overlay_position") && message.includes("does not exist");
 }
 
-export async function fetchProfileForUser(supabase: SupabaseServerClient, userId: string) {
+export async function fetchProfileForUser(userId: string) {
+  const supabase = createServiceRoleClient();
   const withQr = await supabase
     .from("profiles")
     .select(PROFILE_COLUMNS_WITH_QR)
@@ -57,11 +56,8 @@ export async function fetchProfileForUser(supabase: SupabaseServerClient, userId
   };
 }
 
-export async function updateProfileForUser(
-  supabase: SupabaseServerClient,
-  userId: string,
-  updates: Record<string, unknown>,
-) {
+export async function updateProfileForUser(userId: string, updates: Record<string, unknown>) {
+  const supabase = createServiceRoleClient();
   const attempt = await supabase
     .from("profiles")
     .update(updates)

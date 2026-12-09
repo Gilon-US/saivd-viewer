@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {profileWithBootstrapSuperuserRole} from "@/lib/bootstrap-superuser";
 import {fetchProfileForUser, updateProfileForUser} from "@/lib/profile-db";
+import {createServiceRoleClient} from "@/utils/supabase/admin";
 import {createClient} from "@/utils/supabase/server";
 import {isQrOverlayPosition} from "@/lib/presentation-qr/position";
 
@@ -19,7 +20,7 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({success: false, error: "Auth required"}, {status: 401});
 
-  const {data, error} = await fetchProfileForUser(supabase, user.id);
+  const {data, error} = await fetchProfileForUser(user.id);
 
   if (error) {
     if (error.code === "PGRST116") {
@@ -32,13 +33,13 @@ export async function GET() {
         updated_at: now,
       };
 
-      const {error: createError} = await supabase.from("profiles").insert(insertPayload);
+      const {error: createError} = await createServiceRoleClient().from("profiles").insert(insertPayload);
       if (createError && createError.code !== "23505") {
         console.error("Error creating profile:", createError);
         return NextResponse.json({success: false, error: "Failed to create profile"}, {status: 500});
       }
 
-      const {data: created, error: fetchCreatedError} = await fetchProfileForUser(supabase, user.id);
+      const {data: created, error: fetchCreatedError} = await fetchProfileForUser(user.id);
       if (fetchCreatedError || !created) {
         console.error("Error fetching profile after create:", fetchCreatedError);
         return NextResponse.json({success: false, error: "Failed to create profile"}, {status: 500});
@@ -87,7 +88,7 @@ export async function PUT(request: Request) {
   }
   updates.updated_at = new Date().toISOString();
 
-  const {data, error, qrColumnMissing} = await updateProfileForUser(supabase, user.id, updates);
+  const {data, error, qrColumnMissing} = await updateProfileForUser(user.id, updates);
   if (error) {
     if (qrColumnMissing) {
       return NextResponse.json(
