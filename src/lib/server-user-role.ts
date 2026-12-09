@@ -3,26 +3,98 @@ import type {AppRole} from "@/lib/app-role";
 import {writeAudit} from "@/utils/audit";
 import {createServiceRoleClient} from "@/utils/supabase/admin";
 
+const STAFF_ASSIGNABLE_ROLES = ["user", "artist", "artist_admin", "admin"] as const;
+
+/** Mirrors `public.set_user_role` rules; used with service role (bypasses role-change trigger). */
 export function getSetUserRoleBlocker(input: {
   actorRole: string | null | undefined;
   actorEmail: string | null | undefined;
   actorUserId: string;
   targetId: string;
   targetRole: string | null | undefined;
+  targetEmail?: string | null;
   newRole: AppRole;
   adminCount: number;
 }): string | null {
   const privileged =
     input.actorRole === "superuser" || isBootstrapSuperuserEmail(input.actorEmail);
-  if (!privileged) return "only superuser can change roles";
+
+  if (!privileged && (input.actorRole === "admin" || input.actorRole === "artist_admin")) {
+    return getStaffRoleBlocker(input);
+  }
+
+  if (!privileged) {
+    return "only superuser can change roles";
+  }
+
+  if (isBootstrapSuperuserEmail(input.targetEmail)) {
+    return "cannot change this account";
+  }
+
   if (input.targetId === input.actorUserId && input.newRole !== "superuser") {
     return "superuser cannot demote themselves";
   }
+
   if (input.newRole === "superuser" && input.targetId !== input.actorUserId) {
     return "cannot create a second superuser";
   }
+
   if (input.newRole === "admin" && input.targetRole !== "admin" && input.adminCount >= 3) {
     return "admin cap reached (3)";
+  }
+
+  return null;
+}
+
+/**
+ * Admin and artist_admin may set User, Artist, Artist Admin, or Admin.
+ * Cannot change their own role, a superuser, or the bootstrap account.
+ */
+export function getStaffRoleBlocker(input: {
+  actorUserId: string;
+  targetId: string;
+  targetRole: string | null | undefined;
+  targetEmail?: string | null;
+  newRole: AppRole;
+  adminCount: number;
+}): string | null {
+  if (isBootstrapSuperuserEmail(input.targetEmail)) {
+    return "cannot change this account";
+  }
+  if (input.targetId === input.actorUserId) {
+    return "cannot change own role";
+  }
+  if (input.targetRole === "superuser") {
+    return "cannot change a superuser";
+  }
+  if (!(STAFF_ASSIGNABLE_ROLES as readonly string[]).includes(input.newRole)) {
+    return "cannot assign superuser";
+  }
+  if (input.newRole === "admin" && input.targetRole !== "admin" && input.adminCount >= 3) {
+    return "admin cap reached (3)";
+  }
+  return null;
+}
+
+/**
+ * Who may set another account's password.
+ * Superuser (or bootstrap email): anyone except the bootstrap account.
+ * Admin / artist_admin: only a User or an Artist.
+ */
+export function getPasswordResetBlocker(input: {
+  actorRole: string | null | undefined;
+  actorEmail: string | null | undefined;
+  targetRole: string | null | undefined;
+  targetEmail: string | null | undefined;
+}): string | null {
+  if (isBootstrapSuperuserEmail(input.targetEmail)) {
+    return "Cannot change this account";
+  }
+  const privileged = input.actorRole === "superuser" || isBootstrapSuperuserEmail(input.actorEmail);
+  if (privileged) return null;
+  const target = input.targetRole ?? "user";
+  if (target === "superuser" || target === "admin" || target === "artist_admin") {
+    return "Only a superuser can change a staff account's password";
   }
   return null;
 }
@@ -45,11 +117,10 @@ export async function applyUserRoleChange(params: {
 
   const {data: target, error: targetErr} = await svc
     .from("profiles")
-    .select("role")
+    .select("role, email")
     .eq("id", params.targetId)
     .single();
-  if (targetErr?.code === "PGRST116" || !target)
-    return {ok: false, message: "target user not found"};
+  if (targetErr?.code === "PGRST116" || !target) return {ok: false, message: "target user not found"};
 
   const targetRole = (target.role as string | null | undefined) ?? "user";
 
@@ -69,6 +140,7 @@ export async function applyUserRoleChange(params: {
     actorUserId: params.actorUserId,
     targetId: params.targetId,
     targetRole,
+    targetEmail: target.email,
     newRole: params.newRole,
     adminCount,
   });
