@@ -3,7 +3,7 @@ import type {AppRole} from "@/lib/app-role";
 import {writeAudit} from "@/utils/audit";
 import {createServiceRoleClient} from "@/utils/supabase/admin";
 
-const STAFF_ASSIGNABLE_ROLES = ["user", "artist", "artist_admin", "admin"] as const;
+const STAFF_ASSIGNABLE_ROLES = ["user", "artist", "artist_admin", "admin", "network"] as const;
 
 /** Mirrors `public.set_user_role` rules; used with service role (bypasses role-change trigger). */
 export function getSetUserRoleBlocker(input: {
@@ -47,7 +47,7 @@ export function getSetUserRoleBlocker(input: {
 }
 
 /**
- * Admin and artist_admin may set User, Artist, Artist Admin, or Admin.
+ * Admin and artist_admin may set User, Artist, Artist Admin, Admin, or Network.
  * Cannot change their own role, a superuser, or the bootstrap account.
  */
 export function getStaffRoleBlocker(input: {
@@ -79,7 +79,7 @@ export function getStaffRoleBlocker(input: {
 /**
  * Who may set another account's password.
  * Superuser (or bootstrap email): anyone except the bootstrap account.
- * Admin / artist_admin: only a User or an Artist.
+ * Admin / artist_admin: only a User, an Artist, or a Network account.
  */
 export function getPasswordResetBlocker(input: {
   actorRole: string | null | undefined;
