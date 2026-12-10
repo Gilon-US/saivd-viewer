@@ -16,12 +16,40 @@
  */
 import {createAdminClient} from "@/utils/supabase/admin";
 import {generatePresignedVideoUrl, extractKeyFromUrl} from "@/lib/wasabi-urls";
+import {getCreatorApiOrigin} from "@/lib/creator-api-origin";
 
 export type PlaybackVariant = "original" | "watermarked";
 
 export type PlaybackResult =
   | {ok: true; playbackUrl: string}
   | {ok: false; status: number; code: string; message: string};
+
+async function fetchCreatorPublicPlayback(
+  videoId: string,
+  variant: PlaybackVariant,
+): Promise<PlaybackResult | null> {
+  const origin = getCreatorApiOrigin();
+  try {
+    const res = await fetch(
+      `${origin}/api/public/videos/${encodeURIComponent(videoId)}/play?variant=${encodeURIComponent(variant)}`,
+      {cache: "no-store"},
+    );
+    if (!res.ok) {
+      return null;
+    }
+    const body = (await res.json().catch(() => null)) as {
+      success?: boolean;
+      data?: {playbackUrl?: string};
+    } | null;
+    if (!body?.success || !body.data?.playbackUrl) {
+      return null;
+    }
+    return {ok: true, playbackUrl: body.data.playbackUrl};
+  } catch (err) {
+    console.error("[playback-url] creator fallback failed:", err);
+    return null;
+  }
+}
 
 export async function getPublicPlaybackData(
   videoId: string | undefined | null,
@@ -60,6 +88,10 @@ export async function getPublicPlaybackData(
   }
 
   if (!video) {
+    const fromCreator = await fetchCreatorPublicPlayback(videoId, variant);
+    if (fromCreator) {
+      return fromCreator;
+    }
     return {ok: false, status: 404, code: "not_found", message: "Video not found"};
   }
 
