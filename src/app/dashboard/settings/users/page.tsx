@@ -33,7 +33,7 @@ interface AdminUserRow {
   role: string;
 }
 
-type CreatableRole = "user" | "artist" | "artist_admin" | "admin";
+type CreatableRole = "user" | "artist" | "artist_admin" | "admin" | "network";
 type UserSortKey = "display_name" | "email" | "role";
 
 const LIST_PAGE_SIZE = 20;
@@ -43,6 +43,7 @@ const CREATABLE_ROLES: {value: CreatableRole; label: string}[] = [
   {value: "artist", label: "Artist"},
   {value: "artist_admin", label: "Artist Admin"},
   {value: "admin", label: "Admin"},
+  {value: "network", label: "Network"},
 ];
 
 function filterUserRows(rows: AdminUserRow[], query: string): AdminUserRow[] {
