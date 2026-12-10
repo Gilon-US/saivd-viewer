@@ -3,6 +3,7 @@ import {requireAdminUser} from "@/utils/admin";
 import {requireRole} from "@/utils/auth-roles";
 import {createServiceRoleClient} from "@/utils/supabase/admin";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
+import {getAccountEmailChangeBlocker, normalizeAccountEmail, parseAccountEmail} from "@/lib/server-user-role";
 import {writeAudit} from "@/utils/audit";
 
 const UUID_RE =
@@ -76,15 +77,17 @@ export async function GET(_req: NextRequest, ctx: {params: Promise<{id: string}>
   if (error) return NextResponse.json({success: false, error: error.message}, {status: error.status});
 
   const svc = createServiceRoleClient();
+  const authUser = await svc.auth.admin.getUserById(id);
+  const withLogin = (row: ProfileDetail) => ({...row, login_email: authUser.data.user?.email ?? row.email});
   const full = await svc.from("profiles").select(COLUMNS).eq("id", id).single();
-  if (!full.error && full.data) return NextResponse.json({success: true, data: full.data});
+  if (!full.error && full.data) return NextResponse.json({success: true, data: withLogin(asProfileDetail(full.data))});
 
   if (isMissingOptionalColumn(full.error)) {
     const legacy = await svc.from("profiles").select(COLUMNS_LEGACY).eq("id", id).single();
     if (legacy.error || !legacy.data) {
       return NextResponse.json({success: false, error: "User not found"}, {status: 404});
     }
-    return NextResponse.json({success: true, data: asProfileDetail(legacy.data)});
+    return NextResponse.json({success: true, data: withLogin(asProfileDetail(legacy.data))});
   }
 
   return NextResponse.json({success: false, error: "User not found"}, {status: 404});
@@ -95,6 +98,10 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
   if (!isValidUUID(id)) return NextResponse.json({success: false, error: "Invalid user ID"}, {status: 400});
 
   const body = (await request.json()) as Record<string, unknown>;
+  const parsedLogin = parseAccountEmail(body.login_email);
+  if (!parsedLogin.ok) return NextResponse.json({success: false, error: parsedLogin.error}, {status: 400});
+  const parsedProfileEmail = parseAccountEmail(body.email);
+  if (!parsedProfileEmail.ok) return NextResponse.json({success: false, error: parsedProfileEmail.error}, {status: 400});
   const displayName = body.display_name;
   if (
     displayName !== undefined &&
@@ -138,6 +145,38 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
   }
   if (!before) return NextResponse.json({success: false, error: "User not found"}, {status: 404});
 
+  const {data: actorProfile} = await svc.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const authTarget = await svc.auth.admin.getUserById(id);
+  const currentLogin = authTarget.data.user?.email ?? before.email ?? "";
+  const currentProfileEmail = normalizeAccountEmail(before.email ?? "");
+  const nextLogin = parsedLogin.email !== null && parsedLogin.email !== normalizeAccountEmail(currentLogin) ? parsedLogin.email : null;
+  const nextProfileEmail =
+    parsedProfileEmail.email !== null && parsedProfileEmail.email !== currentProfileEmail ? parsedProfileEmail.email : null;
+  const emailBlock = getAccountEmailChangeBlocker({
+    actorRole: actorProfile?.role,
+    actorEmail: user.email,
+    actorUserId: user.id,
+    targetId: id,
+    targetRole: before.role,
+    targetLoginEmail: currentLogin,
+    nextLoginEmail: nextLogin,
+    nextProfileEmail,
+  });
+  if (emailBlock) return NextResponse.json({success: false, error: emailBlock}, {status: 403});
+
+  if (nextLogin) {
+    const {error: loginErr} = await svc.auth.admin.updateUserById(id, {email: nextLogin, email_confirm: true});
+    if (loginErr) {
+      const message = loginErr.message?.toLowerCase() ?? "";
+      const duplicate = message.includes("already") || message.includes("registered") || message.includes("exists");
+      return NextResponse.json(
+        {success: false, error: duplicate ? "This login email is already registered" : "Failed to update login email"},
+        {status: duplicate ? 409 : 500}
+      );
+    }
+  }
+  if (nextProfileEmail) updatePayload.email = nextProfileEmail;
+
   const wrote = await svc.from("profiles").update(updatePayload).eq("id", id).select(`${COLUMNS}, updated_at`).single();
   let after: ProfileDetail | null = !wrote.error && wrote.data ? asProfileDetail(wrote.data) : null;
   let updErr = wrote.error;
@@ -161,7 +200,12 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
     updErr = legacyWrite.error;
   }
 
-  if (updErr || !after) return NextResponse.json({success: false, error: "Failed to update"}, {status: 500});
+  if (updErr || !after) {
+    return NextResponse.json(
+      {success: false, error: nextLogin ? "Login email was updated, but the profile was not" : "Failed to update"},
+      {status: 500}
+    );
+  }
 
   try {
     await writeAudit({
@@ -169,6 +213,8 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
       action: "edit_user_profile",
       targetId: id,
       before: {
+        login_email: currentLogin,
+        email: before.email,
         display_name: before.display_name,
         avatar_url: before.avatar_url,
         twitter_url: before.twitter_url,
@@ -179,6 +225,8 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
         website_url: before.website_url,
       },
       after: {
+        login_email: nextLogin ?? currentLogin,
+        email: after.email,
         display_name: after.display_name,
         avatar_url: after.avatar_url,
         twitter_url: after.twitter_url,
@@ -194,7 +242,7 @@ export async function PUT(request: NextRequest, ctx: {params: Promise<{id: strin
     console.error("audit failed (profile saved):", e);
   }
 
-  return NextResponse.json({success: true, data: after});
+  return NextResponse.json({success: true, data: {...after, login_email: nextLogin ?? currentLogin}});
 }
 
 export async function DELETE(request: NextRequest, ctx: {params: Promise<{id: string}>}) {
