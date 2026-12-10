@@ -1,9 +1,33 @@
 import {createAdminClient} from "@/utils/supabase/admin";
 import {extractKeyFromUrl, generatePresignedVideoUrl} from "@/lib/wasabi-urls";
+import {getCreatorApiOrigin} from "@/lib/creator-api-origin";
 
 export type ImageViewResult =
   | {ok: true; viewUrl: string}
   | {ok: false; status: number; code: string; message: string};
+
+async function fetchCreatorPublicImageView(imageId: string): Promise<ImageViewResult | null> {
+  const origin = getCreatorApiOrigin();
+  try {
+    const res = await fetch(`${origin}/api/public/images/${encodeURIComponent(imageId)}/view`, {
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const body = (await res.json().catch(() => null)) as {
+      success?: boolean;
+      data?: {viewUrl?: string};
+    } | null;
+    if (!body?.success || !body.data?.viewUrl) {
+      return null;
+    }
+    return {ok: true, viewUrl: body.data.viewUrl};
+  } catch (err) {
+    console.error("[image-view-url] creator fallback failed:", err);
+    return null;
+  }
+}
 
 /**
  * Resolve a viewer image id to a presigned Wasabi URL for the watermarked file.
@@ -37,6 +61,10 @@ export async function getPublicImageViewData(
   }
 
   if (!image) {
+    const fromCreator = await fetchCreatorPublicImageView(imageId);
+    if (fromCreator) {
+      return fromCreator;
+    }
     return {ok: false, status: 404, code: "not_found", message: "Image not found"};
   }
 
