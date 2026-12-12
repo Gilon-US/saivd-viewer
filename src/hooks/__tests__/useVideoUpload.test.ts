@@ -152,9 +152,11 @@ describe('useVideoUpload Hook', () => {
     (global.fetch as jest.Mock).mockImplementationOnce(() => 
       Promise.resolve({
         ok: false,
+        status: 400,
+        statusText: 'Bad Request',
         json: () => Promise.resolve({
           success: false,
-          error: { message: 'Failed to get upload URL' },
+          error: { message: 'Invalid file type. Supported types: video/mp4' },
         }),
       })
     );
@@ -170,13 +172,17 @@ describe('useVideoUpload Hook', () => {
       }
     });
     
-    // Check that the error was caught
+    // Check that the error was caught with the API message (not a bare status code)
     expect(error).toBeDefined();
+    expect((error as Error).message).toBe(
+      'Invalid file type. Supported types: video/mp4 (400)',
+    );
     
     // Check that an error toast was shown
     expect(mockToast.toast).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Upload failed',
       variant: 'error',
+      description: 'Invalid file type. Supported types: video/mp4 (400)',
     }));
   });
   

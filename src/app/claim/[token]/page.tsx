@@ -40,6 +40,7 @@ type TransferMetadata = {
   size: number;
   content_type: string;
   download_url: string;
+  source_display_aspect?: number | null;
 };
 
 type FetchStatus = "loading" | "ready" | "not_found" | "fetch_error";
@@ -51,6 +52,18 @@ function resolveMediaKind(metadata: TransferMetadata): ClaimMediaKind {
   if (isImageTransfer(metadata.content_type, metadata.filename)) return "image";
   if (isVideoTransfer(metadata.content_type, metadata.filename)) return "video";
   return "unknown";
+}
+
+/** Creator watermarked payloads are MP4; older transfers may still declare .mov / quicktime. */
+function claimUploadNameAndType(
+  metadata: TransferMetadata,
+  mediaKind: ClaimMediaKind,
+): {filename: string; contentType: string} {
+  if (mediaKind !== "video") {
+    return {filename: metadata.filename, contentType: metadata.content_type};
+  }
+  const stem = (metadata.filename.replace(/\.[^/.]+$/, "") || "video").trim() || "video";
+  return {filename: `${stem}.mp4`, contentType: "video/mp4"};
 }
 
 export default function ClaimPage({params}: {params: Promise<{token: string}>}) {
@@ -151,6 +164,15 @@ export default function ClaimPage({params}: {params: Promise<{token: string}>}) 
         throw new Error(`Download failed (status ${downloadRes.status})`);
       }
 
+      const mediaKind = resolveMediaKind(metadata);
+      if (mediaKind === "unknown") {
+        throw new Error("This transfer is not a supported video or image type.");
+      }
+      const {filename: uploadFilename, contentType: uploadContentType} = claimUploadNameAndType(
+        metadata,
+        mediaKind,
+      );
+
       const expectedLength = Number(downloadRes.headers.get("content-length") ?? metadata.size ?? 0);
       let blob: Blob;
 
@@ -167,9 +189,10 @@ export default function ClaimPage({params}: {params: Promise<{token: string}>}) 
             setDownloadProgress(Math.min(99, Math.round((received / expectedLength) * 100)));
           }
         }
-        blob = new Blob(chunks as BlobPart[], {type: metadata.content_type});
+        blob = new Blob(chunks as BlobPart[], {type: uploadContentType});
       } else {
-        blob = await downloadRes.blob();
+        const raw = await downloadRes.blob();
+        blob = raw.type === uploadContentType ? raw : new Blob([raw], {type: uploadContentType});
       }
 
       setDownloadProgress(100);
@@ -177,21 +200,22 @@ export default function ClaimPage({params}: {params: Promise<{token: string}>}) 
       // 2. Wrap the blob as a File. useVideoUpload reads .name, .size, .type,
       //    .lastModified — supplying them keeps the rest of the pipeline
       //    indistinguishable from a real drag-and-drop.
-      const file = new File([blob], metadata.filename, {
-        type: metadata.content_type,
+      const file = new File([blob], uploadFilename, {
+        type: uploadContentType,
         lastModified: Date.now(),
       });
-
-      const mediaKind = resolveMediaKind(metadata);
-      if (mediaKind === "unknown") {
-        throw new Error("This transfer is not a supported video or image type.");
-      }
 
       setClaimStatus("uploading");
       if (mediaKind === "image") {
         await uploadImage(file);
       } else {
-        await uploadVideo(file);
+        const aspect =
+          typeof metadata.source_display_aspect === "number" &&
+          Number.isFinite(metadata.source_display_aspect) &&
+          metadata.source_display_aspect > 0
+            ? metadata.source_display_aspect
+            : null;
+        await uploadVideo(file, {sourceDisplayAspect: aspect});
       }
 
       // 4. Tell the creator the token is spent. Best-effort — if this fails

@@ -16,6 +16,7 @@ import {
   getVideoElementPlaybackPlan,
   type PlaybackContext,
 } from "@/lib/video-perf-flags";
+import {watermarkedPlaybackScaleX} from "@/lib/video-display-aspect";
 import {verificationBlockMessage} from "@/lib/verification-messages";
 
 interface VideoPlayerProps {
@@ -27,6 +28,8 @@ interface VideoPlayerProps {
   verificationStatus?: "verifying" | "verified" | "failed" | null;
   verifiedUserId?: string | null;
   onVerificationComplete?: (status: "verified" | "failed", userId: string | null) => void;
+  /** True display aspect (width/height) from upload, including SAR when present. */
+  displayAspectRatio?: number | null;
   /** When true, render inline (fills parent) and hide the modal close button. Used by /embed/[id]. */
   embedded?: boolean;
   /** When true, bind to server-rendered `<video data-saivd-public-video>` in PublicVideoShell. */
@@ -48,6 +51,7 @@ export function VideoPlayer({
   verificationStatus,
   verifiedUserId,
   onVerificationComplete,
+  displayAspectRatio,
   embedded = false,
   ssrVideo = false,
   playbackContext = "public",
@@ -55,12 +59,14 @@ export function VideoPlayer({
   onDebugEvent,
   publicKeyPemOverride,
 }: VideoPlayerProps) {
+  const isDashboardLayout = playbackContext === "dashboard" && !embedded && !ssrVideo;
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [codedSize, setCodedSize] = useState<{width: number; height: number} | null>(null);
   const [verificationProgress, setVerificationProgress] = useState<VerificationProgress | null>(null);
   const [microcopyIndex, setMicrocopyIndex] = useState(0);
   const [ssrVideoBound, setSsrVideoBound] = useState(false);
@@ -195,6 +201,7 @@ export function VideoPlayer({
   useEffect(() => {
     if (!isOpen) {
       setIsPlaying(false);
+      setCodedSize(null);
       if (videoRef.current) {
         videoRef.current.pause();
         videoRef.current.currentTime = 0;
@@ -251,8 +258,21 @@ export function VideoPlayer({
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
       setDuration(videoRef.current.duration);
+      setCodedSize({
+        width: videoRef.current.videoWidth,
+        height: videoRef.current.videoHeight,
+      });
     }
   };
+
+  const playbackScaleX =
+    enableFrameAnalysis &&
+    displayAspectRatio &&
+    codedSize &&
+    codedSize.width > 0 &&
+    codedSize.height > 0
+      ? watermarkedPlaybackScaleX(codedSize.width, codedSize.height, displayAspectRatio)
+      : 1;
 
   useEffect(() => {
     if (!ssrVideo || !isOpen) return;
@@ -355,7 +375,9 @@ export function VideoPlayer({
           className={
             overlayMode
               ? "relative w-full h-full"
-              : "relative bg-black rounded-lg overflow-hidden"
+              : isDashboardLayout
+                ? "relative mx-auto w-full max-h-[80vh] aspect-video overflow-hidden rounded-lg bg-black"
+                : "relative bg-black rounded-lg overflow-hidden"
           }>
           {!ssrVideo && (
             <video
@@ -364,7 +386,16 @@ export function VideoPlayer({
               playsInline
               crossOrigin="anonymous"
               preload={playbackPlan.preload}
-              className={embedded ? "h-full w-full object-contain" : "w-full aspect-video"}
+              className={
+                embedded || isDashboardLayout
+                  ? "h-full w-full object-contain bg-black"
+                  : "w-full aspect-video"
+              }
+              style={
+                isDashboardLayout && playbackScaleX !== 1
+                  ? {transform: `scaleX(${playbackScaleX})`, transformOrigin: "center center"}
+                  : undefined
+              }
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={handleLoadedMetadata}
               onEnded={() => setIsPlaying(false)}
