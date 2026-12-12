@@ -15,7 +15,8 @@ import {
   WASM_SESSION_KEEPALIVE_MS,
   type WasmKeyframe,
 } from "@/lib/wasm-watermark-verification-client";
-import {isV3Reading, readFrameV3, verifyV3Signature, type V3FrameReading} from "@/lib/watermark-v3";
+import {acceptV3Reading, type AcceptedV3} from "@/lib/v3-recognition";
+import {readFrameV3, verifyV3Signature, type V3FrameReading} from "@/lib/watermark-v3";
 import {sampleKeyframesPerWindow} from "@/lib/keyframe-sampling";
 import {isParallelKeyFetchEnabled} from "@/lib/video-perf-flags";
 import {flushVideoBeacon, markVideo, type VideoVerifyPhase} from "@/lib/perf/video-verify-marks";
@@ -343,7 +344,9 @@ export function useWatermarkVerification(
       let strongFrame0Candidate: (typeof candidates)[number] | null = null;
       let parallelKeyPromise: Promise<string> | null = null;
       let parallelKeyUserId: number | null = null;
-      let v3Bootstrap: {frameIndex: number; reading: V3FrameReading & {userIdUv: number}} | null = null;
+      let v3Bootstrap: {frameIndex: number; reading: AcceptedV3} | null = null;
+      const trackInfo = await getWasmVideoTrackInfo(videoUrl);
+      const frameCountForV3 = trackInfo?.nbSamples ?? 0;
 
       for (const frameIndex of frameIndexes) {
         emitProgress("frame_decode", `Checking watermark on frame ${frameIndex}`);
@@ -370,15 +373,22 @@ export function useWatermarkVerification(
           continue;
         }
 
-        if (isV3Reading(v3Reading)) {
+        const acceptedV3 =
+          frameCountForV3 > 0
+            ? await acceptV3Reading(v3Reading, frameCountForV3, async (userId) =>
+                importPublicKeyFromPem(await getPublicKeyPem(userId)),
+              )
+            : null;
+        if (acceptedV3) {
           console.log("[Frame0Decode] Bootstrap v3 frame", {
             frameIndex,
             elapsedMs: Math.round(performance.now() - frameStart),
-            userIdUv: v3Reading.userIdUv,
-            userIdY: v3Reading.userIdY,
-            signatureReadable: v3Reading.signature !== null,
+            userIdUv: acceptedV3.userIdUv,
+            userIdY: acceptedV3.userIdY,
+            creatorId: acceptedV3.creatorId,
+            signatureReadable: acceptedV3.signature !== null,
           });
-          v3Bootstrap = {frameIndex, reading: v3Reading};
+          v3Bootstrap = {frameIndex, reading: acceptedV3};
           break;
         }
 
@@ -598,14 +608,18 @@ export function useWatermarkVerification(
      */
     const finishV3Bootstrap = async (
       frameIndex: number,
-      reading: V3FrameReading & {userIdUv: number},
+      reading: AcceptedV3,
       decodeStart: number
     ) => {
-      const numericUserId = reading.userIdUv;
-      if (reading.userIdY !== null && reading.userIdY !== numericUserId) {
+      const numericUserId = reading.creatorId;
+      if (
+        reading.userIdUv !== null &&
+        reading.userIdY !== null &&
+        reading.userIdY !== reading.userIdUv
+      ) {
         console.warn("[WatermarkVerify] v3 user id mismatch: Y payload differs from U/V block (U/V trusted)", {
           frameIndex,
-          userIdUv: numericUserId,
+          userIdUv: reading.userIdUv,
           userIdY: reading.userIdY,
         });
       }
