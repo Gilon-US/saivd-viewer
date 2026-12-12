@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { useToast } from '@/hooks/useToast';
 import { generateVideoThumbnail } from '@/utils/videoThumbnail';
+import { probeDisplayAspectFromFile } from '@/lib/video-display-aspect';
+
+export type UploadVideoOptions = {
+  /** Prefer this over probing the file (e.g. claim transfers carry creator SAR). */
+  sourceDisplayAspect?: number | null;
+};
 
 /**
  * Upload state for a single video upload
@@ -37,9 +43,10 @@ export function useVideoUpload() {
    * Upload a video file to Wasabi storage
    * 
    * @param file The video file to upload
+   * @param options Optional upload overrides (claim can pass creator display aspect)
    * @returns Promise that resolves with the upload result
    */
-  const uploadVideo = async (file: File): Promise<UploadResult> => {
+  const uploadVideo = async (file: File, options?: UploadVideoOptions): Promise<UploadResult> => {
     const uploadId = uuidv4();
     const abortController = new AbortController();
     
@@ -58,14 +65,32 @@ export function useVideoUpload() {
     }));
     
     try {
-      // Step 1: Generate thumbnail from video file
+      // Step 1: Generate thumbnail + probe display aspect (same as creator)
       let previewThumbnail: string | null = null;
+      let sourceDisplayAspect: number | null =
+        typeof options?.sourceDisplayAspect === "number" &&
+        Number.isFinite(options.sourceDisplayAspect) &&
+        options.sourceDisplayAspect > 0
+          ? options.sourceDisplayAspect
+          : null;
       try {
-        previewThumbnail = await generateVideoThumbnail(file);
-        console.log('Generated thumbnail for', file.name);
+        const [thumbnail, displayAspect] = await Promise.all([
+          generateVideoThumbnail(file).catch((err) => {
+            console.warn('Failed to generate thumbnail:', err);
+            return null;
+          }),
+          sourceDisplayAspect != null
+            ? Promise.resolve(sourceDisplayAspect)
+            : probeDisplayAspectFromFile(file).catch((err) => {
+                console.warn('Failed to probe display aspect:', err);
+                return null;
+              }),
+        ]);
+        previewThumbnail = thumbnail;
+        if (sourceDisplayAspect == null) sourceDisplayAspect = displayAspect;
+        console.log('Prepared upload metadata for', file.name, {sourceDisplayAspect});
       } catch (thumbnailError) {
-        console.warn('Failed to generate thumbnail:', thumbnailError);
-        // Continue with upload even if thumbnail generation fails
+        console.warn('Failed to prepare upload metadata:', thumbnailError);
       }
 
       // Step 2: Get pre-signed URL
@@ -84,14 +109,14 @@ export function useVideoUpload() {
       });
       
       if (!getUrlResponse.ok) {
-        try {
-          const errorData = await getUrlResponse.json();
-          console.error('Pre-signed URL error response:', errorData);
-          throw new Error(errorData.error?.message || `Failed to get upload URL: ${getUrlResponse.status} ${getUrlResponse.statusText}`);
-        } catch (parseError) {
-          console.error('Error parsing error response:', parseError);
-          throw new Error(`Failed to get upload URL: ${getUrlResponse.status} ${getUrlResponse.statusText}`);
-        }
+        const errorData = await getUrlResponse.json().catch(() => ({} as {error?: {message?: string}}));
+        console.error('Pre-signed URL error response:', errorData);
+        const detail = errorData?.error?.message;
+        throw new Error(
+          detail
+            ? `${detail} (${getUrlResponse.status})`
+            : `Failed to get upload URL: ${getUrlResponse.status} ${getUrlResponse.statusText}`,
+        );
       }
       
       const { data: { uploadUrl, fields, key } } = await getUrlResponse.json();
@@ -123,20 +148,21 @@ export function useVideoUpload() {
           filesize: file.size,
           contentType: file.type,
           previewThumbnailData: previewThumbnail,
+          sourceDisplayAspect,
         }),
         credentials: 'include', // Include cookies with the request
         signal: abortController.signal,
       });
       
       if (!confirmResponse.ok) {
-        try {
-          const errorData = await confirmResponse.json();
-          console.error('Confirm upload error response:', errorData);
-          throw new Error(errorData.error?.message || `Failed to confirm upload: ${confirmResponse.status} ${confirmResponse.statusText}`);
-        } catch (parseError) {
-          console.error('Error parsing confirm response:', parseError);
-          throw new Error(`Failed to confirm upload: ${confirmResponse.status} ${confirmResponse.statusText}`);
-        }
+        const errorData = await confirmResponse.json().catch(() => ({} as {error?: {message?: string}}));
+        console.error('Confirm upload error response:', errorData);
+        const detail = errorData?.error?.message;
+        throw new Error(
+          detail
+            ? `${detail} (${confirmResponse.status})`
+            : `Failed to confirm upload: ${confirmResponse.status} ${confirmResponse.statusText}`,
+        );
       }
       
       const { data } = await confirmResponse.json();

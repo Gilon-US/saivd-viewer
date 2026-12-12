@@ -16,6 +16,7 @@ import {VideoPlayer} from "./VideoPlayer";
 import {videoPlayProxyUrl} from "@/lib/video-playback-url";
 import {isPrewarmEnabled} from "@/lib/video-perf-flags";
 import {prewarmWasmVerificationSession} from "@/lib/wasm-watermark-verification-client";
+import {probeDisplayAspectFromUrl} from "@/lib/video-display-aspect";
 import {useState, useCallback} from "react";
 
 export type Video = {
@@ -32,6 +33,8 @@ export type Video = {
   processed_thumbnail_url: string | null;
   status: "uploaded" | "processing" | "processed" | "failed";
   upload_date: string;
+  /** Display aspect (width/height) from upload, including SAR when present. */
+  source_display_aspect?: number | null;
 };
 
 type VideoGridProps = {
@@ -61,6 +64,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
     enableFrameAnalysis: boolean;
     verificationStatus: "verifying" | "verified" | "failed" | null;
     verifiedUserId: string | null;
+    displayAspectRatio: number | null;
   }>({
     isOpen: false,
     videoUrl: null,
@@ -68,6 +72,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
     enableFrameAnalysis: false,
     verificationStatus: null,
     verifiedUserId: null,
+    displayAspectRatio: null,
   });
 
   const handleVerificationComplete = useCallback((status: "verified" | "failed", userId: string | null) => {
@@ -78,8 +83,47 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
     }));
   }, []);
 
-  const handleVideoClick = (video: Video) => {
-    const playbackUrl = video.playback_url?.trim() || videoPlayProxyUrl(video.id);
+  const resolveDisplayAspectRatio = async (
+    video: Video,
+    playPayload?: {sourceDisplayAspect?: number | null; playbackUrl?: string},
+  ): Promise<number | null> => {
+    const fromPlay =
+      typeof playPayload?.sourceDisplayAspect === "number" && playPayload.sourceDisplayAspect > 0
+        ? playPayload.sourceDisplayAspect
+        : null;
+    if (fromPlay) return fromPlay;
+
+    if (video.source_display_aspect && video.source_display_aspect > 0) {
+      return video.source_display_aspect;
+    }
+
+    const probeUrl = playPayload?.playbackUrl?.trim() || video.playback_url?.trim();
+    if (!probeUrl) return null;
+    try {
+      return await probeDisplayAspectFromUrl(probeUrl);
+    } catch (error) {
+      console.warn("[VideoGrid] Failed to probe display aspect", {videoId: video.id, error});
+      return null;
+    }
+  };
+
+  const handleVideoClick = async (video: Video) => {
+    const fallbackUrl = video.playback_url?.trim() || videoPlayProxyUrl(video.id);
+    let playbackUrl = fallbackUrl;
+    let playPayload: {sourceDisplayAspect?: number | null; playbackUrl?: string} | undefined;
+
+    try {
+      const response = await fetch(`/api/videos/${video.id}/play?variant=original`);
+      const data = await response.json();
+      if (response.ok && data.success && data.data?.playbackUrl) {
+        playbackUrl = data.data.playbackUrl;
+        playPayload = data.data;
+      }
+    } catch (error) {
+      console.warn("[VideoGrid] play URL fetch failed; using list/proxy URL", {videoId: video.id, error});
+    }
+
+    const displayAspectRatio = await resolveDisplayAspectRatio(video, playPayload ?? {playbackUrl});
 
     setVideoPlayer({
       isOpen: true,
@@ -88,6 +132,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
       enableFrameAnalysis: true,
       verificationStatus: "verifying",
       verifiedUserId: null,
+      displayAspectRatio,
     });
   };
 
@@ -106,6 +151,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
       enableFrameAnalysis: false,
       verificationStatus: null,
       verifiedUserId: null,
+      displayAspectRatio: null,
     });
   };
 
@@ -409,6 +455,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
           verificationStatus={videoPlayer.verificationStatus}
           verifiedUserId={videoPlayer.verifiedUserId}
           onVerificationComplete={handleVerificationComplete}
+          displayAspectRatio={videoPlayer.displayAspectRatio}
           playbackContext="dashboard"
         />
       )}

@@ -38,7 +38,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse request body
-    const {key, filename, filesize, contentType, previewThumbnailData} = await request.json();
+    const {key, filename, filesize, contentType, previewThumbnailData, sourceDisplayAspect} =
+      await request.json();
 
     // Validate input
     if (!key || !filename || !filesize || !contentType) {
@@ -47,6 +48,11 @@ export async function POST(request: NextRequest) {
         {status: 400}
       );
     }
+
+    const parsedDisplayAspect =
+      typeof sourceDisplayAspect === "number" && Number.isFinite(sourceDisplayAspect) && sourceDisplayAspect > 0
+        ? sourceDisplayAspect
+        : null;
 
     // Verify the file exists in Wasabi
     try {
@@ -111,6 +117,7 @@ export async function POST(request: NextRequest) {
         original_url: key,
         original_thumbnail_url: thumbnailUrl,
         preview_thumbnail_data: previewThumbnailData,
+        source_display_aspect: parsedDisplayAspect,
         status: "uploaded", // Explicitly set status
         upload_date: new Date().toISOString(),
       })
