@@ -16,6 +16,7 @@ import {
   getVideoElementPlaybackPlan,
   type PlaybackContext,
 } from "@/lib/video-perf-flags";
+import {verificationBlockMessage} from "@/lib/verification-messages";
 
 interface VideoPlayerProps {
   videoUrl: string;
@@ -79,7 +80,7 @@ export function VideoPlayer({
     hasVideoUrl: !!videoUrl,
     verifiedUserId,
   });
-  useWatermarkVerification(videoRef, videoUrl ?? null, {
+  const {verdict, checkingPause} = useWatermarkVerification(videoRef, videoUrl ?? null, {
     enabled: verificationEnabled,
     videoId,
     onVerificationComplete,
@@ -87,6 +88,10 @@ export function VideoPlayer({
     onDebugEvent,
     publicKeyPemOverride,
   });
+  const blockMessage = verificationBlockMessage(
+    verdict?.reason,
+    verdict?.creatorNumericId != null ? String(verdict.creatorNumericId) : null,
+  );
 
   const playbackPlan = getVideoElementPlaybackPlan({
     videoUrl,
@@ -383,12 +388,17 @@ export function VideoPlayer({
             </div>
           )}
 
+          {checkingPause && !isPlaybackBlocked && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 z-20 pointer-events-none">
+              <LoadingSpinner size="lg" />
+              <p className="mt-4 text-white text-center text-lg font-medium">Checking…</p>
+            </div>
+          )}
+
           {isPlaybackBlocked && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20">
               <div className="bg-red-500/20 border border-red-500 rounded-lg p-6 max-w-md mx-4">
-                <p className="text-white text-center text-lg font-medium">
-                  This video is not authentic, viewing not allowed
-                </p>
+                <p className="text-white text-center text-lg font-medium">{blockMessage}</p>
               </div>
             </div>
           )}
