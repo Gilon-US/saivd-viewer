@@ -17,6 +17,7 @@ import {videoPlayProxyUrl} from "@/lib/video-playback-url";
 import {isPrewarmEnabled} from "@/lib/video-perf-flags";
 import {prewarmWasmVerificationSession} from "@/lib/wasm-watermark-verification-client";
 import {probeDisplayAspectFromUrl} from "@/lib/video-display-aspect";
+import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {useState, useCallback} from "react";
 
 export type Video = {
@@ -407,13 +408,10 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                 onClick={() => handleVideoClick(video)}
                 onMouseEnter={() => handleVideoHover(video)}>
                 {video.preview_thumbnail_data ? (
-                  // Using <img> for base64 data URLs is appropriate since Next.js Image component
-                  // is designed for external URLs and file paths, not data URLs
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <DisplayAspectThumbnail
                     src={video.preview_thumbnail_data}
                     alt={`${video.filename} - Preview`}
-                    className="object-contain w-full h-full"
+                    sourceDisplayAspect={video.source_display_aspect}
                   />
                 ) : video.original_thumbnail_url &&
                   !video.original_thumbnail_url.includes("placeholder-video-thumbnail") ? (
