@@ -6,6 +6,7 @@ import {
   importPublicKeyFromPem
 } from "@/lib/watermark-verification";
 import {
+  disposeWasmVerificationSession,
   getFrameYFromWasm,
   getFrameYuvFromWasm,
   getWasmVideoTrackInfo,
@@ -33,6 +34,10 @@ export type WatermarkFormat = "v2" | "v3" | "legacy";
  */
 /** A keyframe the playhead has reached must be verified within this much wall-clock playing time. */
 export const KEYFRAME_VERIFY_DEADLINE_MS = 6000;
+/** Soft pause if no keyframe could be checked for this long while playing (Stage 5b). */
+export const CHECKING_STALL_MS = 30_000;
+/** Decode-error retry backoff (Stage 5b). */
+export const DECODE_RETRY_BACKOFF_MS = [1000, 2000, 4000] as const;
 /** How far ahead of the playhead (media seconds) the queue verifies keyframes. */
 export const KEYFRAME_VERIFY_LOOKAHEAD_S = 4;
 /** Tolerance between MP4 sample times and presented media times. */
@@ -220,13 +225,13 @@ export function useWatermarkVerification(
   const [status, setStatus] = useState<WatermarkVerificationStatus>("idle");
   const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [checkingPause, setCheckingPause] = useState(false);
   const publicKeyRef = useRef<CryptoKey | null>(null);
   const callbackFiredRef = useRef(false);
   const verifiedFrameIndicesRef = useRef<Set<number>>(new Set());
   const onVerificationCompleteRef = useRef<typeof onVerificationComplete>(onVerificationComplete);
   const verificationSessionKeyRef = useRef<string | null>(null);
   const verificationStartedRef = useRef(false);
-  const inconclusiveGraceUsedRef = useRef(false);
   const prewarmStartedRef = useRef(false);
   const onVerificationProgressRef = useRef<typeof onVerificationProgress>(onVerificationProgress);
   const lastProgressRef = useRef<{phase: VerificationProgressPhase; detail?: string} | null>(null);
@@ -286,11 +291,11 @@ export function useWatermarkVerification(
       setStatus("idle");
       setVerifiedUserId(null);
       setVerdict(null);
+      setCheckingPause(false);
       callbackFiredRef.current = false;
       verificationStartedRef.current = false;
       verificationSessionKeyRef.current = null;
       publicKeyRef.current = null;
-      inconclusiveGraceUsedRef.current = false;
       prewarmStartedRef.current = false;
       verifiedFrameIndicesRef.current = new Set();
       lastProgressRef.current = null;
@@ -313,7 +318,6 @@ export function useWatermarkVerification(
       verificationSessionKeyRef.current = sessionKey;
       verificationStartedRef.current = false;
       callbackFiredRef.current = false;
-      inconclusiveGraceUsedRef.current = false;
       verifiedFrameIndicesRef.current = new Set();
       watermarkFormatRef.current = null;
       setWatermarkFormat(null);
@@ -727,8 +731,10 @@ export function useWatermarkVerification(
   }, [enabled, videoUrl]);
 
   /**
-   * Ongoing verification: v3 signatures via decide; v2/legacy ids via v2Running + end decide.
-   * bootstrapRsa is never a decide input. Decode errors keep one-skip (v3 only).
+   * Ongoing verification (Stage 5b):
+   * - v3: signatures / id changes / key unavailable can fail; decode errors retry with backoff.
+   * - v2/legacy: majority rule; undecodable frames retry (never fail on decode/overdue).
+   * - Overdue / 30s stall → soft "Checking…" pause, never a fail verdict.
    */
   useEffect(() => {
     if (!enabled || status !== "verified" || !videoUrl) return;
@@ -754,10 +760,48 @@ export function useWatermarkVerification(
     let rvfcHandle: number | null = null;
     const overdueMs = new Map<number, number>();
     const done = verifiedFrameIndicesRef.current;
+    const retryAttemptByIndex = new Map<number, number>();
+    const retryNotBefore = new Map<number, number>();
+    let consecutiveDecodeErrors = 0;
+    let lastSuccessfulCheckAt = performance.now();
+    let checkingPauseActive = false;
+    let resumePlayAfterChecking = false;
+    let playingAccumMs = 0;
+
+    const pauseSoft = (reason: string) => {
+      debugLog("playback: soft pause (Checking…)", {
+        reason,
+        currentTime: video.currentTime,
+        readyState: video.readyState,
+      });
+      video.pause();
+    };
+
+    const enterCheckingPause = (reason: string) => {
+      if (stopped || checkingPauseActive) return;
+      checkingPauseActive = true;
+      resumePlayAfterChecking = !video.paused && !video.ended;
+      setCheckingPause(true);
+      pauseSoft(reason);
+    };
+
+    const leaveCheckingPause = () => {
+      if (!checkingPauseActive) return;
+      checkingPauseActive = false;
+      setCheckingPause(false);
+      if (resumePlayAfterChecking && !stopped) {
+        void video.play().catch(() => {
+          /* user gesture / autoplay */
+        });
+      }
+      resumePlayAfterChecking = false;
+    };
 
     const fail = (reason: string, detail?: Record<string, unknown>, v?: Verdict) => {
       if (stopped) return;
       stopped = true;
+      checkingPauseActive = false;
+      setCheckingPause(false);
       console.warn("[WatermarkVerify] Ongoing verification failed", {reason, format, ...detail});
       emitDebug({type: "failed", reason, detail});
       if (v) setVerdict(v);
@@ -769,7 +813,7 @@ export function useWatermarkVerification(
         });
       }
       setStatus("failed");
-      video.pause();
+      pauseSoft(reason);
       if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
         callbackFiredRef.current = true;
         onVerificationCompleteRef.current("failed", null);
@@ -804,15 +848,51 @@ export function useWatermarkVerification(
       }
     };
 
+    const withDecodeTimeout = async <T,>(work: Promise<T | null>): Promise<T | null> => {
+      const budget = 12_000;
+      try {
+        return await Promise.race([
+          work,
+          new Promise<null>((_, reject) =>
+            setTimeout(() => reject(new Error(`Frame decode timeout (${budget}ms)`)), budget)
+          ),
+        ]);
+      } catch (e) {
+        if (e instanceof Error && e.message.includes("timeout")) {
+          await disposeWasmVerificationSession();
+        }
+        return null;
+      }
+    };
+
     type CheckOutcome = {result: KeyframeCheckResult; reason: string};
 
-    const checkKeyframeV3 = async (index: number): Promise<CheckOutcome> => {
-      let frame: Awaited<ReturnType<typeof getFrameYuvFromWasm>> = null;
-      try {
-        frame = await getFrameYuvFromWasm(videoUrl, index);
-      } catch {
-        frame = null;
+    const scheduleDecodeRetry = async (index: number, reason: string) => {
+      consecutiveDecodeErrors += 1;
+      if (consecutiveDecodeErrors >= 2) {
+        debugLog("Resetting WASM session after consecutive decode errors", {consecutiveDecodeErrors, reason});
+        await disposeWasmVerificationSession();
+        consecutiveDecodeErrors = 0;
       }
+      const attempt = retryAttemptByIndex.get(index) ?? 0;
+      const backoff = DECODE_RETRY_BACKOFF_MS[Math.min(attempt, DECODE_RETRY_BACKOFF_MS.length - 1)];
+      retryAttemptByIndex.set(index, attempt + 1);
+      retryNotBefore.set(index, performance.now() + backoff);
+      debugLog("Keyframe decode deferred for retry", {index, reason, backoffMs: backoff, attempt: attempt + 1});
+    };
+
+    const noteSuccessfulCheck = (index: number) => {
+      consecutiveDecodeErrors = 0;
+      retryAttemptByIndex.delete(index);
+      retryNotBefore.delete(index);
+      overdueMs.delete(index);
+      lastSuccessfulCheckAt = performance.now();
+      playingAccumMs = 0;
+      leaveCheckingPause();
+    };
+
+    const checkKeyframeV3 = async (index: number): Promise<CheckOutcome> => {
+      const frame = await withDecodeTimeout(getFrameYuvFromWasm(videoUrl, index));
       if (!frame) return {result: "error", reason: "frame_decode_failed"};
       const reading = readFrameV3(frame);
       if (!reading) return {result: "failed", reason: "frame_too_small_for_v3"};
@@ -820,7 +900,7 @@ export function useWatermarkVerification(
       if (reading.userId === null) return {result: "failed", reason: "user_id_unreadable"};
       if (reading.userId !== expectedUserId) return {result: "failed", reason: "user_id_changed"};
       const key = await ensureKey();
-      if (!key) return {result: "error", reason: "public_key_unavailable"};
+      if (!key) return {result: "failed", reason: "public_key_unavailable"};
       if (await verifyV3Signature(key, reading.signature, frameCount, reading.userId)) {
         return {result: "verified", reason: "ok"};
       }
@@ -831,32 +911,39 @@ export function useWatermarkVerification(
       return {result: "failed", reason: "signature_mismatch"};
     };
 
-    const readKeyframeV2OrLegacyId = async (index: number): Promise<number | null> => {
-      let wasmFrame: Awaited<ReturnType<typeof getFrameYFromWasm>> = null;
-      try {
-        wasmFrame = await getFrameYFromWasm(videoUrl, index);
-      } catch {
-        wasmFrame = null;
-      }
-      if (!wasmFrame) return null;
+    type V2Read =
+      | {kind: "decoded"; id: number | null}
+      | {kind: "undecodable"};
+
+    const readKeyframeV2OrLegacy = async (index: number): Promise<V2Read> => {
+      const wasmFrame = await withDecodeTimeout(getFrameYFromWasm(videoUrl, index));
+      if (!wasmFrame) return {kind: "undecodable"};
       if (format === "legacy") {
-        return decodeLegacyUserIdFromLuma(wasmFrame.yPlane, wasmFrame.width, wasmFrame.height);
+        return {kind: "decoded", id: decodeLegacyUserIdFromLuma(wasmFrame.yPlane, wasmFrame.width, wasmFrame.height)};
       }
       const {numericUserId} = decodeNumericUserIdDiagnosticsFromLuma(
         wasmFrame.yPlane,
         wasmFrame.width,
         wasmFrame.height,
       );
-      return numericUserId;
+      return {kind: "decoded", id: numericUserId};
     };
 
-    const applyV3Outcome = (kf: WasmKeyframe, outcome: CheckOutcome, checkMs: number) => {
-      const index = kf.index;
+    const applyV3Outcome = async (kf: WasmKeyframe, outcome: CheckOutcome, checkMs: number) => {
+      debugLog("playback: keyframe check", {
+        format,
+        index: kf.index,
+        time: kf.time,
+        result: outcome.result,
+        reason: outcome.reason,
+        checkMs,
+        mediaTime,
+      });
       const report = (result: "verified" | "skipped" | "failed") =>
         emitDebug({
           type: "keyframe",
           format: "v3",
-          index,
+          index: kf.index,
           time: kf.time,
           result,
           reason: outcome.reason,
@@ -864,42 +951,42 @@ export function useWatermarkVerification(
           mediaTime,
         });
       if (outcome.result === "verified") {
-        inconclusiveGraceUsedRef.current = false;
         v3SigOkRef.current = [...v3SigOkRef.current, true];
-        done.add(index);
-        overdueMs.delete(index);
-        setVerdict(
-          decide(
-            {version: "v3", creatorId: expectedUserId, signatureOk: v3SigOkRef.current},
-            {existingCreatorIds: creatorExistsSync, keyAvailable: true},
-          ),
+        done.add(kf.index);
+        noteSuccessfulCheck(kf.index);
+        const v = decide(
+          {version: "v3", creatorId: expectedUserId, signatureOk: v3SigOkRef.current},
+          {existingCreatorIds: creatorExistsSync, keyAvailable: true},
         );
+        setVerdict(v);
         report("verified");
         return;
       }
-      if (outcome.result === "error" && !inconclusiveGraceUsedRef.current) {
-        inconclusiveGraceUsedRef.current = true;
-        done.add(index);
-        overdueMs.delete(index);
-        debugLog("Keyframe check inconclusive; one-skip allowance used", {index, reason: outcome.reason});
-        report("skipped");
+      if (outcome.result === "error") {
+        // Decode/timeout: not a check result — retry (Stage 5b).
+        await scheduleDecodeRetry(kf.index, outcome.reason);
         return;
       }
-      if (outcome.result === "failed") {
-        v3SigOkRef.current = [...v3SigOkRef.current, false];
-        const v = decide(
-          {version: "v3", creatorId: expectedUserId, signatureOk: v3SigOkRef.current},
-          {existingCreatorIds: creatorExistsSync, keyAvailable: outcome.reason !== "public_key_unavailable"},
-        );
-        report("failed");
-        fail(outcome.reason, {index}, v);
-        return;
-      }
+      // Authenticity failure (signature / id / key).
+      v3SigOkRef.current = [...v3SigOkRef.current, false];
+      const v = decide(
+        {version: "v3", creatorId: expectedUserId, signatureOk: v3SigOkRef.current},
+        {
+          existingCreatorIds: creatorExistsSync,
+          keyAvailable: outcome.reason !== "public_key_unavailable",
+        },
+      );
       report("failed");
-      fail(outcome.reason, {index});
+      fail(outcome.reason, {index: kf.index}, v);
     };
 
-    const applyV2OrLegacyId = async (kf: WasmKeyframe, id: number | null, checkMs: number) => {
+    const applyV2OrLegacyRead = async (kf: WasmKeyframe, read: V2Read, checkMs: number) => {
+      if (read.kind === "undecodable") {
+        debugLog("playback: keyframe undecodable (retry)", {format, index: kf.index, checkMs});
+        await scheduleDecodeRetry(kf.index, "frame_decode_failed");
+        return;
+      }
+      const id = read.id;
       if (id != null) await creatorExists(id);
       v2IdsRef.current = [...v2IdsRef.current, id];
       const running = v2Running(v2IdsRef.current, creatorExistsSync);
@@ -913,12 +1000,20 @@ export function useWatermarkVerification(
         checkMs,
         mediaTime,
       });
+      debugLog("playback: keyframe check", {
+        format,
+        index: kf.index,
+        time: kf.time,
+        id,
+        checkMs,
+        mediaTime,
+        running,
+      });
       done.add(kf.index);
-      overdueMs.delete(kf.index);
-      const readingVersion = format === "legacy" ? "legacy" : "v2";
+      noteSuccessfulCheck(kf.index);
       if (running.block) {
         const v = decide(
-          {version: readingVersion, ids: v2IdsRef.current},
+          {version: format === "legacy" ? "legacy" : "v2", ids: v2IdsRef.current},
           {existingCreatorIds: creatorExistsSync, keyAvailable: false},
         );
         fail("v2_running_majority", {index: kf.index, share: running.share}, v);
@@ -926,22 +1021,23 @@ export function useWatermarkVerification(
       }
       setVerdict(
         decide(
-          {version: readingVersion, ids: v2IdsRef.current},
+          {version: format === "legacy" ? "legacy" : "v2", ids: v2IdsRef.current},
           {existingCreatorIds: creatorExistsSync, keyAvailable: false},
         ),
       );
     };
 
-    /** Earliest unverified keyframe in scope and within the look-ahead window. */
     const nextTarget = (): WasmKeyframe | null => {
+      const now = performance.now();
       for (const kf of keyframes) {
         if (kf.time < floorTime - KEYFRAME_TIME_EPSILON_S || done.has(kf.index)) continue;
+        const notBefore = retryNotBefore.get(kf.index) ?? 0;
+        if (now < notBefore) continue;
         return kf.time <= mediaTime + KEYFRAME_VERIFY_LOOKAHEAD_S ? kf : null;
       }
       return null;
     };
 
-    /** Time of the keyframe at or before media time t (the keyframe whose GOP is on screen). */
     const keyframeFloorFor = (t: number): number => {
       let floor = 0;
       for (const kf of keyframes) {
@@ -967,8 +1063,6 @@ export function useWatermarkVerification(
       }
       frameCount = info.nbSamples;
       const allKeyframes = info.keyframes.filter((kf) => kf.index !== 0).sort((a, b) => a.time - b.time);
-      // v3: one random keyframe per ~0.5 s window (every-frame watermarking makes every frame a keyframe).
-      // v2: every keyframe, as before.
       keyframes = format === "v3" ? sampleKeyframesPerWindow(allKeyframes) : allKeyframes;
       debugLog("Keyframe queue started", {
         format,
@@ -1003,8 +1097,11 @@ export function useWatermarkVerification(
               {existingCreatorIds: creatorExistsSync, keyAvailable: false},
             );
             setVerdict(v);
-            if (!v.verified) fail("v2_end_majority", {ids: v2IdsRef.current.length}, v);
+            if (!v.verified) {
+              fail("v2_end_majority", {ids: v2IdsRef.current.length}, v);
+            }
           }
+          leaveCheckingPause();
           return;
         }
         const kf = seekPending ? null : nextTarget();
@@ -1016,11 +1113,11 @@ export function useWatermarkVerification(
         if (format === "v3") {
           const outcome = await checkKeyframeV3(kf.index);
           if (stopped) return;
-          applyV3Outcome(kf, outcome, Math.round(performance.now() - checkStart));
+          await applyV3Outcome(kf, outcome, Math.round(performance.now() - checkStart));
         } else {
-          const id = await readKeyframeV2OrLegacyId(kf.index);
+          const read = await readKeyframeV2OrLegacy(kf.index);
           if (stopped) return;
-          await applyV2OrLegacyId(kf, id, Math.round(performance.now() - checkStart));
+          await applyV2OrLegacyRead(kf, read, Math.round(performance.now() - checkStart));
         }
       }
     };
@@ -1031,6 +1128,7 @@ export function useWatermarkVerification(
         floorTime = keyframeFloorFor(mediaTime);
         overdueMs.clear();
         seekPending = false;
+        debugLog("playback: seek settled", {mediaTime, floorTime});
         emitDebug({type: "seek", mediaTime, floorTime});
       }
       if (!stopped && rvfcVideo.requestVideoFrameCallback) {
@@ -1042,30 +1140,40 @@ export function useWatermarkVerification(
       overdueMs.clear();
     };
     const onSeeked = () => {
-      if (hasRvfc) return; // the next presented frame (rVFC) settles the new position
+      if (hasRvfc) return;
       mediaTime = video.currentTime;
       floorTime = keyframeFloorFor(mediaTime);
       seekPending = false;
       emitDebug({type: "seek", mediaTime, floorTime});
     };
-
     let lastTick = performance.now();
     const deadlineTimer = window.setInterval(() => {
       const now = performance.now();
       const elapsed = now - lastTick;
       lastTick = now;
       if (stopped) return;
-      if (!hasRvfc && !video.seeking) mediaTime = video.currentTime; // fallback for browsers without rVFC
+      if (!hasRvfc && !video.seeking) mediaTime = video.currentTime;
       const playing = !video.paused && !video.ended && !video.seeking && video.readyState >= 3;
       if (!playing || seekPending) return;
+      playingAccumMs += elapsed;
+      // Soft pause if no successful check for CHECKING_STALL_MS of playback time.
+      if (playingAccumMs >= CHECKING_STALL_MS) {
+        const pending = keyframes.some(
+          (kf) =>
+            kf.time <= mediaTime + KEYFRAME_TIME_EPSILON_S &&
+            kf.time >= floorTime - KEYFRAME_TIME_EPSILON_S &&
+            !done.has(kf.index),
+        );
+        if (pending) enterCheckingPause("checking_stall");
+      }
       for (const kf of keyframes) {
         if (kf.time > mediaTime + KEYFRAME_TIME_EPSILON_S) break;
         if (kf.time < floorTime - KEYFRAME_TIME_EPSILON_S || done.has(kf.index)) continue;
         const spent = (overdueMs.get(kf.index) ?? 0) + elapsed;
         overdueMs.set(kf.index, spent);
         if (spent >= KEYFRAME_VERIFY_DEADLINE_MS) {
-          fail("verification_deadline_exceeded", {index: kf.index, keyframeTime: kf.time, spentMs: Math.round(spent)});
-          return;
+          // Stage 5b: overdue pauses with Checking…; never fails.
+          enterCheckingPause("verification_deadline_soft");
         }
       }
     }, DEADLINE_TICK_MS);
@@ -1086,5 +1194,5 @@ export function useWatermarkVerification(
     };
   }, [enabled, status, videoRef, videoUrl]);
 
-  return {status, verifiedUserId, watermarkFormat, verdict};
+  return {status, verifiedUserId, watermarkFormat, verdict, checkingPause};
 }

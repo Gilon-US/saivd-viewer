@@ -23,6 +23,7 @@ jest.mock("../../lib/wasm-watermark-verification-client", () => ({
   getFrameYFromWasm: jest.fn(),
   getFrameYuvFromWasm: jest.fn(),
   getWasmVideoTrackInfo: jest.fn(),
+  disposeWasmVerificationSession: jest.fn(),
   prewarmWasmVerificationSession: jest.fn(),
   scheduleDisposeWasmVerificationSession: jest.fn(),
 }));
@@ -89,6 +90,7 @@ function fakeVideo() {
     readyState: 4,
     currentTime: 0,
     pause: jest.fn(),
+    play: jest.fn().mockResolvedValue(undefined),
     addEventListener: jest.fn(),
     removeEventListener: jest.fn(),
     requestVideoFrameCallback: jest.fn((cb: (now: number, meta: {mediaTime: number}) => void) => {
@@ -346,7 +348,7 @@ describe("useWatermarkVerification (viewer)", () => {
       await waitFor(() => expect(result.current.status).toBe("failed"));
     });
 
-    it("uses the one-skip allowance for a decode error, then keeps verifying", async () => {
+    it("keeps verifying after a decode error (retry; no fail)", async () => {
       mockedGetFrameYuvFromWasm.mockImplementation(async (_url, frameIndex) => {
         if (frameIndex === 15) throw new Error("range fetch failed");
         return yuvFrame(frameIndex);
@@ -359,37 +361,88 @@ describe("useWatermarkVerification (viewer)", () => {
       expect(video.pause).not.toHaveBeenCalled();
     });
 
-    it("blocks on a second decode error in a row", async () => {
+    it("Stage 5b (a): V3 recovers after undecodable keyframes then verifies", async () => {
+      let decodeFailsLeft = 3;
       mockedGetFrameYuvFromWasm.mockImplementation(async (_url, frameIndex) => {
-        if (frameIndex === 15 || frameIndex === 30) throw new Error("range fetch failed");
+        if (frameIndex === 0) return yuvFrame(frameIndex);
+        if (decodeFailsLeft > 0) {
+          decodeFailsLeft -= 1;
+          return null as never;
+        }
         return yuvFrame(frameIndex);
       });
-      const {ref} = fakeVideo();
-      const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v3.mp4", {enabled: true}));
-      await waitFor(() => expect(result.current.status).toBe("failed"));
+      const {ref, video} = fakeVideo();
+      const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v3-retry.mp4", {enabled: true}));
+      await waitFor(() => expect(result.current.status).toBe("verified"), {timeout: 8000});
+      await waitFor(() => expect(mockedGetFrameYuvFromWasm.mock.calls.length).toBeGreaterThan(3), {timeout: 8000});
+      expect(result.current.status).toBe("verified");
+      expect(video.pause).not.toHaveBeenCalled();
     });
 
-    it("blocks when a reached keyframe stays unverified past the deadline", async () => {
+    it("Stage 5b (b): a decoded keyframe with a bad signature blocks (modified_copy)", async () => {
+      mockedVerifyV3Signature
+        .mockResolvedValueOnce(true)
+        .mockResolvedValue(false);
+      const {ref, video} = fakeVideo();
+      const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v3-tampered.mp4", {enabled: true}));
+      await waitFor(() => expect(result.current.status).toBe("failed"));
+      expect(result.current.verdict?.reason).toBe("modified_copy");
+      expect(video.pause).toHaveBeenCalled();
+    });
+
+    it("Stage 5b (c): decode errors for 30s of playback → Checking… then verifies", async () => {
+      jest.useFakeTimers();
+      try {
+        let allowDecode = false;
+        mockedGetFrameYuvFromWasm.mockImplementation(async (_url, frameIndex) => {
+          if (frameIndex === 0) return yuvFrame(frameIndex);
+          return (allowDecode ? yuvFrame(frameIndex) : null) as never;
+        });
+        const {ref, video, present} = fakeVideo();
+        const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v3-stall.mp4", {enabled: true}));
+        for (let i = 0; i < 30 && result.current.status !== "verified"; i++) await flushAsync();
+        expect(result.current.status).toBe("verified");
+        present(1);
+        await act(async () => {
+          for (let i = 0; i < 140; i++) {
+            jest.advanceTimersByTime(250);
+            await Promise.resolve();
+          }
+        });
+        expect(result.current.checkingPause).toBe(true);
+        expect(result.current.status).toBe("verified");
+        expect(video.pause).toHaveBeenCalled();
+        allowDecode = true;
+        await act(async () => {
+          for (let i = 0; i < 40; i++) {
+            jest.advanceTimersByTime(250);
+            await Promise.resolve();
+          }
+        });
+        expect(result.current.checkingPause).toBe(false);
+        expect(result.current.status).toBe("verified");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("Stage 5b (d): an overdue keyframe pauses with Checking… and never fails", async () => {
       jest.useFakeTimers();
       try {
         mockedGetFrameYuvFromWasm.mockImplementation((_url, frameIndex) =>
-          frameIndex === 15 ? new Promise(() => {}) : Promise.resolve(yuvFrame(frameIndex))
+          frameIndex === 0 ? Promise.resolve(yuvFrame(frameIndex)) : new Promise(() => {})
         );
-        const {ref, present} = fakeVideo();
-        const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v3.mp4", {enabled: true}));
-        for (let i = 0; i < 20 && result.current.status !== "verified"; i++) await flushAsync();
+        const {ref, video, present} = fakeVideo();
+        const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v3-overdue.mp4", {enabled: true}));
+        for (let i = 0; i < 30 && result.current.status !== "verified"; i++) await flushAsync();
         expect(result.current.status).toBe("verified");
-        await flushAsync();
-        present(0.6); // playhead passed keyframe 15 (t = 0.5 s), still unverified
-
+        present(0.6);
         await act(async () => {
-          jest.advanceTimersByTime(KEYFRAME_VERIFY_DEADLINE_MS - 1000);
+          jest.advanceTimersByTime(KEYFRAME_VERIFY_DEADLINE_MS + 1000);
         });
         expect(result.current.status).toBe("verified");
-        await act(async () => {
-          jest.advanceTimersByTime(1500);
-        });
-        expect(result.current.status).toBe("failed");
+        expect(result.current.checkingPause).toBe(true);
+        expect(video.pause).toHaveBeenCalled();
       } finally {
         jest.useRealTimers();
       }

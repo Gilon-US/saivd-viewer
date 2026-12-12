@@ -20,6 +20,7 @@ jest.mock('@/hooks/useWatermarkVerification', () => ({
     verifiedUserId: null,
     watermarkFormat: null,
     verdict: null,
+    checkingPause: false,
   })),
 }));
 
@@ -45,6 +46,7 @@ describe('VideoPlayer', () => {
       verifiedUserId: null,
       watermarkFormat: null,
       verdict: null,
+      checkingPause: false,
     }));
     Object.defineProperty(document, 'fullscreenElement', {
       value: null,
