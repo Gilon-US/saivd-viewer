@@ -6,6 +6,7 @@ import {PresentationQrFlipButton} from "@/components/presentation/PresentationQr
 import {useCreatorQrOverlayPosition} from "@/hooks/useCreatorQrOverlayPosition";
 import {useImageWatermarkVerification} from "@/hooks/useImageWatermarkVerification";
 import {imageViewProxyUrl} from "@/lib/image-verification-url";
+import {verificationBlockMessage} from "@/lib/verification-messages";
 
 type ImageLightboxProps = {
   isOpen: boolean;
@@ -14,22 +15,6 @@ type ImageLightboxProps = {
   previewUrl: string | null;
   onClose: () => void;
 };
-
-function verificationFailMessage(
-  verification: ReturnType<typeof useImageWatermarkVerification>,
-): string {
-  const {failReason, result} = verification;
-  if (failReason === "invalid_signature") return "Signature does not match the public key.";
-  if (failReason === "fetch_failed") {
-    if (result && !result.ok && result.detail?.startsWith("image_fetch_failed")) {
-      return "Could not load the image for verification.";
-    }
-    return "Could not fetch the public key.";
-  }
-  if (failReason === "no_watermark") return "No watermark detected.";
-  if (result && !result.ok) return result.detail ?? "Image could not be decoded.";
-  return "Image could not be decoded.";
-}
 
 export function ImageLightbox({isOpen, imageId, filename, previewUrl, onClose}: ImageLightboxProps) {
   const imgRef = useRef<HTMLImageElement>(null);
@@ -96,9 +81,15 @@ export function ImageLightbox({isOpen, imageId, filename, previewUrl, onClose}: 
         )}
 
         {verification.isVerificationFailed && (
-          <div className="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 z-20 rounded-md bg-amber-600/90 px-3 py-2 text-xs text-white">
-            <div className="font-medium">Watermark verification failed</div>
-            <div className="opacity-90">{verificationFailMessage(verification)}</div>
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-lg bg-black/80 p-6">
+            <p className="max-w-md text-center text-lg font-medium text-white">
+              {verificationBlockMessage(
+                verification.verdict?.reason,
+                verification.verdict?.creatorNumericId != null
+                  ? String(verification.verdict.creatorNumericId)
+                  : null,
+              )}
+            </p>
           </div>
         )}
       </div>

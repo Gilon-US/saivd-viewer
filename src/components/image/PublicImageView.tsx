@@ -7,6 +7,9 @@ import {getVerifyMode} from "@/lib/image-verify-mode";
 import {verifyImageWatermarkRunner} from "@/lib/image-watermark-verification-runner";
 import {PresentationQrFlipButton} from "@/components/presentation/PresentationQrFlipButton";
 import {useCreatorQrOverlayPosition} from "@/hooks/useCreatorQrOverlayPosition";
+import {decide, type Verdict} from "@/lib/media-verification-core";
+import {creatorExists, creatorExistsSync} from "@/lib/creator-exists";
+import {verificationBlockMessage} from "@/lib/verification-messages";
 
 type FetchStatus = "loading" | "ready" | "not_found" | "fetch_error";
 type VerificationStatus = "idle" | "verifying" | "verified" | "failed";
@@ -46,6 +49,7 @@ export function PublicImageView({
     initialViewUrl ? "verifying" : "idle",
   );
   const [verifiedUserId, setVerifiedUserId] = useState<number | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [imgReady, setImgReady] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const {position: qrOverlayPosition, logoUrl: creatorLogoUrl} = useCreatorQrOverlayPosition(verifiedUserId);
@@ -130,13 +134,30 @@ export function PublicImageView({
         });
         if (cancelled) return;
         if (result.ok) {
-          setVerifiedUserId(result.numericUserId);
-          setVerificationStatus("verified");
+          await creatorExists(result.numericUserId);
+          const v = decide(
+            {version: "image", creatorId: result.numericUserId, signatureOk: true},
+            {existingCreatorIds: creatorExistsSync, keyAvailable: true},
+          );
+          if (cancelled) return;
+          setVerdict(v);
+          setVerifiedUserId(v.verified ? result.numericUserId : null);
+          setVerificationStatus(v.verified ? "verified" : "failed");
         } else {
+          const v =
+            result.reason === "invalid_signature"
+              ? ({verified: false, reason: "modified_copy", creatorNumericId: null} as Verdict)
+              : result.reason === "fetch_failed"
+                ? ({verified: false, reason: "service_unavailable", creatorNumericId: null} as Verdict)
+                : ({verified: false, reason: "not_authentic", creatorNumericId: null} as Verdict);
+          setVerdict(v);
           setVerificationStatus("failed");
         }
       } catch {
-        if (!cancelled) setVerificationStatus("failed");
+        if (!cancelled) {
+          setVerdict({verified: false, reason: "not_authentic", creatorNumericId: null});
+          setVerificationStatus("failed");
+        }
       }
     })();
 
@@ -166,8 +187,13 @@ export function PublicImageView({
       )}
 
       {verificationStatus === "failed" && !embed && (
-        <div className="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 z-20 rounded-md bg-amber-600/90 px-3 py-2 text-xs text-white">
-          <div className="font-medium">Watermark verification failed</div>
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-lg bg-black/80 p-6">
+          <p className="max-w-md text-center text-lg font-medium text-white">
+            {verificationBlockMessage(
+              verdict?.reason,
+              verdict?.creatorNumericId != null ? String(verdict.creatorNumericId) : null,
+            )}
+          </p>
         </div>
       )}
     </>

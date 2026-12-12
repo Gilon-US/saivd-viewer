@@ -10,8 +10,27 @@ import {
   type ImageVerificationFailReason,
   type ImageVerificationResult,
 } from "@/lib/image-watermark-verification";
+import {decide, type Verdict} from "@/lib/media-verification-core";
+import {creatorExists, creatorExistsSync} from "@/lib/creator-exists";
 
 export type ImageVerificationStatus = "idle" | "verifying" | "verified" | "failed";
+
+async function verdictFromImageResult(verification: ImageVerificationResult): Promise<Verdict> {
+  if (verification.ok) {
+    await creatorExists(verification.numericUserId);
+    return decide(
+      {version: "image", creatorId: verification.numericUserId, signatureOk: true},
+      {existingCreatorIds: creatorExistsSync, keyAvailable: true},
+    );
+  }
+  if (verification.reason === "fetch_failed") {
+    return {verified: false, reason: "service_unavailable", creatorNumericId: null};
+  }
+  if (verification.reason === "invalid_signature") {
+    return {verified: false, reason: "modified_copy", creatorNumericId: null};
+  }
+  return {verified: false, reason: "not_authentic", creatorNumericId: null};
+}
 
 type UseImageWatermarkVerificationOptions = {
   enabled?: boolean;
@@ -39,6 +58,7 @@ export function useImageWatermarkVerification(
 
   const [state, setState] = useState<ImageVerificationStatus>("idle");
   const [result, setResult] = useState<ImageVerificationResult | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const cancelRef = useRef<{cancelled: boolean}>({cancelled: false});
 
   useEffect(() => {
@@ -49,6 +69,7 @@ export function useImageWatermarkVerification(
     if (!enabled || !verifyUrl || !imageId?.trim()) {
       setState("idle");
       setResult(null);
+      setVerdict(null);
       return;
     }
 
@@ -56,12 +77,14 @@ export function useImageWatermarkVerification(
     if (needsImg && !imgReady) {
       setState("verifying");
       setResult(null);
+      setVerdict(null);
       return;
     }
 
     const controller = new AbortController();
     setState("verifying");
     setResult(null);
+    setVerdict(null);
 
     (async () => {
       try {
@@ -73,8 +96,11 @@ export function useImageWatermarkVerification(
           signal: controller.signal,
         });
         if (tag.cancelled) return;
+        const v = await verdictFromImageResult(verification);
+        if (tag.cancelled) return;
         setResult(verification);
-        setState(verification.ok ? "verified" : "failed");
+        setVerdict(v);
+        setState(v.verified ? "verified" : "failed");
       } catch (e) {
         if (tag.cancelled) return;
         setResult({
@@ -82,6 +108,7 @@ export function useImageWatermarkVerification(
           reason: "malformed",
           detail: e instanceof Error ? e.message : String(e),
         });
+        setVerdict({verified: false, reason: "not_authentic", creatorNumericId: null});
         setState("failed");
       }
     })();
@@ -92,7 +119,8 @@ export function useImageWatermarkVerification(
     };
   }, [verifyUrl, enabled, imageId, imgReady, imgRef, fetchCredentials]);
 
-  const verifiedUserId = result?.ok ? result.numericUserId : null;
+  const verifiedUserId =
+    verdict?.verified && verdict.creatorNumericId != null ? verdict.creatorNumericId : null;
   const failReason: ImageVerificationFailReason | null =
     result && !result.ok ? result.reason : null;
 
@@ -102,5 +130,6 @@ export function useImageWatermarkVerification(
     verificationStatus: state,
     failReason,
     result,
+    verdict,
   };
 }

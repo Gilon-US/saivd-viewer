@@ -15,7 +15,12 @@ jest.mock('lucide-react', () => ({
 
 // Mock useWatermarkVerification hook (verification runs in hook; parent drives status via callback)
 jest.mock('@/hooks/useWatermarkVerification', () => ({
-  useWatermarkVerification: jest.fn(),
+  useWatermarkVerification: jest.fn(() => ({
+    status: 'idle',
+    verifiedUserId: null,
+    watermarkFormat: null,
+    verdict: null,
+  })),
 }));
 
 jest.mock('@/hooks/useCreatorQrOverlayPosition', () => ({
@@ -35,7 +40,12 @@ describe('VideoPlayer', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (useWatermarkVerification as jest.Mock).mockImplementation(() => ({ status: 'idle', verifiedUserId: null }));
+    (useWatermarkVerification as jest.Mock).mockImplementation(() => ({
+      status: 'idle',
+      verifiedUserId: null,
+      watermarkFormat: null,
+      verdict: null,
+    }));
     Object.defineProperty(document, 'fullscreenElement', {
       value: null,
       writable: true,
@@ -146,7 +156,7 @@ describe('VideoPlayer', () => {
         verificationStatus="failed"
       />
     );
-    expect(screen.getByText(/not authentic|viewing not allowed/i)).toBeInTheDocument();
+    expect(screen.getByText(/This media is not authentic/i)).toBeInTheDocument();
     expect(screen.queryByLabelText('Play')).not.toBeInTheDocument();
   });
 

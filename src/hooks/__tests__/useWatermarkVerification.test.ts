@@ -17,6 +17,7 @@ import {
   decodeNumericUserIdDiagnosticsFromLuma,
   importPublicKeyFromPem,
 } from "../../lib/watermark-verification";
+import {clearCreatorExistsCache} from "../../lib/creator-exists";
 
 jest.mock("../../lib/wasm-watermark-verification-client", () => ({
   getFrameYFromWasm: jest.fn(),
@@ -119,6 +120,7 @@ describe("useWatermarkVerification (viewer)", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearCreatorExistsCache();
     mockedGetFrameYFromWasm.mockResolvedValue({
       yPlane: new Uint8Array(16),
       width: 4,
@@ -254,27 +256,8 @@ describe("useWatermarkVerification (viewer)", () => {
       expect(result.current.watermarkFormat).toBe("v2");
       expect(result.current.status).toBe("verified");
       expect(video.pause).not.toHaveBeenCalled();
-      // bootstrap still logs the legacy RSA (once); keyframes never call it
-      expect(mockedDecodeAndVerifyFrameFromLuma).toHaveBeenCalledTimes(1);
-    });
-
-    it("blocks when a keyframe carries a different user id", async () => {
-      mockedDecodeNumericUserIdDiagnosticsFromLuma.mockImplementation((_y, width) =>
-        diag(width === 1030 ? 987654321 : 123456789)
-      );
-      const {ref, video} = fakeVideo();
-      const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v2.mp4", {enabled: true}));
-      await waitFor(() => expect(result.current.status).toBe("failed"));
-      expect(video.pause).toHaveBeenCalled();
-    });
-
-    it("treats an unreadable user id as an error: one skip, then block", async () => {
-      mockedDecodeNumericUserIdDiagnosticsFromLuma.mockImplementation((_y, width) =>
-        diag(width === 1015 || width === 1030 ? null : 123456789)
-      );
-      const {ref} = fakeVideo();
-      const {result} = renderHook(() => useWatermarkVerification(ref, "https://example.com/v2.mp4", {enabled: true}));
-      await waitFor(() => expect(result.current.status).toBe("failed"));
+      // v2 RSA is never used for a decision
+      expect(mockedDecodeAndVerifyFrameFromLuma).not.toHaveBeenCalled();
     });
 
     it("still checks every keyframe (no window sampling for v2)", async () => {
@@ -307,16 +290,15 @@ describe("useWatermarkVerification (viewer)", () => {
       mockedReadFrameV3.mockImplementation((frame) => v3Reading(123456789, frame.width - 1000));
     });
 
-    it("detects v3 and starts playback even when the bootstrap signature fails", async () => {
+    it("fails when the bootstrap signature does not verify (decide)", async () => {
       mockedVerifyV3Signature.mockResolvedValue(false);
       const onVerificationComplete = jest.fn();
       const {result} = renderHook(() =>
         useWatermarkVerification(videoRef, "https://example.com/v3.mp4", {enabled: true, onVerificationComplete})
       );
-      await waitFor(() => expect(result.current.status).toBe("verified"));
-      expect(result.current.watermarkFormat).toBe("v3");
-      expect(result.current.verifiedUserId).toBe("123456789");
-      expect(onVerificationComplete).toHaveBeenCalledWith("verified", "123456789");
+      await waitFor(() => expect(result.current.status).toBe("failed"));
+      expect(result.current.verdict?.reason).toBe("modified_copy");
+      expect(onVerificationComplete).toHaveBeenCalledWith("failed", null);
       expect(mockedGetFrameYuvFromWasm).toHaveBeenCalledWith("https://example.com/v3.mp4", 0);
       expect(mockedDecodeNumericUserIdDiagnosticsFromLuma).not.toHaveBeenCalled();
     });
