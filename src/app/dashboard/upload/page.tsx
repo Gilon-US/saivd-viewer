@@ -6,17 +6,10 @@ import {LibraryUploader, type LibraryUploadResult} from '@/components/media/Libr
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {ArrowLeftIcon, HardDriveUploadIcon, LinkIcon} from 'lucide-react';
+import {extractClaimToken} from '@/lib/claim-link';
 import {cn} from '@/lib/utils';
 
 type Tab = 'disk' | 'link';
-
-function extractClaimToken(input: string): string | null {
-  const trimmed = input.trim();
-  const urlMatch = trimmed.match(/\/claim\/([A-Za-z0-9_\-]+)$/);
-  if (urlMatch) return urlMatch[1];
-  if (/^[A-Za-z0-9_\-]{10,}$/.test(trimmed)) return trimmed;
-  return null;
-}
 
 export default function UploadPage() {
   const [uploadComplete, setUploadComplete] = useState(false);

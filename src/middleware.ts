@@ -14,6 +14,7 @@ export const config = {
     "/register",
     // Protected routes
     "/dashboard/:path*",
+    "/artists/:path*",
     "/videos/:path*",
     // API routes
     "/api/:path*",

@@ -1,5 +1,7 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse, type NextRequest} from "next/server";
+import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
+import {homePath, roleRedirectPath} from "@/lib/role-routing";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -40,7 +42,7 @@ export async function updateSession(request: NextRequest) {
   const isRootRoute = pathname === "/";
 
   // Protected routes that require authentication
-  const protectedRoutes = ["/dashboard", "/videos"];
+  const protectedRoutes = ["/dashboard", "/artists", "/videos"];
   const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
 
   // Auth routes that should redirect to dashboard if already authenticated
@@ -67,9 +69,26 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  // Redirect to video grid dashboard if accessing auth routes or root route while already authenticated
-  if ((isAuthRoute || isRootRoute) && user) {
-    return NextResponse.redirect(new URL("/dashboard/videos", request.url));
+  // Role-based UI routing: artists use /artists, everyone else uses /dashboard.
+  const isDashboardPath = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isArtistsPath = pathname === "/artists" || pathname.startsWith("/artists/");
+  if (user && (isAuthRoute || isRootRoute || isDashboardPath || isArtistsPath)) {
+    let role: string | null = "superuser";
+    if (!isBootstrapSuperuserEmail(user.email)) {
+      const {data: profile, error} = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      // Role unknown (lookup failed): leave the user where they are. Pages and APIs do their own checks.
+      role = error ? null : ((profile?.role as string | undefined) ?? "user");
+    }
+    const target =
+      isAuthRoute || isRootRoute ? homePath(role) : role === null ? null : roleRedirectPath(pathname, role);
+    if (target) {
+      const redirectUrl = new URL(target, request.url);
+      if (isDashboardPath || isArtistsPath) redirectUrl.search = request.nextUrl.search;
+      const redirectResponse = NextResponse.redirect(redirectUrl);
+      // Keep session cookies refreshed by getUser() above; dropping them signs the user out.
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+      return redirectResponse;
+    }
   }
 
   // Redirect to login if accessing root route without authentication

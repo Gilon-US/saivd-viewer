@@ -5,6 +5,7 @@ import { createClient } from '@/utils/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { safeRedirectPath } from '@/lib/safe-redirect';
 import { toast } from 'sonner';
 
 export function LoginForm() {
@@ -18,7 +19,8 @@ export function LoginForm() {
     // Get the redirectTo parameter from the URL if it exists
     const params = new URLSearchParams(window.location.search);
     const redirectTo = params.get('redirectTo');
-    return redirectTo || '/dashboard/videos';
+    // "/" lets the middleware pick the home page for the user's role.
+    return safeRedirectPath(redirectTo, window.location.origin) ?? '/';
   };
 
   const validateForm = () => {
