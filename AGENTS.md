@@ -31,6 +31,7 @@ src/
 │   │   ├── page.tsx               # Dashboard overview
 │   │   ├── videos/page.tsx        # Main video grid
 │   │   └── upload/page.tsx        # Dedicated upload page
+│   ├── artists/                   # Artist UI (roles artist, artist_admin): presentation only, see §6
 │   ├── profile/[userId]/          # Public profile page (if implemented)
 │   ├── api/
 │   │   ├── videos/
@@ -144,8 +145,10 @@ Defined in `src/db/schema/profiles.sql`. Run `npx tsx src/db/setup-profiles.ts` 
 
 - **Auth**: Supabase Auth via `@supabase/ssr` and `createClient` from `utils/supabase/client.ts` (browser) and `utils/supabase/server.ts` (server).
 - **Auth context**: `AuthContext` provides `user`, `session`, `signIn`, `signUp`, `signOut`, `refreshSession`.
-- **Protected routes**: `/dashboard/*`, `/videos/*` require auth; unauthenticated users redirect to `/login`.
-- **Auth routes**: `/login`, `/register` redirect to `/dashboard/videos` if already logged in.
+- **Protected routes**: `/dashboard/*`, `/artists/*`, `/videos/*` require auth; unauthenticated users redirect to `/login`.
+- **Auth routes**: `/login`, `/register` and `/` redirect a signed-in user to the home page of their role.
+- **Two UIs, one set of logic**: `artist` and `artist_admin` use `/artists/*`; every other role uses `/dashboard/*`. The rules are in `lib/role-routing.ts`, enforced by the middleware. Never branch on role anywhere else to choose a UI.
+- **Shared logic**: both UIs call the same hooks (`useMediaLibrary`, `useVideoActions`, `useImageActions`, `usePreferencesForm`) and components. `src/app/artists/**` holds markup and styling only: no `fetch`, no `/api/` paths, no storage, encryption or verification imports. `lib/__tests__/artists-boundary.test.ts` checks this.
 - **API protection**: Most `/api/*` routes require auth. Exceptions: `/api/health`, `/api/auth*`, `/api/videos/upload`, `/api/callbacks`. Add `/api/profile/*` if public profile API exists.
 - **Password reset**: Forgot password → `resetPasswordForEmail` with `redirectTo: origin/reset-password`. Reset page uses `updateUser({ password })`; Supabase reads recovery token from URL hash.
 
