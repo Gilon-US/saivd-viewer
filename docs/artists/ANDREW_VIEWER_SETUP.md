@@ -42,8 +42,13 @@ Check the Netlify preview linked in the pull request, then merge it yourself. Me
 
 ## What you can change
 
-You can merge a pull request when every file in it is under `src/app/artists/`. Any other file makes the
-`artists-only` check fail and blocks the merge. If you need a change elsewhere, ask Elon.
+You can merge a pull request when both required checks are green:
+
+- **artists-only:** every file is under `src/app/artists/`, and those files contain screens only. Server code, API calls,
+  environment variables and database or storage imports are refused.
+- **netlify/saivdviewer/deploy-preview:** the app builds.
+
+If you need anything else, ask Elon.
 
 | Path | What it is |
 |---|---|

@@ -1,40 +1,46 @@
-# Posts the status "artists-only" on every pull request. The ruleset on main requires it.
-# Core accounts may change anything; everyone else may change src/app/artists/ only.
-# pull_request_target runs this file from main, never from the pull request, and checks out no code.
-name: artists-only
+# Required check on main. Core accounts may change anything; everyone else may change src/app/artists/ only.
+name: Artists folder check
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
 permissions:
+  contents: read
   pull-requests: read
-  statuses: write
 jobs:
   check:
+    name: artists-only
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - env:
+      - name: Only the artists folder changed
+        env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           SENDER: ${{ github.event.sender.login }}
           CORE: " GilonUS Ido-Kaplan "
         shell: bash
         run: |
           set -euo pipefail
-          post() { gh api "repos/$REPO/statuses/$SHA" -f context=artists-only -f state="$1" -f description="$2" > /dev/null; }
-          trap 'post error "The check did not finish; re-run it"' ERR
-          if [[ "$CORE" == *" $AUTHOR "* && "$CORE" == *" $SENDER "* ]]; then
-            post success "Core team pull request"
-            exit 0
-          fi
           files="$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')"
           outside="$(grep -v '^src/app/artists/' <<< "$files" || true)"
-          if [[ -n "$outside" ]]; then
-            echo "Outside src/app/artists/:"
+          if [[ -z "$outside" ]]; then
+            echo "Only src/app/artists/ changed"
+          elif [[ "$CORE" == *" $AUTHOR "* && "$CORE" == *" $SENDER "* ]]; then
+            echo "Core team pull request"
+          else
+            echo "::error::This pull request changes files outside src/app/artists/"
             echo "$outside"
-            post failure "Changes files outside src/app/artists/"
             exit 1
           fi
-          post success "Only src/app/artists/ changed"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Artist pages contain presentation only
+        run: npx jest artists-boundary
