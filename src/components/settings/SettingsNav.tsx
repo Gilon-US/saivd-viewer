@@ -5,22 +5,23 @@ import {usePathname} from "next/navigation";
 import {cn} from "@/lib/utils";
 
 const tabs = [
-  {href: "/dashboard/settings/general", label: "General"},
-  {href: "/dashboard/settings/users", label: "Users"},
-  {href: "/dashboard/settings/admins", label: "Admins"},
-  {href: "/dashboard/settings/activity", label: "Activity"},
+  {suffix: "/general", label: "General"},
+  {suffix: "/users", label: "Users"},
+  {suffix: "/admins", label: "Admins"},
+  {suffix: "/activity", label: "Activity"},
 ];
 
-export function SettingsNav() {
+export function SettingsNav({basePath = "/dashboard/settings"}: {basePath?: string}) {
   const pathname = usePathname();
   return (
     <nav className="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700 pb-3 mb-6">
       {tabs.map((t) => {
-        const active = pathname === t.href || pathname?.startsWith(`${t.href}/`);
+        const href = `${basePath}${t.suffix}`;
+        const active = pathname === href || pathname?.startsWith(`${href}/`);
         return (
           <Link
-            key={t.href}
-            href={t.href}
+            key={href}
+            href={href}
             className={cn(
               "px-3 py-2 rounded-md text-sm font-medium",
               active

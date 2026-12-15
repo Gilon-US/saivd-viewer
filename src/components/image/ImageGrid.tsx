@@ -9,11 +9,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {RefreshCwIcon, TrashIcon, LinkIcon, ImageIcon} from "lucide-react";
-import {useToast} from "@/hooks/useToast";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
 import {DeleteConfirmDialog} from "@/components/video/DeleteConfirmDialog";
 import {ImageLightbox} from "./ImageLightbox";
-import {useState, useCallback} from "react";
+import {useImageActions} from "@/hooks/useImageActions";
 import type {ImageRecord} from "@/hooks/useImages";
 
 type ImageGridProps = {
@@ -33,78 +32,16 @@ export function ImageGrid({
   onOpenUploadModal,
   onDelete,
 }: ImageGridProps) {
-  const {toast} = useToast();
-  const [deleteDialog, setDeleteDialog] = useState<{
-    isOpen: boolean;
-    image: ImageRecord | null;
-    isDeleting: boolean;
-  }>({isOpen: false, image: null, isDeleting: false});
-
-  const [lightbox, setLightbox] = useState<ImageRecord | null>(null);
-
-  const handleCopyLink = useCallback(
-    async (image: ImageRecord) => {
-      const origin =
-        typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
-      const copyUrl = `${origin}/i/${image.id}`;
-      try {
-        await navigator.clipboard.writeText(copyUrl);
-        toast({title: "Link copied", description: copyUrl, variant: "success"});
-      } catch (err) {
-        toast({
-          title: "Couldn't copy link",
-          description: err instanceof Error ? err.message : "Copy failed",
-          variant: "error",
-        });
-      }
-    },
-    [toast],
-  );
-
-  const handleCopyEmbed = useCallback(
-    async (imageId: string) => {
-      const origin =
-        typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
-      const embedUrl = `${origin}/embed/i/${imageId}`;
-      const snippet =
-        `<div style="width:100%;max-width:100%;margin:0 auto;">\n` +
-        `  <iframe src="${embedUrl}"\n` +
-        `          style="width:100%;aspect-ratio:1/1;border:0;display:block;"\n` +
-        `          loading="lazy"\n` +
-        `          referrerpolicy="strict-origin-when-cross-origin"\n` +
-        `          title="SAIVD verified image"></iframe>\n` +
-        `</div>`;
-      try {
-        await navigator.clipboard.writeText(snippet);
-        toast({title: "Embed code copied", description: "Paste it into your site's HTML.", variant: "success"});
-      } catch (err) {
-        toast({
-          title: "Couldn't copy embed code",
-          description: err instanceof Error ? err.message : "Copy failed",
-          variant: "error",
-        });
-      }
-    },
-    [toast],
-  );
-
-  const handleDeleteConfirm = async () => {
-    if (!deleteDialog.image) return;
-    setDeleteDialog((prev) => ({...prev, isDeleting: true}));
-    try {
-      await onDelete(deleteDialog.image.id);
-      toast({title: "Image deleted", description: `"${deleteDialog.image.filename}" has been deleted.`});
-      setDeleteDialog({isOpen: false, image: null, isDeleting: false});
-      onRefresh();
-    } catch (e) {
-      toast({
-        title: "Delete failed",
-        description: e instanceof Error ? e.message : "Failed to delete image",
-        variant: "error",
-      });
-      setDeleteDialog((prev) => ({...prev, isDeleting: false}));
-    }
-  };
+  const {
+    deleteDialog,
+    lightbox,
+    setLightbox,
+    handleCopyLink,
+    handleCopyEmbed,
+    handleDeleteClick,
+    handleDeleteCancel,
+    handleDeleteConfirm,
+  } = useImageActions({onRefresh, onDelete});
 
   if (!isLoading && images.length === 0) {
     return (
@@ -186,7 +123,7 @@ export function ImageGrid({
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                    onClick={() => setDeleteDialog({isOpen: true, image, isDeleting: false})}
+                    onClick={() => handleDeleteClick(image)}
                     title={`Delete "${image.filename}"`}>
                     <TrashIcon className="h-4 w-4" />
                   </Button>
@@ -218,7 +155,7 @@ export function ImageGrid({
 
       <DeleteConfirmDialog
         isOpen={deleteDialog.isOpen}
-        onClose={() => setDeleteDialog({isOpen: false, image: null, isDeleting: false})}
+        onClose={handleDeleteCancel}
         onConfirm={handleDeleteConfirm}
         videoFilename={deleteDialog.image?.filename ?? ""}
         mediaKind="image"
