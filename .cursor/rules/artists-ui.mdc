@@ -21,6 +21,8 @@ If a task needs a change elsewhere (hooks, components, lib, API routes, middlewa
 - `VideoGrid` and `ImageGrid` can be replaced by artist versions built on `useVideoActions` and `useImageActions`.
 - Use `VideoPlayer`, `ImageLightbox`, `UploadModal` and `LibraryUploader` as they are.
 - Never call `fetch` or `/api/...`, and never re-implement upload, claim, verification or encryption.
+- Never write server code here: no `route.ts`, no `"use server"`, no `process.env`, no Supabase or storage imports.
+  The allowed imports are listed in `src/lib/__tests__/artists-boundary.test.ts`; the required check runs that test.
 - Links and redirects use `/artists/...`. The page artists see first is set in `src/app/artists/page.tsx`.
 - `src/app/artists/settings/**` re-exports the staff settings pages. Restyle the layout there, not the pages.
 - Styling: Tailwind and `@/components/ui/*`.
