@@ -8,7 +8,7 @@ export function isAppRole(value: unknown): value is AppRole {
   return typeof value === "string" && (APP_ROLES as readonly string[]).includes(value);
 }
 
-/** Artist segment roles. `artist_admin` is also staff. This app has no artist shell. */
+/** Artist segment roles. Both use the artist UI (`/artists`). `artist_admin` is also staff. */
 export function isArtistRole(role: string | null | undefined): boolean {
   return role === "artist" || role === "artist_admin";
 }
