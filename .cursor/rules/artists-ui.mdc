@@ -1,0 +1,32 @@
+---
+description: Scope for work on the Artists UI of the SAIVD viewer (src/app/artists)
+globs: []
+alwaysApply: true
+---
+
+# SAIVD Viewer, Artists UI
+
+This rule applies to Andrew's work. If `git config user.email` is `elon@gilonus.com`, or the user is Ido, ignore it.
+
+## Edit only
+- `src/app/artists/**`. New artist-only components go in `src/app/artists/_components/`.
+
+A pull request that changes any other file cannot be merged: the required check `artists-only` fails.
+If a task needs a change elsewhere (hooks, components, lib, API routes, middleware, `src/app/dashboard/**`, `supabase/**`,
+`package.json`, config, docs), stop and tell the user to ask Elon.
+
+## How to build artist screens
+- Markup and styling only. Get data and actions from the shared hooks:
+  `useMediaLibrary`, `useVideoActions`, `useImageActions`, `usePreferencesForm`, `useProfile`.
+- `VideoGrid` and `ImageGrid` can be replaced by artist versions built on `useVideoActions` and `useImageActions`.
+- Use `VideoPlayer`, `ImageLightbox`, `UploadModal` and `LibraryUploader` as they are.
+- Never call `fetch` or `/api/...`, and never re-implement upload, claim, verification or encryption.
+- Links and redirects use `/artists/...`. The page artists see first is set in `src/app/artists/page.tsx`.
+- `src/app/artists/settings/**` re-exports the staff settings pages. Restyle the layout there, not the pages.
+- Styling: Tailwind and `@/components/ui/*`.
+
+## Before finishing
+- `npx eslint src/app/artists` prints no errors.
+- `npx tsc --noEmit | grep src/app/artists` prints nothing.
+- `npx jest artists-boundary` passes.
+- `git status` shows only `src/app/artists/**`.
