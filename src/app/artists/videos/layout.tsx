@@ -7,5 +7,7 @@ export const metadata: Metadata = {
 };
 
 export default function VideosLayout({children}: {children: ReactNode}) {
-  return <>{children}</>;
+  return (
+    <div className="-m-6 min-h-full bg-sky-100 p-6 dark:bg-sky-950">{children}</div>
+  );
 }
