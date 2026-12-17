@@ -78,7 +78,7 @@ Facts
       claim, preferences, profile if any) and the fields they return. Say how this repo styles pages (CSS
       modules, Tailwind or other) and where the header nav lives. Say which routes are open to signed-out
       visitors. Report which Supabase project the env points at, by project ref only. Never print a key.
-- [ ] 0c. Shared look, one PR. Put the brand tokens from _reference/LOOK.md in one place under
+- [x] 0c. (PR #21) Shared look, one PR. Put the brand tokens from _reference/LOOK.md in one place under
       src/app/artists/_components/ (in this repo's styling approach), and build the small shared pieces the
       pages need: SaivdStamp, the circle artist photo, the lime button, the outline button, the "Preview:" line.
       Rebuild them from the reference; don't copy the creator versions.
