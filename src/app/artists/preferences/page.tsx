@@ -83,7 +83,7 @@ export default function ArtistPreferencesPage() {
             {isSubmitting ? "Saving..." : "Save preferences"}
           </Button>
           <Button type="button" variant="outline" asChild>
-            <Link href="/artists">Back to My Media</Link>
+            <Link href="/artists">Back to Dashboard</Link>
           </Button>
         </div>
       </form>

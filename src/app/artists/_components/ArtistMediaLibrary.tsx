@@ -40,7 +40,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
       <FfmpegWorkerPrewarm />
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">My Media</h1>
+          <h1 className="text-3xl font-bold">Dashboard</h1>
           <p className="text-gray-500 dark:text-gray-400">
             {activeTab === "videos"
               ? "View and manage your uploaded videos"
