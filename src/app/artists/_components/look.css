@@ -1,0 +1,52 @@
+/*
+ * Saivd for Artists: brand tokens (from _reference/LOOK.md, Saivd brand guidelines v2).
+ * This is the one place the colors, radii and gutter are written down. Pieces read them as
+ * var(--saivd-...). They are scoped to .saivd-look, which <ArtistLook> puts on its wrapper,
+ * so nothing outside the artist pages is affected.
+ */
+.saivd-look {
+  /* Steel */
+  --saivd-steel-deep: #0f2e3f;
+  --saivd-steel-blue: #1e4a63;
+  --saivd-steel-800: #123649;
+  --saivd-steel-600: #2f5a72;
+  --saivd-steel-500: #4e7690;
+
+  /* Grounds */
+  --saivd-ice: #f5f6f8;
+  --saivd-white: #ffffff;
+
+  /* Text and lines on dark */
+  --saivd-mist-100: #d9e2e8;
+  --saivd-mist-200: #c9d6de;
+  --saivd-mist-400: #9fb2bf;
+
+  /* Text and lines on light */
+  --saivd-slate-900: #2b3a44;
+  --saivd-slate-600: #4a5a66;
+  --saivd-gray-300: #c3cdd4;
+  --saivd-gray-100: #e1e6ea;
+
+  /* The one action color. Text on it is always steel-deep. */
+  --saivd-lime: #c9ea6e;
+
+  /* Focus ring: steel blue on light grounds, mist on dark grounds (steel blue would vanish there). */
+  --saivd-focus: var(--saivd-steel-blue);
+  --saivd-focus-on-dark: var(--saivd-mist-200);
+
+  /* Shape */
+  --saivd-radius-sm: 4px;
+  --saivd-radius-md: 6px;
+  --saivd-radius-lg: 8px;
+  --saivd-gutter: clamp(16px, 4vw, 48px);
+
+  /* Type: body 16px / 1.6, small labels 11px mono. Archivo for headings, Plex Sans for text, Plex Mono for IDs and labels. */
+  --saivd-text-body: 1rem;
+  --saivd-leading-body: 1.6;
+  --saivd-text-label: 0.6875rem;
+
+  font-family: var(--saivd-font-text);
+  font-size: var(--saivd-text-body);
+  line-height: var(--saivd-leading-body);
+  color: var(--saivd-slate-900);
+}

@@ -73,7 +73,7 @@ Facts
 
 ### 0. Set up (do first)
 - [ ] 0a. Install this plan and the reference pack (one PR). Done by the install prompt.
-- [ ] 0b. Inventory, read-only, written into src/app/artists/PAGES.md. List every route under src/app/artists/
+- [x] 0b. (PR #20) Inventory, read-only, written into src/app/artists/PAGES.md. List every route under src/app/artists/
       with its file, and what each one does today. Name the hooks and data each page reads (videos, images,
       claim, preferences, profile if any) and the fields they return. Say how this repo styles pages (CSS
       modules, Tailwind or other) and where the header nav lives. Say which routes are open to signed-out
