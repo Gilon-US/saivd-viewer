@@ -513,6 +513,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                 onPlay={() => videoActions.handleVideoClick(video)}
                 onHover={() => videoActions.handleVideoHover(video)}
                 onCopy={() => void videoActions.handleCopyLink(video)}
+                onCopyEmbed={() => void videoActions.handleCopyEmbed(video.id)}
                 onDelete={() => videoActions.handleDeleteClick(video)}
               />
             );
@@ -553,6 +554,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                 onCollapse={() => toggleExpanded(image.id)}
                 onOpen={() => imageActions.setLightbox(image)}
                 onCopy={() => void imageActions.handleCopyLink(image)}
+                onCopyEmbed={() => void imageActions.handleCopyEmbed(image.id)}
                 onDelete={() => imageActions.handleDeleteClick(image)}
               />
             );
@@ -732,6 +734,7 @@ function VideoCard({
   onPlay,
   onHover,
   onCopy,
+  onCopyEmbed,
   onDelete,
 }: {
   video: Video;
@@ -743,6 +746,7 @@ function VideoCard({
   onPlay: () => void;
   onHover: () => void;
   onCopy: () => void;
+  onCopyEmbed: () => void;
   onDelete: () => void;
 }) {
   const canShare = Boolean(video.processed_url);
@@ -833,7 +837,12 @@ function VideoCard({
         )}
       </button>
 
-      <CopyLinkControl canShare={canShare} onCopy={onCopy} />
+      <MediaShareControls
+        canShare={canShare}
+        sharePath={`/v/${video.id}`}
+        onCopy={onCopy}
+        onCopyEmbed={onCopyEmbed}
+      />
     </article>
   );
 }
@@ -847,6 +856,7 @@ function ImageCard({
   onCollapse,
   onOpen,
   onCopy,
+  onCopyEmbed,
   onDelete,
 }: {
   image: ImageRecord;
@@ -857,6 +867,7 @@ function ImageCard({
   onCollapse: () => void;
   onOpen: () => void;
   onCopy: () => void;
+  onCopyEmbed: () => void;
   onDelete: () => void;
 }) {
   const canShare = Boolean(image.processed_url);
@@ -935,27 +946,80 @@ function ImageCard({
         )}
       </button>
 
-      <CopyLinkControl canShare={canShare} onCopy={onCopy} />
+      <MediaShareControls
+        canShare={canShare}
+        sharePath={`/i/${image.id}`}
+        onCopy={onCopy}
+        onCopyEmbed={onCopyEmbed}
+      />
     </article>
   );
 }
 
-function CopyLinkControl({canShare, onCopy}: {canShare: boolean; onCopy: () => void}) {
+const shareOutlineClass = cn(
+  "inline-flex min-h-10 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-mist-400) px-3",
+  "font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-mist-100)",
+  "hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)",
+);
+
+function publicShareUrl(sharePath: string): string {
+  const origin =
+    typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
+  return `${origin}${sharePath}`;
+}
+
+function openShareWindow(href: string) {
+  window.open(href, "_blank", "noopener,noreferrer");
+}
+
+function MediaShareControls({
+  canShare,
+  sharePath,
+  onCopy,
+  onCopyEmbed,
+}: {
+  canShare: boolean;
+  sharePath: string;
+  onCopy: () => void;
+  onCopyEmbed: () => void;
+}) {
   if (!canShare) {
     return <p className="text-sm text-(--saivd-mist-400)">Watermark this first to share it.</p>;
   }
 
+  const postTo = (network: "linkedin" | "x" | "facebook" | "reddit") => {
+    const url = encodeURIComponent(publicShareUrl(sharePath));
+    const href =
+      network === "linkedin"
+        ? `https://www.linkedin.com/sharing/share-offsite/?url=${url}`
+        : network === "x"
+          ? `https://twitter.com/intent/tweet?url=${url}`
+          : network === "facebook"
+            ? `https://www.facebook.com/sharer/sharer.php?u=${url}`
+            : `https://www.reddit.com/submit?url=${url}`;
+    openShareWindow(href);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onCopy}
-      className={cn(
-        "inline-flex min-h-10 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-mist-400) px-3",
-        "font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-mist-100)",
-        "hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)",
-      )}
-    >
-      Copy link
-    </button>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={onCopy} className={shareOutlineClass}>
+        Copy link
+      </button>
+      <button type="button" onClick={onCopyEmbed} className={shareOutlineClass}>
+        Copy embed
+      </button>
+      <button type="button" onClick={() => postTo("linkedin")} className={shareOutlineClass}>
+        Post to LinkedIn
+      </button>
+      <button type="button" onClick={() => postTo("x")} className={shareOutlineClass}>
+        Post to X
+      </button>
+      <button type="button" onClick={() => postTo("facebook")} className={shareOutlineClass}>
+        Post to Facebook
+      </button>
+      <button type="button" onClick={() => postTo("reddit")} className={shareOutlineClass}>
+        Post to Reddit
+      </button>
+    </div>
   );
 }
