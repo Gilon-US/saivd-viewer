@@ -422,12 +422,12 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           <TabButton
             active={activeTab === "videos"}
             onClick={showVideos}
-            label={`Videos (${filteredVideos.length})`}
+            label="Videos"
           />
           <TabButton
             active={activeTab === "images"}
             onClick={showImages}
-            label={`Images (${filteredImages.length})`}
+            label="Images"
           />
         </div>
       </div>
