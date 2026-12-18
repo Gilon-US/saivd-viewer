@@ -1,8 +1,8 @@
 "use client";
 
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useState, type ReactNode} from "react";
 import Image from "next/image";
-import {XIcon} from "lucide-react";
+import {CheckSquareIcon, TrashIcon, XIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {VideoPlayer} from "@/components/video/VideoPlayer";
@@ -15,12 +15,15 @@ import {useVideoActions} from "@/hooks/useVideoActions";
 import {useImageActions} from "@/hooks/useImageActions";
 import {cn} from "@/lib/utils";
 import {OutlineButton} from "./ArtistButton";
+import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
 import {SaivdStamp} from "./SaivdStamp";
 
 const CREATOR_LIBRARY_URL = "https://creator.saivd.io";
+const VIEW_MODE_KEY = "saivd.artists.dashboard.viewMode";
 
 type DateFilter = "all" | "7d" | "30d" | "year";
 type SortOption = "newest" | "oldest" | "name-asc" | "name-desc";
+type ViewMode = "compact" | "full";
 
 type ArtistMediaLibraryProps = {
   initialTab?: MediaTab;
@@ -72,6 +75,17 @@ function sortByNameThenDate<T extends {filename: string; date: string}>(
   return copy;
 }
 
+function videoThumb(video: Video): string | null {
+  if (video.preview_thumbnail_data) return video.preview_thumbnail_data;
+  if (
+    video.original_thumbnail_url &&
+    !video.original_thumbnail_url.includes("placeholder-video-thumbnail")
+  ) {
+    return video.original_thumbnail_url;
+  }
+  return null;
+}
+
 const selectClass =
   "h-11 min-w-[9.5rem] rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-transparent " +
   "px-3 font-(family-name:--saivd-font-text) text-sm font-medium text-(--saivd-steel-deep) " +
@@ -101,9 +115,46 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [sort, setSort] = useState<SortOption>("newest");
+  const [viewMode, setViewMode] = useState<ViewMode>("compact");
+  const [forceCompact, setForceCompact] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
   const videoActions = useVideoActions({onRefresh: refresh});
   const imageActions = useImageActions({onRefresh: refreshImages, onDelete: deleteImage});
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(VIEW_MODE_KEY);
+      if (saved === "compact" || saved === "full") setViewMode(saved);
+    } catch {
+      /* ignore */
+    }
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setForceCompact(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const effectiveView: ViewMode = forceCompact ? "compact" : viewMode;
+
+  const setView = (next: ViewMode) => {
+    setViewMode(next);
+    setExpandedIds(new Set());
+    try {
+      window.localStorage.setItem(VIEW_MODE_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setExpandedIds(new Set());
+    setSelectMode(false);
+  }, [activeTab]);
 
   const filteredVideos = useMemo(() => {
     const rows = videos
@@ -123,15 +174,38 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
   const imageCount = images.length;
   const filtersActive = search.trim() !== "" || dateFilter !== "all" || sort !== "newest";
   const activeList = activeTab === "videos" ? filteredVideos : filteredImages;
+  const activeIds = activeList.map((item) => item.id);
   const activeTotal = activeTab === "videos" ? videos.length : images.length;
   const listLoading = activeTab === "videos" ? isLoading : imagesLoading;
   const listError = activeTab === "videos" ? error : imagesError;
   const isEmptyLibrary = !listLoading && !listError && clipCount === 0 && imageCount === 0;
+  const selectedCount = activeIds.filter((id) => selectedIds.has(id)).length;
 
   const clearFilters = () => {
     setSearch("");
     setDateFilter("all");
     setSort("newest");
+  };
+
+  const toggleSelected = (id: string, next: boolean) => {
+    setSelectedIds((prev) => {
+      const copy = new Set(prev);
+      if (next) copy.add(id);
+      else copy.delete(id);
+      return copy;
+    });
+  };
+
+  const selectThisPage = () => setSelectedIds(new Set(activeIds));
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const copy = new Set(prev);
+      if (copy.has(id)) copy.delete(id);
+      else copy.add(id);
+      return copy;
+    });
   };
 
   const countsLabel =
@@ -147,15 +221,11 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
 
       <div className="flex flex-col gap-4 min-[720px]:flex-row min-[720px]:items-start min-[720px]:justify-between">
         <div className="min-w-0">
-          <p
-            className="mb-2 flex items-center gap-2 font-(family-name:--saivd-font-mono) text-[12px] font-medium uppercase tracking-[0.08em] text-(--saivd-steel-blue)"
-          >
+          <p className="mb-2 flex items-center gap-2 font-(family-name:--saivd-font-mono) text-[12px] font-medium uppercase tracking-[0.08em] text-(--saivd-steel-blue)">
             <span className="inline-block size-2 shrink-0 bg-(--saivd-lime)" aria-hidden />
             Dashboard
           </p>
-          <h1
-            className="font-(family-name:--saivd-font-heading) text-[32px] font-extrabold leading-[1.05] tracking-tight text-(--saivd-steel-deep) min-[720px]:text-[48px] xl:text-[56px]"
-          >
+          <h1 className="font-(family-name:--saivd-font-heading) text-[32px] font-extrabold leading-[1.05] tracking-tight text-(--saivd-steel-deep) min-[720px]:text-[48px] xl:text-[56px]">
             Everything for sharing,
             <br />
             in one place.
@@ -217,6 +287,22 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               <option value="name-desc">Name Z to A</option>
             </select>
           </label>
+
+          {!forceCompact ? (
+            <div
+              className="inline-flex h-11 overflow-hidden rounded-(--saivd-radius-md) border border-(--saivd-steel-500)"
+              role="group"
+              aria-label="View"
+            >
+              <ViewToggleButton active={viewMode === "compact"} onClick={() => setView("compact")}>
+                Compact
+              </ViewToggleButton>
+              <ViewToggleButton active={viewMode === "full"} onClick={() => setView("full")}>
+                Full
+              </ViewToggleButton>
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap gap-2 min-[720px]:ml-auto">
             <OutlineButton href={CREATOR_LIBRARY_URL}>Add from my library</OutlineButton>
             <OutlineButton href="/artists/upload">Paste a claim link</OutlineButton>
@@ -235,6 +321,39 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             </button>
           </p>
         ) : null}
+
+        <div className="flex flex-wrap items-center gap-3">
+          {selectMode ? (
+            <>
+              <OutlineButton
+                className="min-h-10 px-3 text-sm"
+                onClick={() => {
+                  setSelectMode(false);
+                  clearSelection();
+                }}
+              >
+                Done
+              </OutlineButton>
+              <OutlineButton className="min-h-10 px-3 text-sm" onClick={selectThisPage}>
+                Select this page
+              </OutlineButton>
+              <OutlineButton className="min-h-10 px-3 text-sm" onClick={clearSelection}>
+                Clear
+              </OutlineButton>
+              <span className="text-sm text-(--saivd-slate-600)">
+                {selectedCount} selected
+              </span>
+            </>
+          ) : (
+            <OutlineButton
+              className="min-h-10 gap-1.5 px-3 text-sm"
+              onClick={() => setSelectMode(true)}
+            >
+              <CheckSquareIcon className="size-4" aria-hidden />
+              Select
+            </OutlineButton>
+          )}
+        </div>
 
         <div className="flex gap-6 border-b border-(--saivd-gray-100)">
           <TabButton
@@ -291,29 +410,104 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           </button>
         </div>
       ) : activeTab === "videos" ? (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
-          {filteredVideos.map((video) => (
-            <VideoCard
-              key={video.id}
-              video={video}
-              onPlay={() => videoActions.handleVideoClick(video)}
-              onHover={() => videoActions.handleVideoHover(video)}
-              onCopy={() => void videoActions.handleCopyLink(video)}
-            />
-          ))}
+        <div
+          className={cn(
+            effectiveView === "compact"
+              ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
+              : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
+          )}
+        >
+          {filteredVideos.map((video) => {
+            const expanded = effectiveView === "full" || expandedIds.has(video.id);
+            if (effectiveView === "compact" && !expanded) {
+              return (
+                <CompactTile
+                  key={video.id}
+                  filename={video.filename}
+                  thumbSrc={videoThumb(video)}
+                  selectMode={selectMode}
+                  selected={selectedIds.has(video.id)}
+                  onSelectedChange={(next) => toggleSelected(video.id, next)}
+                  onExpand={() => toggleExpanded(video.id)}
+                  watermarked={Boolean(video.processed_url)}
+                />
+              );
+            }
+            return (
+              <VideoCard
+                key={video.id}
+                video={video}
+                selectMode={selectMode}
+                selected={selectedIds.has(video.id)}
+                onSelectedChange={(next) => toggleSelected(video.id, next)}
+                showCollapse={effectiveView === "compact"}
+                onCollapse={() => toggleExpanded(video.id)}
+                onPlay={() => videoActions.handleVideoClick(video)}
+                onHover={() => videoActions.handleVideoHover(video)}
+                onCopy={() => void videoActions.handleCopyLink(video)}
+                onDelete={() => videoActions.handleDeleteClick(video)}
+              />
+            );
+          })}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
-          {filteredImages.map((image) => (
-            <ImageCard
-              key={image.id}
-              image={image}
-              onOpen={() => imageActions.setLightbox(image)}
-              onCopy={() => void imageActions.handleCopyLink(image)}
-            />
-          ))}
+        <div
+          className={cn(
+            effectiveView === "compact"
+              ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
+              : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
+          )}
+        >
+          {filteredImages.map((image) => {
+            const expanded = effectiveView === "full" || expandedIds.has(image.id);
+            if (effectiveView === "compact" && !expanded) {
+              return (
+                <CompactTile
+                  key={image.id}
+                  filename={image.filename}
+                  thumbSrc={image.original_url}
+                  selectMode={selectMode}
+                  selected={selectedIds.has(image.id)}
+                  onSelectedChange={(next) => toggleSelected(image.id, next)}
+                  onExpand={() => toggleExpanded(image.id)}
+                  watermarked={Boolean(image.processed_url)}
+                />
+              );
+            }
+            return (
+              <ImageCard
+                key={image.id}
+                image={image}
+                selectMode={selectMode}
+                selected={selectedIds.has(image.id)}
+                onSelectedChange={(next) => toggleSelected(image.id, next)}
+                showCollapse={effectiveView === "compact"}
+                onCollapse={() => toggleExpanded(image.id)}
+                onOpen={() => imageActions.setLightbox(image)}
+                onCopy={() => void imageActions.handleCopyLink(image)}
+                onDelete={() => imageActions.handleDeleteClick(image)}
+              />
+            );
+          })}
         </div>
       )}
+
+      <ArtistDeleteDialog
+        isOpen={videoActions.deleteDialog.isOpen}
+        filename={videoActions.deleteDialog.video?.filename ?? ""}
+        mediaKind="video"
+        isDeleting={videoActions.deleteDialog.isDeleting}
+        onClose={videoActions.handleDeleteCancel}
+        onConfirm={() => void videoActions.handleDeleteConfirm()}
+      />
+      <ArtistDeleteDialog
+        isOpen={imageActions.deleteDialog.isOpen}
+        filename={imageActions.deleteDialog.image?.filename ?? ""}
+        mediaKind="image"
+        isDeleting={imageActions.deleteDialog.isDeleting}
+        onClose={imageActions.handleDeleteCancel}
+        onConfirm={() => void imageActions.handleDeleteConfirm()}
+      />
 
       {videoActions.videoPlayer.videoUrl ? (
         <VideoPlayer
@@ -343,6 +537,31 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
   );
 }
 
+function ViewToggleButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "min-h-11 px-4 text-sm font-semibold",
+        active
+          ? "bg-(--saivd-steel-deep) text-white"
+          : "bg-transparent text-(--saivd-steel-deep) hover:bg-(--saivd-steel-deep)/5",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 function TabButton({
   active,
   onClick,
@@ -368,16 +587,95 @@ function TabButton({
   );
 }
 
+function CompactTile({
+  filename,
+  thumbSrc,
+  selectMode,
+  selected,
+  onSelectedChange,
+  onExpand,
+  watermarked,
+}: {
+  filename: string;
+  thumbSrc: string | null;
+  selectMode: boolean;
+  selected: boolean;
+  onSelectedChange: (next: boolean) => void;
+  onExpand: () => void;
+  watermarked: boolean;
+}) {
+  return (
+    <article
+      className={cn(
+        "overflow-hidden rounded-(--saivd-radius-sm) border bg-(--saivd-steel-deep) text-(--saivd-mist-100)",
+        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+      )}
+    >
+      <div className="relative aspect-square bg-(--saivd-steel-800)">
+        {selectMode ? (
+          <label
+            className="absolute top-1.5 left-1.5 z-10 inline-flex size-7 items-center justify-center rounded-(--saivd-radius-sm) bg-black/45"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="sr-only">Select {filename}</span>
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={(e) => onSelectedChange(e.target.checked)}
+              className="size-4 accent-(--saivd-lime)"
+            />
+          </label>
+        ) : null}
+        <button
+          type="button"
+          className="absolute inset-0"
+          onClick={onExpand}
+          aria-label={`Expand ${filename}`}
+        >
+          {thumbSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumbSrc} alt="" className="h-full w-full object-cover" loading="lazy" />
+          ) : (
+            <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-mist-400)">
+              No preview
+            </span>
+          )}
+        </button>
+        {watermarked ? (
+          <span className="absolute top-1.5 right-1.5 rounded-(--saivd-radius-sm) bg-(--saivd-lime) px-1.5 py-0.5 font-(family-name:--saivd-font-mono) text-[9px] font-semibold uppercase tracking-wide text-(--saivd-steel-deep)">
+            Registered
+          </span>
+        ) : null}
+      </div>
+      <p className="truncate px-1.5 py-1.5 text-xs text-white" title={filename}>
+        {filename}
+      </p>
+    </article>
+  );
+}
+
 function VideoCard({
   video,
+  selectMode,
+  selected,
+  onSelectedChange,
+  showCollapse,
+  onCollapse,
   onPlay,
   onHover,
   onCopy,
+  onDelete,
 }: {
   video: Video;
+  selectMode: boolean;
+  selected: boolean;
+  onSelectedChange: (next: boolean) => void;
+  showCollapse: boolean;
+  onCollapse: () => void;
   onPlay: () => void;
   onHover: () => void;
   onCopy: () => void;
+  onDelete: () => void;
 }) {
   const canShare = Boolean(video.processed_url);
   const aspect =
@@ -386,15 +684,55 @@ function VideoCard({
       : 16 / 9;
 
   return (
-    <article className="flex h-full flex-col gap-3 rounded-(--saivd-radius-md) border border-(--saivd-steel-600) bg-(--saivd-steel-deep) p-4 text-(--saivd-mist-100)">
+    <article
+      className={cn(
+        "col-span-full flex h-full flex-col gap-3 rounded-(--saivd-radius-md) border bg-(--saivd-steel-deep) p-4 text-(--saivd-mist-100) sm:col-span-2 lg:col-span-2",
+        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-white" title={video.filename}>
-            {video.filename}
-          </h2>
-          <p className="mt-1 text-sm text-(--saivd-mist-400)">{formatRegisteredDate(video.upload_date)}</p>
+        <div className="flex min-w-0 items-start gap-2">
+          {selectMode ? (
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={(e) => onSelectedChange(e.target.checked)}
+              className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
+              aria-label={`Select ${video.filename}`}
+            />
+          ) : null}
+          <div className="min-w-0">
+            <h2
+              className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-white"
+              title={video.filename}
+            >
+              {video.filename}
+            </h2>
+            <p className="mt-1 text-sm text-(--saivd-mist-400)">
+              {formatRegisteredDate(video.upload_date)}
+            </p>
+          </div>
         </div>
-        <SaivdStamp size={48} />
+        <div className="flex shrink-0 items-center gap-1">
+          {showCollapse ? (
+            <button
+              type="button"
+              className="px-2 text-sm font-medium text-(--saivd-mist-200) underline-offset-2 hover:underline"
+              onClick={onCollapse}
+            >
+              Collapse
+            </button>
+          ) : null}
+          <SaivdStamp size={48} />
+          <button
+            type="button"
+            className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-mist-400) hover:bg-white/10 hover:text-red-300"
+            aria-label={`Delete ${video.filename}`}
+            onClick={onDelete}
+          >
+            <TrashIcon className="size-4" aria-hidden />
+          </button>
+        </div>
       </div>
 
       <button
@@ -434,25 +772,77 @@ function VideoCard({
 
 function ImageCard({
   image,
+  selectMode,
+  selected,
+  onSelectedChange,
+  showCollapse,
+  onCollapse,
   onOpen,
   onCopy,
+  onDelete,
 }: {
   image: ImageRecord;
+  selectMode: boolean;
+  selected: boolean;
+  onSelectedChange: (next: boolean) => void;
+  showCollapse: boolean;
+  onCollapse: () => void;
   onOpen: () => void;
   onCopy: () => void;
+  onDelete: () => void;
 }) {
   const canShare = Boolean(image.processed_url);
 
   return (
-    <article className="flex h-full flex-col gap-3 rounded-(--saivd-radius-md) border border-(--saivd-steel-600) bg-(--saivd-steel-deep) p-4 text-(--saivd-mist-100)">
+    <article
+      className={cn(
+        "col-span-full flex h-full flex-col gap-3 rounded-(--saivd-radius-md) border bg-(--saivd-steel-deep) p-4 text-(--saivd-mist-100) sm:col-span-2 lg:col-span-2",
+        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-white" title={image.filename}>
-            {image.filename}
-          </h2>
-          <p className="mt-1 text-sm text-(--saivd-mist-400)">{formatRegisteredDate(image.created_at)}</p>
+        <div className="flex min-w-0 items-start gap-2">
+          {selectMode ? (
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={(e) => onSelectedChange(e.target.checked)}
+              className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
+              aria-label={`Select ${image.filename}`}
+            />
+          ) : null}
+          <div className="min-w-0">
+            <h2
+              className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-white"
+              title={image.filename}
+            >
+              {image.filename}
+            </h2>
+            <p className="mt-1 text-sm text-(--saivd-mist-400)">
+              {formatRegisteredDate(image.created_at)}
+            </p>
+          </div>
         </div>
-        <SaivdStamp size={48} />
+        <div className="flex shrink-0 items-center gap-1">
+          {showCollapse ? (
+            <button
+              type="button"
+              className="px-2 text-sm font-medium text-(--saivd-mist-200) underline-offset-2 hover:underline"
+              onClick={onCollapse}
+            >
+              Collapse
+            </button>
+          ) : null}
+          <SaivdStamp size={48} />
+          <button
+            type="button"
+            className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-mist-400) hover:bg-white/10 hover:text-red-300"
+            aria-label={`Delete ${image.filename}`}
+            onClick={onDelete}
+          >
+            <TrashIcon className="size-4" aria-hidden />
+          </button>
+        </div>
       </div>
 
       <button
@@ -484,9 +874,7 @@ function ImageCard({
 
 function CopyLinkControl({canShare, onCopy}: {canShare: boolean; onCopy: () => void}) {
   if (!canShare) {
-    return (
-      <p className="text-sm text-(--saivd-mist-400)">Watermark this first to share it.</p>
-    );
+    return <p className="text-sm text-(--saivd-mist-400)">Watermark this first to share it.</p>;
   }
 
   return (
