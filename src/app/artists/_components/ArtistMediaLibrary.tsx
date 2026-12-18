@@ -291,11 +291,11 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </button>
             ) : null}
           </div>
-          <div className="flex w-full flex-col gap-2">
-            <OutlineButton href={CREATOR_LIBRARY_URL} className="w-full min-h-10 px-4 text-sm">
+          <div className="flex w-full gap-2">
+            <OutlineButton href={CREATOR_LIBRARY_URL} className="min-h-10 min-w-0 flex-1 px-3 text-sm">
               Add from my library
             </OutlineButton>
-            <OutlineButton href="/artists/upload" className="w-full min-h-10 px-4 text-sm">
+            <OutlineButton href="/artists/upload" className="min-h-10 min-w-0 flex-1 px-3 text-sm">
               Paste a claim link
             </OutlineButton>
           </div>
