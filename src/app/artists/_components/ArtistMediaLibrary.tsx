@@ -156,7 +156,9 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           <h1
             className="font-(family-name:--saivd-font-heading) text-[32px] font-extrabold leading-[1.05] tracking-tight text-(--saivd-steel-deep) min-[720px]:text-[48px] xl:text-[56px]"
           >
-            Everything for sharing, in one place.
+            Everything for sharing,
+            <br />
+            in one place.
           </h1>
         </div>
         <div className="flex w-full flex-col gap-2 min-[720px]:w-[min(100%,18rem)] min-[720px]:items-end">
