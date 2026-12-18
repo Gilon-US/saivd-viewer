@@ -3,7 +3,7 @@ import {ReactNode} from "react";
 
 export const metadata: Metadata = {
   title: "Dashboard | Saivd for Artists",
-  description: "Everything you've shared, in one place.",
+  description: "Everything for sharing, in one place.",
 };
 
 export default function ImagesLayout({children}: {children: ReactNode}) {
