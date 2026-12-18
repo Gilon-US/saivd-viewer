@@ -2,7 +2,7 @@
 
 import {useEffect, useMemo, useState, type ReactNode} from "react";
 import Image from "next/image";
-import {CheckSquareIcon, TrashIcon, XIcon} from "lucide-react";
+import {CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, TrashIcon, XIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {VideoPlayer} from "@/components/video/VideoPlayer";
@@ -17,9 +17,11 @@ import {cn} from "@/lib/utils";
 import {OutlineButton} from "./ArtistButton";
 import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
 import {SaivdStamp} from "./SaivdStamp";
+import {SaivdMark} from "./SaivdWordmark";
 
 const CREATOR_LIBRARY_URL = "https://creator.saivd.io";
 const VIEW_MODE_KEY = "saivd.artists.dashboard.viewMode";
+const PAGE_SIZE = 20;
 
 type DateFilter = "all" | "7d" | "30d" | "year";
 type SortOption = "newest" | "oldest" | "name-asc" | "name-desc";
@@ -92,8 +94,8 @@ const selectClass =
   "outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
 
 const searchClass =
-  "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-gray-300) bg-(--saivd-white) " +
-  "px-3 pr-10 font-(family-name:--saivd-font-text) text-sm text-(--saivd-slate-900) " +
+  "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-(--saivd-white) " +
+  "pl-10 pr-10 font-(family-name:--saivd-font-text) text-sm text-(--saivd-slate-900) " +
   "placeholder:text-(--saivd-slate-600) outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
 
 export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryProps) {
@@ -120,6 +122,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [page, setPage] = useState(1);
 
   const videoActions = useVideoActions({onRefresh: refresh});
   const imageActions = useImageActions({onRefresh: refreshImages, onDelete: deleteImage});
@@ -154,7 +157,12 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
     setSelectedIds(new Set());
     setExpandedIds(new Set());
     setSelectMode(false);
+    setPage(1);
   }, [activeTab]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, dateFilter, sort]);
 
   const filteredVideos = useMemo(() => {
     const rows = videos
@@ -174,12 +182,33 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
   const imageCount = images.length;
   const filtersActive = search.trim() !== "" || dateFilter !== "all" || sort !== "newest";
   const activeList = activeTab === "videos" ? filteredVideos : filteredImages;
-  const activeIds = activeList.map((item) => item.id);
   const activeTotal = activeTab === "videos" ? videos.length : images.length;
   const listLoading = activeTab === "videos" ? isLoading : imagesLoading;
   const listError = activeTab === "videos" ? error : imagesError;
   const isEmptyLibrary = !listLoading && !listError && clipCount === 0 && imageCount === 0;
-  const selectedCount = activeIds.filter((id) => selectedIds.has(id)).length;
+
+  const totalFiltered = activeList.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE) || 1);
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pageStart = totalFiltered === 0 ? 0 : (safePage - 1) * PAGE_SIZE;
+  const pageEnd = Math.min(pageStart + PAGE_SIZE, totalFiltered);
+  const pagedList = activeList.slice(pageStart, pageEnd);
+  const pagedVideos = activeTab === "videos" ? (pagedList as typeof filteredVideos) : [];
+  const pagedImages = activeTab === "images" ? (pagedList as typeof filteredImages) : [];
+  const pageIds = pagedList.map((item) => item.id);
+  const selectedCount = pageIds.filter((id) => selectedIds.has(id)).length;
+  const rangeLabel =
+    totalFiltered === 0
+      ? null
+      : `${pageStart + 1}–${pageEnd} of ${totalFiltered} ${
+          activeTab === "videos"
+            ? totalFiltered === 1
+              ? "video"
+              : "videos"
+            : totalFiltered === 1
+              ? "image"
+              : "images"
+        }`;
 
   const clearFilters = () => {
     setSearch("");
@@ -196,7 +225,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
     });
   };
 
-  const selectThisPage = () => setSelectedIds(new Set(activeIds));
+  const selectThisPage = () => setSelectedIds(new Set(pageIds));
   const clearSelection = () => setSelectedIds(new Set());
 
   const toggleExpanded = (id: string) => {
@@ -231,18 +260,24 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             in one place.
           </h1>
         </div>
-        <div className="flex w-full flex-col gap-2 min-[720px]:w-[min(100%,18rem)] min-[720px]:items-end">
+        <div className="flex w-full flex-col gap-2 min-[720px]:w-[min(100%,20rem)] min-[720px]:items-end">
           <p className="text-sm text-(--saivd-slate-600)">{countsLabel}</p>
           <div className="relative w-full">
             <label htmlFor="artist-dashboard-search" className="sr-only">
-              Search your work
+              Search your registered work
             </label>
+            <span
+              className="pointer-events-none absolute top-1/2 left-2.5 z-10 -translate-y-1/2 text-(--saivd-steel-blue)"
+              aria-hidden
+            >
+              <SaivdMark size={20} />
+            </span>
             <input
               id="artist-dashboard-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search your work"
+              placeholder="Search your registered work"
               className={searchClass}
             />
             {search ? (
@@ -353,6 +388,34 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               Select
             </OutlineButton>
           )}
+
+          {rangeLabel ? (
+            <div
+              className="ml-auto flex items-center gap-2 text-sm text-(--saivd-slate-600)"
+              role="navigation"
+              aria-label="Library pages"
+            >
+              <span>{rangeLabel}</span>
+              <button
+                type="button"
+                className="inline-flex size-8 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) text-(--saivd-steel-deep) disabled:opacity-40"
+                disabled={safePage <= 1}
+                aria-label="Previous page"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeftIcon className="size-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="inline-flex size-8 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) text-(--saivd-steel-deep) disabled:opacity-40"
+                disabled={safePage >= totalPages}
+                aria-label="Next page"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <ChevronRightIcon className="size-4" aria-hidden />
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="flex gap-6 border-b border-(--saivd-gray-100)">
@@ -417,7 +480,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
           )}
         >
-          {filteredVideos.map((video) => {
+          {pagedVideos.map((video) => {
             const expanded = effectiveView === "full" || expandedIds.has(video.id);
             if (effectiveView === "compact" && !expanded) {
               return (
@@ -458,7 +521,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
           )}
         >
-          {filteredImages.map((image) => {
+          {pagedImages.map((image) => {
             const expanded = effectiveView === "full" || expandedIds.has(image.id);
             if (effectiveView === "compact" && !expanded) {
               return (
