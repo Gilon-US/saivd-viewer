@@ -391,10 +391,24 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               Select
             </OutlineButton>
           )}
+        </div>
 
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-(--saivd-gray-100)">
+          <div className="flex gap-6">
+            <TabButton
+              active={activeTab === "videos"}
+              onClick={showVideos}
+              label="Videos"
+            />
+            <TabButton
+              active={activeTab === "images"}
+              onClick={showImages}
+              label="Images"
+            />
+          </div>
           {rangeLabel ? (
             <div
-              className="ml-auto flex items-center gap-2 text-sm text-(--saivd-slate-600)"
+              className="mb-2.5 flex items-center gap-2 text-sm text-(--saivd-slate-600)"
               role="navigation"
               aria-label="Library pages"
             >
@@ -419,19 +433,6 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </button>
             </div>
           ) : null}
-        </div>
-
-        <div className="flex gap-6 border-b border-(--saivd-gray-100)">
-          <TabButton
-            active={activeTab === "videos"}
-            onClick={showVideos}
-            label="Videos"
-          />
-          <TabButton
-            active={activeTab === "images"}
-            onClick={showImages}
-            label="Images"
-          />
         </div>
       </div>
 
