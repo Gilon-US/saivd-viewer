@@ -25,7 +25,7 @@ const PAGE_SIZE = 20;
 
 type DateFilter = "all" | "7d" | "30d" | "year";
 type SortOption = "newest" | "oldest" | "name-asc" | "name-desc";
-type ViewMode = "compact" | "full";
+type ViewMode = "list" | "compact" | "full";
 
 type ArtistMediaLibraryProps = {
   initialTab?: MediaTab;
@@ -88,10 +88,21 @@ function videoThumb(video: Video): string | null {
   return null;
 }
 
+const fieldLabelClass =
+  "font-(family-name:--saivd-font-text) text-xs font-semibold text-(--saivd-mist-400)";
+
 const selectClass =
-  "h-11 min-w-[9.5rem] rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-transparent " +
-  "px-3 font-(family-name:--saivd-font-text) text-sm font-medium text-(--saivd-steel-deep) " +
-  "outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
+  "h-9 min-w-[9.5rem] rounded-(--saivd-radius-sm) border border-(--saivd-steel-600) bg-(--saivd-steel-deep) " +
+  "px-3 font-(family-name:--saivd-font-text) text-[13px] font-medium text-white " +
+  "outline-offset-1 focus-visible:outline-2 focus-visible:outline-(--saivd-focus-on-dark)";
+
+/** Dark navy toolbar controls (Date / Sort / View / Select). */
+const toolbarBtnClass =
+  "inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-(--saivd-radius-sm) " +
+  "border border-(--saivd-steel-600) bg-(--saivd-steel-deep) px-3 " +
+  "font-(family-name:--saivd-font-text) text-[13px] font-medium text-white " +
+  "hover:bg-(--saivd-steel-800) focus-visible:outline-2 focus-visible:outline-offset-1 " +
+  "focus-visible:outline-(--saivd-focus-on-dark)";
 
 const searchClass =
   "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-(--saivd-white) " +
@@ -130,7 +141,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(VIEW_MODE_KEY);
-      if (saved === "compact" || saved === "full") setViewMode(saved);
+      if (saved === "list" || saved === "compact" || saved === "full") setViewMode(saved);
     } catch {
       /* ignore */
     }
@@ -291,13 +302,21 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </button>
             ) : null}
           </div>
+          <div className="flex w-full gap-2">
+            <OutlineButton href={CREATOR_LIBRARY_URL} className="min-h-10 min-w-0 flex-1 px-3 text-sm">
+              Add from my library
+            </OutlineButton>
+            <OutlineButton href="/artists/upload" className="min-h-10 min-w-0 flex-1 px-3 text-sm">
+              Paste a claim link
+            </OutlineButton>
+          </div>
         </div>
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-(--saivd-slate-600)">
-            <span className="whitespace-nowrap">Date</span>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1">
+            <span className={fieldLabelClass}>Date</span>
             <select
               className={selectClass}
               value={dateFilter}
@@ -309,8 +328,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               <option value="year">This year</option>
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm text-(--saivd-slate-600)">
-            <span className="whitespace-nowrap">Sort</span>
+          <label className="flex flex-col gap-1">
+            <span className={fieldLabelClass}>Sort</span>
             <select
               className={selectClass}
               value={sort}
@@ -324,23 +343,53 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           </label>
 
           {!forceCompact ? (
-            <div
-              className="inline-flex h-11 overflow-hidden rounded-(--saivd-radius-md) border border-(--saivd-steel-500)"
-              role="group"
-              aria-label="View"
-            >
-              <ViewToggleButton active={viewMode === "compact"} onClick={() => setView("compact")}>
-                Compact
-              </ViewToggleButton>
-              <ViewToggleButton active={viewMode === "full"} onClick={() => setView("full")}>
-                Full
-              </ViewToggleButton>
+            <div className="flex flex-col gap-1">
+              <span className={fieldLabelClass}>View</span>
+              <div
+                className="inline-flex h-9 overflow-hidden rounded-(--saivd-radius-sm) border border-(--saivd-steel-600) bg-(--saivd-steel-deep)"
+                role="group"
+                aria-label="View"
+              >
+                <ViewToggleButton active={viewMode === "list"} onClick={() => setView("list")}>
+                  List
+                </ViewToggleButton>
+                <ViewToggleButton active={viewMode === "compact"} onClick={() => setView("compact")}>
+                  Compact
+                </ViewToggleButton>
+                <ViewToggleButton active={viewMode === "full"} onClick={() => setView("full")}>
+                  Full
+                </ViewToggleButton>
+              </div>
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-2 min-[720px]:ml-auto">
-            <OutlineButton href={CREATOR_LIBRARY_URL}>Add from my library</OutlineButton>
-            <OutlineButton href="/artists/upload">Paste a claim link</OutlineButton>
+          <div className="flex flex-wrap items-center gap-2 self-end">
+            {selectMode ? (
+              <>
+                <button
+                  type="button"
+                  className={toolbarBtnClass}
+                  onClick={() => {
+                    setSelectMode(false);
+                    clearSelection();
+                  }}
+                >
+                  Done
+                </button>
+                <button type="button" className={toolbarBtnClass} onClick={selectThisPage}>
+                  Select this page
+                </button>
+                <button type="button" className={toolbarBtnClass} onClick={clearSelection}>
+                  Clear
+                </button>
+                <span className="text-sm text-(--saivd-mist-400)">{selectedCount} selected</span>
+              </>
+            ) : (
+              <button type="button" className={toolbarBtnClass} onClick={() => setSelectMode(true)}>
+                <CheckSquareIcon className="size-4" aria-hidden />
+                Select
+              </button>
+            )}
           </div>
         </div>
 
@@ -357,41 +406,22 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-3">
-          {selectMode ? (
-            <>
-              <OutlineButton
-                className="min-h-10 px-3 text-sm"
-                onClick={() => {
-                  setSelectMode(false);
-                  clearSelection();
-                }}
-              >
-                Done
-              </OutlineButton>
-              <OutlineButton className="min-h-10 px-3 text-sm" onClick={selectThisPage}>
-                Select this page
-              </OutlineButton>
-              <OutlineButton className="min-h-10 px-3 text-sm" onClick={clearSelection}>
-                Clear
-              </OutlineButton>
-              <span className="text-sm text-(--saivd-slate-600)">
-                {selectedCount} selected
-              </span>
-            </>
-          ) : (
-            <OutlineButton
-              className="min-h-10 gap-1.5 px-3 text-sm"
-              onClick={() => setSelectMode(true)}
-            >
-              <CheckSquareIcon className="size-4" aria-hidden />
-              Select
-            </OutlineButton>
-          )}
-
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-(--saivd-gray-100)">
+          <div className="flex gap-6">
+            <TabButton
+              active={activeTab === "videos"}
+              onClick={showVideos}
+              label="Videos"
+            />
+            <TabButton
+              active={activeTab === "images"}
+              onClick={showImages}
+              label="Images"
+            />
+          </div>
           {rangeLabel ? (
             <div
-              className="ml-auto flex items-center gap-2 text-sm text-(--saivd-slate-600)"
+              className="mb-2.5 flex items-center gap-2 text-sm text-(--saivd-slate-600)"
               role="navigation"
               aria-label="Library pages"
             >
@@ -416,19 +446,6 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </button>
             </div>
           ) : null}
-        </div>
-
-        <div className="flex gap-6 border-b border-(--saivd-gray-100)">
-          <TabButton
-            active={activeTab === "videos"}
-            onClick={showVideos}
-            label={`Videos (${filteredVideos.length})`}
-          />
-          <TabButton
-            active={activeTab === "images"}
-            onClick={showImages}
-            label={`Images (${filteredImages.length})`}
-          />
         </div>
       </div>
 
@@ -475,12 +492,31 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
       ) : activeTab === "videos" ? (
         <div
           className={cn(
-            effectiveView === "compact"
-              ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
-              : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
+            effectiveView === "list"
+              ? "flex flex-col gap-2"
+              : effectiveView === "compact"
+                ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
+                : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
           )}
         >
           {pagedVideos.map((video) => {
+            if (effectiveView === "list") {
+              return (
+                <MediaListRow
+                  key={video.id}
+                  filename={video.filename}
+                  dateLabel={formatRegisteredDate(video.upload_date)}
+                  thumbSrc={videoThumb(video)}
+                  selectMode={selectMode}
+                  selected={selectedIds.has(video.id)}
+                  onSelectedChange={(next) => toggleSelected(video.id, next)}
+                  canShare={Boolean(video.processed_url)}
+                  onOpen={() => videoActions.handleVideoClick(video)}
+                  onCopy={() => void videoActions.handleCopyLink(video)}
+                  onDelete={() => videoActions.handleDeleteClick(video)}
+                />
+              );
+            }
             const expanded = effectiveView === "full" || expandedIds.has(video.id);
             if (effectiveView === "compact" && !expanded) {
               return (
@@ -508,6 +544,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                 onPlay={() => videoActions.handleVideoClick(video)}
                 onHover={() => videoActions.handleVideoHover(video)}
                 onCopy={() => void videoActions.handleCopyLink(video)}
+                onCopyEmbed={() => void videoActions.handleCopyEmbed(video.id)}
                 onDelete={() => videoActions.handleDeleteClick(video)}
               />
             );
@@ -516,12 +553,31 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
       ) : (
         <div
           className={cn(
-            effectiveView === "compact"
-              ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
-              : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
+            effectiveView === "list"
+              ? "flex flex-col gap-2"
+              : effectiveView === "compact"
+                ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
+                : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
           )}
         >
           {pagedImages.map((image) => {
+            if (effectiveView === "list") {
+              return (
+                <MediaListRow
+                  key={image.id}
+                  filename={image.filename}
+                  dateLabel={formatRegisteredDate(image.created_at)}
+                  thumbSrc={image.original_url}
+                  selectMode={selectMode}
+                  selected={selectedIds.has(image.id)}
+                  onSelectedChange={(next) => toggleSelected(image.id, next)}
+                  canShare={Boolean(image.processed_url)}
+                  onOpen={() => imageActions.setLightbox(image)}
+                  onCopy={() => void imageActions.handleCopyLink(image)}
+                  onDelete={() => imageActions.handleDeleteClick(image)}
+                />
+              );
+            }
             const expanded = effectiveView === "full" || expandedIds.has(image.id);
             if (effectiveView === "compact" && !expanded) {
               return (
@@ -548,6 +604,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                 onCollapse={() => toggleExpanded(image.id)}
                 onOpen={() => imageActions.setLightbox(image)}
                 onCopy={() => void imageActions.handleCopyLink(image)}
+                onCopyEmbed={() => void imageActions.handleCopyEmbed(image.id)}
                 onDelete={() => imageActions.handleDeleteClick(image)}
               />
             );
@@ -613,11 +670,12 @@ function ViewToggleButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "min-h-11 px-4 text-sm font-semibold",
+        "h-9 min-h-9 border-r border-(--saivd-steel-600) px-3 text-[13px] font-medium last:border-r-0",
         active
-          ? "bg-(--saivd-steel-deep) text-white"
-          : "bg-transparent text-(--saivd-steel-deep) hover:bg-(--saivd-steel-deep)/5",
+          ? "bg-(--saivd-steel-600) text-white"
+          : "bg-transparent text-(--saivd-mist-200) hover:bg-white/5 hover:text-white",
       )}
     >
       {children}
@@ -647,6 +705,103 @@ function TabButton({
     >
       {label}
     </button>
+  );
+}
+
+function MediaListRow({
+  filename,
+  dateLabel,
+  thumbSrc,
+  selectMode,
+  selected,
+  onSelectedChange,
+  canShare,
+  onOpen,
+  onCopy,
+  onDelete,
+}: {
+  filename: string;
+  dateLabel: string;
+  thumbSrc: string | null;
+  selectMode: boolean;
+  selected: boolean;
+  onSelectedChange: (next: boolean) => void;
+  canShare: boolean;
+  onOpen: () => void;
+  onCopy: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <article
+      className={cn(
+        "flex items-center gap-3 rounded-(--saivd-radius-md) border bg-(--saivd-steel-deep) p-2.5 text-(--saivd-mist-100)",
+        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+      )}
+    >
+      {selectMode ? (
+        <label className="flex shrink-0 items-center">
+          <span className="sr-only">Select {filename}</span>
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={(e) => onSelectedChange(e.target.checked)}
+            className="size-4 accent-(--saivd-lime)"
+          />
+        </label>
+      ) : null}
+      <button
+        type="button"
+        className="relative size-14 shrink-0 overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-steel-800) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)"
+        onClick={onOpen}
+        aria-label={`Open ${filename}`}
+      >
+        {thumbSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={thumbSrc} alt="" className="h-full w-full object-cover" loading="lazy" />
+        ) : (
+          <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-mist-400)">
+            —
+          </span>
+        )}
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-(family-name:--saivd-font-text) text-sm font-semibold text-white" title={filename}>
+          {filename}
+        </p>
+        <p className="mt-0.5 truncate text-xs text-(--saivd-mist-400)">{dateLabel}</p>
+      </div>
+      {canShare ? (
+        <span className="hidden shrink-0 rounded-(--saivd-radius-sm) border border-(--saivd-lime) px-1.5 py-0.5 font-(family-name:--saivd-font-mono) text-[9px] font-semibold tracking-wide text-(--saivd-lime) sm:inline">
+          watermarked
+        </span>
+      ) : null}
+      {canShare ? (
+        <button
+          type="button"
+          onClick={onCopy}
+          className={cn(
+            "hidden shrink-0 sm:inline-flex",
+            "min-h-9 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-mist-400) px-3",
+            "text-sm font-semibold text-(--saivd-mist-100) hover:bg-white/10",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)",
+          )}
+        >
+          Copy link
+        </button>
+      ) : (
+        <span className="hidden shrink-0 text-xs text-(--saivd-mist-400) sm:inline">
+          Watermark to share
+        </span>
+      )}
+      <button
+        type="button"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-mist-400) hover:bg-white/10 hover:text-red-300"
+        aria-label={`Delete ${filename}`}
+        onClick={onDelete}
+      >
+        <TrashIcon className="size-4" aria-hidden />
+      </button>
+    </article>
   );
 }
 
@@ -727,6 +882,7 @@ function VideoCard({
   onPlay,
   onHover,
   onCopy,
+  onCopyEmbed,
   onDelete,
 }: {
   video: Video;
@@ -738,6 +894,7 @@ function VideoCard({
   onPlay: () => void;
   onHover: () => void;
   onCopy: () => void;
+  onCopyEmbed: () => void;
   onDelete: () => void;
 }) {
   const canShare = Boolean(video.processed_url);
@@ -828,7 +985,12 @@ function VideoCard({
         )}
       </button>
 
-      <CopyLinkControl canShare={canShare} onCopy={onCopy} />
+      <MediaShareControls
+        canShare={canShare}
+        sharePath={`/v/${video.id}`}
+        onCopy={onCopy}
+        onCopyEmbed={onCopyEmbed}
+      />
     </article>
   );
 }
@@ -842,6 +1004,7 @@ function ImageCard({
   onCollapse,
   onOpen,
   onCopy,
+  onCopyEmbed,
   onDelete,
 }: {
   image: ImageRecord;
@@ -852,6 +1015,7 @@ function ImageCard({
   onCollapse: () => void;
   onOpen: () => void;
   onCopy: () => void;
+  onCopyEmbed: () => void;
   onDelete: () => void;
 }) {
   const canShare = Boolean(image.processed_url);
@@ -930,27 +1094,80 @@ function ImageCard({
         )}
       </button>
 
-      <CopyLinkControl canShare={canShare} onCopy={onCopy} />
+      <MediaShareControls
+        canShare={canShare}
+        sharePath={`/i/${image.id}`}
+        onCopy={onCopy}
+        onCopyEmbed={onCopyEmbed}
+      />
     </article>
   );
 }
 
-function CopyLinkControl({canShare, onCopy}: {canShare: boolean; onCopy: () => void}) {
+const shareOutlineClass = cn(
+  "inline-flex min-h-10 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-mist-400) px-3",
+  "font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-mist-100)",
+  "hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)",
+);
+
+function publicShareUrl(sharePath: string): string {
+  const origin =
+    typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
+  return `${origin}${sharePath}`;
+}
+
+function openShareWindow(href: string) {
+  window.open(href, "_blank", "noopener,noreferrer");
+}
+
+function MediaShareControls({
+  canShare,
+  sharePath,
+  onCopy,
+  onCopyEmbed,
+}: {
+  canShare: boolean;
+  sharePath: string;
+  onCopy: () => void;
+  onCopyEmbed: () => void;
+}) {
   if (!canShare) {
     return <p className="text-sm text-(--saivd-mist-400)">Watermark this first to share it.</p>;
   }
 
+  const postTo = (network: "linkedin" | "x" | "facebook" | "reddit") => {
+    const url = encodeURIComponent(publicShareUrl(sharePath));
+    const href =
+      network === "linkedin"
+        ? `https://www.linkedin.com/sharing/share-offsite/?url=${url}`
+        : network === "x"
+          ? `https://twitter.com/intent/tweet?url=${url}`
+          : network === "facebook"
+            ? `https://www.facebook.com/sharer/sharer.php?u=${url}`
+            : `https://www.reddit.com/submit?url=${url}`;
+    openShareWindow(href);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onCopy}
-      className={cn(
-        "inline-flex min-h-10 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-mist-400) px-3",
-        "font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-mist-100)",
-        "hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)",
-      )}
-    >
-      Copy link
-    </button>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={onCopy} className={shareOutlineClass}>
+        Copy link
+      </button>
+      <button type="button" onClick={onCopyEmbed} className={shareOutlineClass}>
+        Copy embed
+      </button>
+      <button type="button" onClick={() => postTo("linkedin")} className={shareOutlineClass}>
+        Post to LinkedIn
+      </button>
+      <button type="button" onClick={() => postTo("x")} className={shareOutlineClass}>
+        Post to X
+      </button>
+      <button type="button" onClick={() => postTo("facebook")} className={shareOutlineClass}>
+        Post to Facebook
+      </button>
+      <button type="button" onClick={() => postTo("reddit")} className={shareOutlineClass}>
+        Post to Reddit
+      </button>
+    </div>
   );
 }
