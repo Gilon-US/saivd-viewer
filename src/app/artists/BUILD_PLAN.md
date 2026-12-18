@@ -58,7 +58,7 @@ Live data
 - Never claim, delete, revoke or re-share anything while testing without Andrew's OK on the file.
 - Stop the dev server when the session ends.
 Wording, look
-- _reference/WORDING.md and _reference/LOOK.md. In short: say "registered"; never protected, authentic,
+- _reference/WORDING.md and _reference/LOOK.md. In short: say "registered"; never authentic,
   verified, certified, certificate, official, Vault or "pilot"; "artist", not creator or user; sentence
   case, no emoji, no exclamation marks; one solid lime #c9ea6e button per view; deep steel #0f2e3f; Archivo,
   IBM Plex Sans, IBM Plex Mono; player 16:9. Where the mockup's words differ from WORDING.md, WORDING.md wins.
@@ -86,11 +86,11 @@ Facts
 ### 1. Pages (one PR each, in this order)
 - [x] 1a. (PR #22) Header nav and labels. Rename "My Media" to "Dashboard" everywhere, replace the old "SAIVD Artists"
       header with the new one (_reference/pages/HEADER.md). Links: Dashboard, Profile, Preferences. No creator
-      library link in the top bar. A plain "Creator library" link goes in the account menu, signed-in
+      library link in the top bar. Studio opens Binding Studio; account menu has Settings and Log out, signed-in
       artists only (Andrew, Dec 16).
 - [ ] 1b. Dashboard: the existing My Media page (/artists/videos and /artists/images), restyled and extended,
       not a new page. Keep everything that works today. Reference: _reference/pages/DASHBOARD.md.
-      Its lime button is "Add from my library" (opens the creator library), also the empty-Dashboard call
+      Outline CTA is "Add from Studio" (opens Binding Studio), also the empty-Library call
       to action for a new artist (Andrew, Dec 16).
       Real data: the pieces already in the viewer. Needs from Elon: nothing for the restyle.
 - [ ] 1c. Profile: the artist's public portfolio page. Reference: _reference/pages/PROFILE.md.

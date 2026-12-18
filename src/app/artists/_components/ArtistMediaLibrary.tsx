@@ -19,7 +19,7 @@ import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
 import {SaivdStamp} from "./SaivdStamp";
 import {SaivdMark} from "./SaivdWordmark";
 
-const CREATOR_LIBRARY_URL = "https://creator.saivd.io";
+const STUDIO_URL = "https://creator.saivd.io/artists";
 const VIEW_MODE_KEY = "saivd.artists.dashboard.viewMode";
 const PAGE_SIZE = 20;
 
@@ -89,25 +89,38 @@ function videoThumb(video: Video): string | null {
 }
 
 const fieldLabelClass =
-  "font-(family-name:--saivd-font-text) text-xs font-semibold text-(--saivd-mist-400)";
+  "font-(family-name:--saivd-font-text) text-xs font-semibold text-(--saivd-slate-600)";
 
 const selectClass =
-  "h-9 min-w-[9.5rem] rounded-(--saivd-radius-sm) border border-(--saivd-steel-600) bg-(--saivd-steel-deep) " +
-  "px-3 font-(family-name:--saivd-font-text) text-[13px] font-medium text-white " +
-  "outline-offset-1 focus-visible:outline-2 focus-visible:outline-(--saivd-focus-on-dark)";
+  "h-9 min-w-[9.5rem] rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) bg-(--saivd-white) " +
+  "px-3 font-(family-name:--saivd-font-text) text-[13px] font-medium text-(--saivd-steel-deep) " +
+  "outline-offset-1 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
 
-/** Dark navy toolbar controls (Date / Sort / View / Select). */
+/** Light toolbar controls (Date / Sort / View / Select) on the white Library body. */
 const toolbarBtnClass =
   "inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-(--saivd-radius-sm) " +
-  "border border-(--saivd-steel-600) bg-(--saivd-steel-deep) px-3 " +
-  "font-(family-name:--saivd-font-text) text-[13px] font-medium text-white " +
-  "hover:bg-(--saivd-steel-800) focus-visible:outline-2 focus-visible:outline-offset-1 " +
-  "focus-visible:outline-(--saivd-focus-on-dark)";
+  "border border-(--saivd-gray-300) bg-(--saivd-white) px-3 " +
+  "font-(family-name:--saivd-font-text) text-[13px] font-medium text-(--saivd-steel-deep) " +
+  "hover:bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-1 " +
+  "focus-visible:outline-(--saivd-focus)";
 
 const searchClass =
-  "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-(--saivd-white) " +
+  "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-gray-300) bg-(--saivd-white) " +
   "pl-10 pr-10 font-(family-name:--saivd-font-text) text-sm text-(--saivd-slate-900) " +
   "placeholder:text-(--saivd-slate-600) outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
+
+/** Card / tile shell on white: dark text, lime only as a thin accent when selected. */
+const mediaCardClass =
+  "rounded-(--saivd-radius-md) border bg-(--saivd-white) text-(--saivd-steel-deep)";
+const mediaCardIdleBorder = "border-(--saivd-gray-300)";
+const mediaCardSelectedBorder =
+  "border-(--saivd-steel-deep) shadow-[inset_3px_0_0_0_var(--saivd-lime)]";
+
+/** Watermarked chip: dark type, lime accent bar — never lime fill/text on white. */
+const watermarkedChipClass =
+  "rounded-(--saivd-radius-sm) border border-(--saivd-steel-deep) border-l-[3px] border-l-(--saivd-lime) " +
+  "bg-(--saivd-white) px-1.5 py-0.5 font-(family-name:--saivd-font-mono) text-[9px] font-semibold " +
+  "tracking-wide text-(--saivd-steel-deep)";
 
 export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryProps) {
   const {
@@ -263,12 +276,10 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
         <div className="min-w-0">
           <p className="mb-2 flex items-center gap-2 font-(family-name:--saivd-font-mono) text-[12px] font-medium uppercase tracking-[0.08em] text-(--saivd-steel-blue)">
             <span className="inline-block size-2 shrink-0 bg-(--saivd-lime)" aria-hidden />
-            Dashboard
+            Library
           </p>
           <h1 className="font-(family-name:--saivd-font-heading) text-[32px] font-extrabold leading-[1.05] tracking-tight text-(--saivd-steel-deep) min-[720px]:text-[48px] xl:text-[56px]">
-            Everything for sharing,
-            <br />
-            in one place.
+            Ready to publish, license and share.
           </h1>
         </div>
         <div className="flex w-full flex-col gap-2 min-[720px]:w-[min(100%,20rem)] min-[720px]:items-end">
@@ -303,8 +314,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             ) : null}
           </div>
           <div className="flex w-full gap-2">
-            <OutlineButton href={CREATOR_LIBRARY_URL} className="min-h-10 min-w-0 flex-1 px-3 text-sm">
-              Add from my library
+            <OutlineButton href={STUDIO_URL} className="min-h-10 min-w-0 flex-1 px-3 text-sm">
+              Add from Studio
             </OutlineButton>
             <OutlineButton href="/artists/upload" className="min-h-10 min-w-0 flex-1 px-3 text-sm">
               Paste a claim link
@@ -346,7 +357,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             <div className="flex flex-col gap-1">
               <span className={fieldLabelClass}>View</span>
               <div
-                className="inline-flex h-9 overflow-hidden rounded-(--saivd-radius-sm) border border-(--saivd-steel-600) bg-(--saivd-steel-deep)"
+                className="inline-flex h-9 overflow-hidden rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) bg-(--saivd-white)"
                 role="group"
                 aria-label="View"
               >
@@ -382,7 +393,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                 <button type="button" className={toolbarBtnClass} onClick={clearSelection}>
                   Clear
                 </button>
-                <span className="text-sm text-(--saivd-mist-400)">{selectedCount} selected</span>
+                <span className="text-sm text-(--saivd-slate-600)">{selectedCount} selected</span>
               </>
             ) : (
               <button type="button" className={toolbarBtnClass} onClick={() => setSelectMode(true)}>
@@ -472,10 +483,10 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
       ) : isEmptyLibrary ? (
         <div className="flex flex-col items-center py-16 text-center">
           <p className="max-w-md text-(--saivd-slate-600)">
-            Nothing here yet. Add work from your creator library to share it.
+            Nothing here yet. Add work from your Binding Studio.
           </p>
-          <OutlineButton href={CREATOR_LIBRARY_URL} className="mt-6">
-            Add from my library
+          <OutlineButton href={STUDIO_URL} className="mt-6">
+            Add from Studio
           </OutlineButton>
         </div>
       ) : activeList.length === 0 ? (
@@ -672,10 +683,10 @@ function ViewToggleButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "h-9 min-h-9 border-r border-(--saivd-steel-600) px-3 text-[13px] font-medium last:border-r-0",
+        "h-9 min-h-9 border-r border-(--saivd-gray-300) px-3 text-[13px] font-medium last:border-r-0",
         active
-          ? "bg-(--saivd-steel-600) text-white"
-          : "bg-transparent text-(--saivd-mist-200) hover:bg-white/5 hover:text-white",
+          ? "bg-(--saivd-steel-deep) text-white"
+          : "bg-transparent text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-(--saivd-steel-deep)",
       )}
     >
       {children}
@@ -734,8 +745,9 @@ function MediaListRow({
   return (
     <article
       className={cn(
-        "flex items-center gap-3 rounded-(--saivd-radius-md) border bg-(--saivd-steel-deep) p-2.5 text-(--saivd-mist-100)",
-        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+        "flex items-center gap-3 p-2.5",
+        mediaCardClass,
+        selected ? mediaCardSelectedBorder : mediaCardIdleBorder,
       )}
     >
       {selectMode ? (
@@ -751,7 +763,7 @@ function MediaListRow({
       ) : null}
       <button
         type="button"
-        className="relative size-14 shrink-0 overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-steel-800) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)"
+        className="relative size-14 shrink-0 overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)"
         onClick={onOpen}
         aria-label={`Open ${filename}`}
       >
@@ -759,21 +771,22 @@ function MediaListRow({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={thumbSrc} alt="" className="h-full w-full object-cover" loading="lazy" />
         ) : (
-          <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-mist-400)">
+          <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-slate-600)">
             —
           </span>
         )}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-(family-name:--saivd-font-text) text-sm font-semibold text-white" title={filename}>
+        <p
+          className="truncate font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-steel-deep)"
+          title={filename}
+        >
           {filename}
         </p>
-        <p className="mt-0.5 truncate text-xs text-(--saivd-mist-400)">{dateLabel}</p>
+        <p className="mt-0.5 truncate text-xs text-(--saivd-slate-600)">{dateLabel}</p>
       </div>
       {canShare ? (
-        <span className="hidden shrink-0 rounded-(--saivd-radius-sm) border border-(--saivd-lime) px-1.5 py-0.5 font-(family-name:--saivd-font-mono) text-[9px] font-semibold tracking-wide text-(--saivd-lime) sm:inline">
-          watermarked
-        </span>
+        <span className={cn("hidden shrink-0 sm:inline", watermarkedChipClass)}>watermarked</span>
       ) : null}
       {canShare ? (
         <button
@@ -781,21 +794,21 @@ function MediaListRow({
           onClick={onCopy}
           className={cn(
             "hidden shrink-0 sm:inline-flex",
-            "min-h-9 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-mist-400) px-3",
-            "text-sm font-semibold text-(--saivd-mist-100) hover:bg-white/10",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)",
+            "min-h-9 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-steel-500) px-3",
+            "text-sm font-semibold text-(--saivd-steel-deep) hover:bg-(--saivd-ice)",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)",
           )}
         >
           Copy link
         </button>
       ) : (
-        <span className="hidden shrink-0 text-xs text-(--saivd-mist-400) sm:inline">
+        <span className="hidden shrink-0 text-xs text-(--saivd-slate-600) sm:inline">
           Watermark to share
         </span>
       )}
       <button
         type="button"
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-mist-400) hover:bg-white/10 hover:text-red-300"
+        className="inline-flex size-9 shrink-0 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
         aria-label={`Delete ${filename}`}
         onClick={onDelete}
       >
@@ -825,14 +838,15 @@ function CompactTile({
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-(--saivd-radius-sm) border bg-(--saivd-steel-deep) text-(--saivd-mist-100)",
-        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+        "overflow-hidden rounded-(--saivd-radius-sm)",
+        mediaCardClass,
+        selected ? mediaCardSelectedBorder : mediaCardIdleBorder,
       )}
     >
-      <div className="relative aspect-square bg-(--saivd-steel-800)">
+      <div className="relative aspect-square bg-(--saivd-ice)">
         {selectMode ? (
           <label
-            className="absolute top-1.5 left-1.5 z-10 inline-flex size-7 items-center justify-center rounded-(--saivd-radius-sm) bg-black/45"
+            className="absolute top-1.5 left-1.5 z-10 inline-flex size-7 items-center justify-center rounded-(--saivd-radius-sm) bg-white/90 shadow-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <span className="sr-only">Select {filename}</span>
@@ -854,18 +868,16 @@ function CompactTile({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={thumbSrc} alt="" className="h-full w-full object-cover" loading="lazy" />
           ) : (
-            <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-mist-400)">
+            <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-slate-600)">
               No preview
             </span>
           )}
         </button>
         {watermarked ? (
-          <span className="absolute top-1.5 right-1.5 rounded-(--saivd-radius-sm) border border-(--saivd-lime) bg-(--saivd-steel-blue) px-1.5 py-0.5 font-(family-name:--saivd-font-mono) text-[9px] font-semibold tracking-wide text-(--saivd-lime)">
-            watermarked
-          </span>
+          <span className={cn("absolute top-1.5 right-1.5", watermarkedChipClass)}>watermarked</span>
         ) : null}
       </div>
-      <p className="truncate px-1.5 py-1.5 text-xs text-white" title={filename}>
+      <p className="truncate px-1.5 py-1.5 text-xs text-(--saivd-steel-deep)" title={filename}>
         {filename}
       </p>
     </article>
@@ -906,8 +918,9 @@ function VideoCard({
   return (
     <article
       className={cn(
-        "col-span-full flex h-full flex-col gap-3 rounded-(--saivd-radius-md) border bg-(--saivd-steel-deep) p-4 text-(--saivd-mist-100) sm:col-span-2 lg:col-span-2",
-        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+        "col-span-full flex h-full flex-col gap-3 p-4 sm:col-span-2 lg:col-span-2",
+        mediaCardClass,
+        selected ? mediaCardSelectedBorder : mediaCardIdleBorder,
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -923,12 +936,12 @@ function VideoCard({
           ) : null}
           <div className="min-w-0">
             <h2
-              className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-white"
+              className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
               title={video.filename}
             >
               {video.filename}
             </h2>
-            <p className="mt-1 text-sm text-(--saivd-mist-400)">
+            <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(video.upload_date)}
             </p>
           </div>
@@ -937,7 +950,7 @@ function VideoCard({
           {showCollapse ? (
             <button
               type="button"
-              className="px-2 text-sm font-medium text-(--saivd-mist-200) underline-offset-2 hover:underline"
+              className="px-2 text-sm font-medium text-(--saivd-steel-blue) underline-offset-2 hover:underline"
               onClick={onCollapse}
             >
               Collapse
@@ -946,7 +959,7 @@ function VideoCard({
           <SaivdStamp size={48} />
           <button
             type="button"
-            className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-mist-400) hover:bg-white/10 hover:text-red-300"
+            className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
             aria-label={`Delete ${video.filename}`}
             onClick={onDelete}
           >
@@ -957,7 +970,7 @@ function VideoCard({
 
       <button
         type="button"
-        className="relative w-full overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-steel-800) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)"
+        className="relative w-full overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)"
         style={{aspectRatio: aspect}}
         onClick={onPlay}
         onMouseEnter={onHover}
@@ -979,7 +992,7 @@ function VideoCard({
             sizes="(max-width: 640px) 100vw, 240px"
           />
         ) : (
-          <span className="flex h-full items-center justify-center text-xs text-(--saivd-mist-400)">
+          <span className="flex h-full items-center justify-center text-xs text-(--saivd-slate-600)">
             No preview
           </span>
         )}
@@ -1023,8 +1036,9 @@ function ImageCard({
   return (
     <article
       className={cn(
-        "col-span-full flex h-full flex-col gap-3 rounded-(--saivd-radius-md) border bg-(--saivd-steel-deep) p-4 text-(--saivd-mist-100) sm:col-span-2 lg:col-span-2",
-        selected ? "border-(--saivd-lime)" : "border-(--saivd-steel-600)",
+        "col-span-full flex h-full flex-col gap-3 p-4 sm:col-span-2 lg:col-span-2",
+        mediaCardClass,
+        selected ? mediaCardSelectedBorder : mediaCardIdleBorder,
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -1040,12 +1054,12 @@ function ImageCard({
           ) : null}
           <div className="min-w-0">
             <h2
-              className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-white"
+              className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
               title={image.filename}
             >
               {image.filename}
             </h2>
-            <p className="mt-1 text-sm text-(--saivd-mist-400)">
+            <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(image.created_at)}
             </p>
           </div>
@@ -1054,7 +1068,7 @@ function ImageCard({
           {showCollapse ? (
             <button
               type="button"
-              className="px-2 text-sm font-medium text-(--saivd-mist-200) underline-offset-2 hover:underline"
+              className="px-2 text-sm font-medium text-(--saivd-steel-blue) underline-offset-2 hover:underline"
               onClick={onCollapse}
             >
               Collapse
@@ -1063,7 +1077,7 @@ function ImageCard({
           <SaivdStamp size={48} />
           <button
             type="button"
-            className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-mist-400) hover:bg-white/10 hover:text-red-300"
+            className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
             aria-label={`Delete ${image.filename}`}
             onClick={onDelete}
           >
@@ -1074,7 +1088,7 @@ function ImageCard({
 
       <button
         type="button"
-        className="relative aspect-square w-full overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-steel-800) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)"
+        className="relative aspect-square w-full overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)"
         onClick={onOpen}
         aria-label={`Open ${image.filename}`}
       >
@@ -1088,7 +1102,7 @@ function ImageCard({
             loading="lazy"
           />
         ) : (
-          <span className="flex h-full items-center justify-center text-xs text-(--saivd-mist-400)">
+          <span className="flex h-full items-center justify-center text-xs text-(--saivd-slate-600)">
             No preview
           </span>
         )}
@@ -1105,9 +1119,9 @@ function ImageCard({
 }
 
 const shareOutlineClass = cn(
-  "inline-flex min-h-10 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-mist-400) px-3",
-  "font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-mist-100)",
-  "hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)",
+  "inline-flex min-h-10 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-steel-500) px-3",
+  "font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-steel-deep)",
+  "hover:bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)",
 );
 
 function publicShareUrl(sharePath: string): string {
@@ -1132,7 +1146,7 @@ function MediaShareControls({
   onCopyEmbed: () => void;
 }) {
   if (!canShare) {
-    return <p className="text-sm text-(--saivd-mist-400)">Watermark this first to share it.</p>;
+    return <p className="text-sm text-(--saivd-slate-600)">Watermark this first to share it.</p>;
   }
 
   const postTo = (network: "linkedin" | "x" | "facebook" | "reddit") => {

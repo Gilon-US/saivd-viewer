@@ -53,6 +53,6 @@ Right: the content column. Top to bottom:
 - Under it, the file's name (the title), a caption if one exists, and a small line like "Video · {first name} / Saivd · Watermarked copy" (or the status if not ready).
 - Two outline buttons (dark border on the light ground, 36px tall): "Public link coming soon" (switched off) and "Download" (only when a watermarked copy is ready; it downloads the .saivd file).
 
-If the piece cannot be found: "We couldn't find this registration record." with a "Back to dashboard" button.
+If the piece cannot be found: "We couldn't find this registration record." with a "Back to Library" button.
 
 What carries over as a look: the dark record panel with its lime top line and the stamp at 72px top right, the round artist photo with big name, the plain-sentence statement and its note, the 16:9 dark stage with the round play button, the tiny mono labels, and the light wash behind. Not carried over: the license panel, Record details extras like C2PA and Location, the disabled public link, the Download button (the viewer plan wins on all of those).

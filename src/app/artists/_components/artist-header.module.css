@@ -1,0 +1,308 @@
+/* Exact artist header styles from creator saivd pilot.module.css (.nav … before .footer).
+ * Header sits outside pilot .root (same as creator): --font-sans / --radius-* come from
+ * the app globals (Geist + theme radius), not IBM Plex / 4px from .root.
+ */
+
+.nav {
+  /* Same tokens as creator .nav — layout header sits outside Shell.root */
+  --deep-steel: #0f2e3f;
+  --steel-600: #2f5a72;
+  --lime: #c9ea6e;
+  --white: #ffffff;
+  --mist-200: #c9d6de;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 4vw, 48px);
+  --nav-height-mobile: 56px;
+
+  /*
+   * Creator .nav sits outside pilot .root and inherits the app body stack
+   * (computed: ui-sans-serif, system-ui, …). Viewer wraps artists in ArtistLook
+   * (.saivd-look → IBM Plex). Do NOT use bare var(--font-sans): when that token is
+   * unset, the whole font-family declaration is invalid and Plex leaks through,
+   * which shifts the right-side cluster (~12px at 1440).
+   */
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--white);
+  background: var(--deep-steel);
+  border-bottom: 1px solid var(--steel-600);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+/* Matches .container: max-width 1200px + horizontal --gutter */
+.navInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.navHome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--white) !important;
+  text-decoration: none;
+  line-height: 0;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.navHome svg {
+  display: block;
+  flex-shrink: 0;
+}
+.navTag {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--lime);
+  border-left: 1px solid var(--steel-600);
+  padding-left: 10px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  /* Match Lockup height={42} so tag stays vertically aligned with logo + nav links. */
+  min-height: 42px;
+}
+.navLinksDesktop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+.navMobileActions {
+  display: none;
+}
+.navLink {
+  color: var(--white) !important;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.navLink:hover {
+  text-decoration: underline;
+}
+.navLinkOn {
+  color: var(--lime) !important;
+}
+.navAccount {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: 8px;
+  padding-left: 20px;
+  border-left: 1px solid var(--steel-600);
+}
+.navAccountText {
+  display: none;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+@media (min-width: 768px) {
+  .navAccountText {
+    display: flex;
+  }
+}
+.navAccountName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--white);
+}
+.navAccountEmail {
+  font-size: 12px;
+  color: var(--mist-200);
+}
+.navAccountMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.navAccountMenuBtn:hover,
+.navAccountMenuBtn[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+.navAccountMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 8px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-md);
+  background: var(--deep-steel);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.navAccountMenuItem {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--white) !important;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none !important;
+}
+.navAccountMenuItem:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.navAccountMenuLogout {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--steel-600);
+}
+.navLogout {
+  color: var(--white) !important;
+}
+.navLogout:hover {
+  color: var(--lime) !important;
+  background: transparent !important;
+}
+.navUploadBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--lime);
+  color: var(--deep-steel) !important;
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none !important;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.navUploadBtn:hover {
+  filter: brightness(0.96);
+  text-decoration: none !important;
+}
+.navMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.navMenuBtn:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+.navMobileMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: min(260px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-md);
+  background: var(--deep-steel);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.navMobileMenu .navLink {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.navMobileMenu .navLink:hover {
+  background: rgba(255, 255, 255, 0.06);
+  text-decoration: none;
+}
+.navMobileMenuAccount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--steel-600);
+}
+@media (max-width: 767px) {
+  .nav {
+    height: var(--nav-height-mobile);
+  }
+  .navInner {
+    height: var(--nav-height-mobile);
+    box-sizing: border-box;
+    padding: 0 var(--gutter);
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow: visible;
+  }
+  .navHome {
+    gap: 0;
+  }
+  .navHome svg {
+    /* 25% under the 2x mobile size (44 → 33); fits the 56px single-row header */
+    height: 33px;
+    width: auto;
+  }
+  .navTag {
+    display: none;
+  }
+  .navLinksDesktop {
+    display: none;
+  }
+  .navMobileActions {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .navUploadBtn {
+    height: 36px;
+    min-width: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}

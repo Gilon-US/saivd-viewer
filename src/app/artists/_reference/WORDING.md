@@ -2,33 +2,38 @@
 
 ## Rules
 - Say "registered". Saivd records who registered a piece and when. It doesn't decide who made it.
-- Never use: protected, authentic, verified, verified original, verified unaltered, certified, certificate,
+- Never use: authentic, verified, verified original, verified unaltered, certified, certificate,
   official, Vault, theft-proof, deepfake-proof. Never show the word "pilot".
-  The mockup still says "Verified unaltered" and "certificate" in places: don't carry those over.
+  Never describe a file or page as access-restricted or safeguarded (the old p-word is banned in
+  artists copy). The mockup still says "Verified unaltered" and "certificate" in places: don't carry those over.
 - A failed check is "not a Saivd-registered copy", never "fake".
 - "Artist", not creator or user. Sentence case. No emoji. No exclamation marks.
 - The unwatermarked file is "the unwatermarked file", never "original".
 - Words in {braces} are filled in by the page.
 - A newer set of terms ("Sealed by {artist} on {date}" and others) was proposed Dec 13 and isn't approved.
   Don't use it until Andrew says so.
+- "Dashboard" is retired (Dec 17). The page at `/artists/videos` is "Library". Binding Studio is the
+  creator-side home; do not use the old library name for that side.
 
 ## Everywhere
-- Footer: "Trace it. Trust it." and "Saivd records who registered a piece and when. It doesn't decide who
-  made it, or whether what it shows is true."
+- Footer: "© 2026 Saivd for Artists".
 - Dates: "{date} · {time} PT".
 - Preview line: "Preview: {what} isn't live yet." (one muted line)
 
 ## Header
-- Dashboard · Profile · Preferences · account menu. Account menu, signed-in only: "Creator library", "Sign out".
+- Studio · Library · Profile · Discover, then lime "Start binding".
+- Studio → Binding Studio artists home (creator.saivd.io/artists), same tab, signed-in only.
+- Account menu, signed-in only: Settings, Log out.
 
-## Dashboard
-- Eyebrow "Dashboard". Headline "Everything you've shared, in one place."
-- Counts: "{N} clips · {N} images". Search placeholder "Search your work".
+## Library
+- Eyebrow "Library". Headline "Ready to publish, license and share."
+- Tab title "Library | Saivd for Artists".
+- Counts: "{N} clips · {N} images". Search placeholder "Search your registered work".
 - Filters: Date (All time, Last 7 days, Last 30 days, This year). Sort (Newest first, Oldest first,
   Name A to Z, Name Z to A).
-- Filtered: "Showing {x} of {y}" with "Clear all". Nothing matches: "Nothing matches. Clear filters".
-- Lime button: "Add from my library". Second button (outline): "Paste a claim link".
-- Empty: "Nothing here yet. Add work from your creator library to share it." Button "Add from my library".
+- Filtered: "Showing {x} of {y}" with "Clear all". Nothing matches: "Nothing matches." with "Clear filters".
+- Outline buttons: "Add from Studio". Second button (outline): "Paste a claim link".
+- Empty: "Nothing here yet. Add work from your Binding Studio." Button "Add from Studio".
 - On a card: "Registered {date}". Copy link: "Copy link" then "Link copied".
 
 ## Work page
@@ -38,7 +43,7 @@
 - Links section: eyebrow "Links to this piece". Button "Make a link". Limits: "Ends on", "Number of views",
   "No limit". Row actions: "Copy", "Revoke". Revoked: "Revoked {date}. This link no longer opens."
 - Remove: "Remove from viewer". Confirm: "Remove {title} from the viewer? Every link to it stops working.
-  The file stays in your creator library." Buttons "Remove" and "Keep it".
+  The file stays in Binding Studio." Buttons "Remove" and "Keep it".
 
 ## Profile
 - Card eyebrow "Saivd artist". "Every piece here is registered to {name}."

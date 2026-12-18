@@ -6,7 +6,7 @@ import "./look.css";
 const archivo = Archivo({subsets: ["latin"], variable: "--saivd-font-heading", display: "swap"});
 const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--saivd-font-text",
   display: "swap",
 });

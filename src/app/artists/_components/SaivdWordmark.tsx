@@ -10,6 +10,7 @@ const LOCKUP_PATH =
 /** Shield-and-lens mark only (first shapes of the lockup). For search fields and tight spots. */
 const MARK_PATH = LOCKUP_PATH.slice(0, LOCKUP_PATH.indexOf(" M988.5"));
 
+/** Same API as creator Lockup — colour from surrounding text (white on the header). */
 export function SaivdWordmark({height = 42, label = "Saivd"}: {height?: number; label?: string}) {
   return (
     <svg
@@ -18,14 +19,14 @@ export function SaivdWordmark({height = 42, label = "Saivd"}: {height?: number; 
       width={(height * 2195) / 789}
       role="img"
       aria-label={label}
-      style={{display: "block", flexShrink: 0}}
+      style={{display: "block"}}
     >
       <path d={LOCKUP_PATH} fill="currentColor" fillRule="evenodd" />
     </svg>
   );
 }
 
-/** Cropped shield-and-lens mark; takes currentColor (steel blue in the Dashboard search). */
+/** Cropped shield-and-lens mark; takes currentColor (steel blue in the Library search). */
 export function SaivdMark({size = 22, className}: {size?: number; className?: string}) {
   return (
     <svg
