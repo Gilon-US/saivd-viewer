@@ -89,9 +89,12 @@ function videoThumb(video: Video): string | null {
 }
 
 const selectClass =
-  "h-11 min-w-[9.5rem] rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-transparent " +
+  "h-9 min-w-[9.5rem] rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-transparent " +
   "px-3 font-(family-name:--saivd-font-text) text-sm font-medium text-(--saivd-steel-deep) " +
   "outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
+
+/** Shorter controls on the Date/Sort/View/Select toolbar row. */
+const toolbarBtnClass = "min-h-9 h-9 px-3 text-sm";
 
 const searchClass =
   "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-steel-500) bg-(--saivd-white) " +
@@ -333,7 +336,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
 
           {!forceCompact ? (
             <div
-              className="inline-flex h-11 overflow-hidden rounded-(--saivd-radius-md) border border-(--saivd-steel-500)"
+              className="inline-flex h-9 overflow-hidden rounded-(--saivd-radius-md) border border-(--saivd-steel-500)"
               role="group"
               aria-label="View"
             >
@@ -349,7 +352,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           {selectMode ? (
             <>
               <OutlineButton
-                className="min-h-10 px-3 text-sm"
+                className={toolbarBtnClass}
                 onClick={() => {
                   setSelectMode(false);
                   clearSelection();
@@ -357,10 +360,10 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               >
                 Done
               </OutlineButton>
-              <OutlineButton className="min-h-10 px-3 text-sm" onClick={selectThisPage}>
+              <OutlineButton className={toolbarBtnClass} onClick={selectThisPage}>
                 Select this page
               </OutlineButton>
-              <OutlineButton className="min-h-10 px-3 text-sm" onClick={clearSelection}>
+              <OutlineButton className={toolbarBtnClass} onClick={clearSelection}>
                 Clear
               </OutlineButton>
               <span className="text-sm text-(--saivd-slate-600)">
@@ -369,7 +372,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             </>
           ) : (
             <OutlineButton
-              className="min-h-10 gap-1.5 px-3 text-sm"
+              className={cn(toolbarBtnClass, "gap-1.5")}
               onClick={() => setSelectMode(true)}
             >
               <CheckSquareIcon className="size-4" aria-hidden />
@@ -616,7 +619,7 @@ function ViewToggleButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "min-h-11 px-4 text-sm font-semibold",
+        "h-9 min-h-9 px-3 text-sm font-semibold",
         active
           ? "bg-(--saivd-steel-deep) text-white"
           : "bg-transparent text-(--saivd-steel-deep) hover:bg-(--saivd-steel-deep)/5",
