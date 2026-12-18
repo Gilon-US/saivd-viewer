@@ -19,7 +19,7 @@ import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
 import {SaivdStamp} from "./SaivdStamp";
 import {SaivdMark} from "./SaivdWordmark";
 
-const CREATOR_LIBRARY_URL = "https://creator.saivd.io";
+const STUDIO_URL = "https://creator.saivd.io/artists";
 const VIEW_MODE_KEY = "saivd.artists.dashboard.viewMode";
 const PAGE_SIZE = 20;
 
@@ -263,12 +263,10 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
         <div className="min-w-0">
           <p className="mb-2 flex items-center gap-2 font-(family-name:--saivd-font-mono) text-[12px] font-medium uppercase tracking-[0.08em] text-(--saivd-steel-blue)">
             <span className="inline-block size-2 shrink-0 bg-(--saivd-lime)" aria-hidden />
-            Dashboard
+            Library
           </p>
           <h1 className="font-(family-name:--saivd-font-heading) text-[32px] font-extrabold leading-[1.05] tracking-tight text-(--saivd-steel-deep) min-[720px]:text-[48px] xl:text-[56px]">
-            Everything for sharing,
-            <br />
-            in one place.
+            Ready to share, license and show.
           </h1>
         </div>
         <div className="flex w-full flex-col gap-2 min-[720px]:w-[min(100%,20rem)] min-[720px]:items-end">
@@ -303,8 +301,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             ) : null}
           </div>
           <div className="flex w-full gap-2">
-            <OutlineButton href={CREATOR_LIBRARY_URL} className="min-h-10 min-w-0 flex-1 px-3 text-sm">
-              Add from my library
+            <OutlineButton href={STUDIO_URL} className="min-h-10 min-w-0 flex-1 px-3 text-sm">
+              Add from Studio
             </OutlineButton>
             <OutlineButton href="/artists/upload" className="min-h-10 min-w-0 flex-1 px-3 text-sm">
               Paste a claim link
@@ -472,10 +470,10 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
       ) : isEmptyLibrary ? (
         <div className="flex flex-col items-center py-16 text-center">
           <p className="max-w-md text-(--saivd-slate-600)">
-            Nothing here yet. Add work from your creator library to share it.
+            Nothing here yet. Add work from your Binding Studio.
           </p>
-          <OutlineButton href={CREATOR_LIBRARY_URL} className="mt-6">
-            Add from my library
+          <OutlineButton href={STUDIO_URL} className="mt-6">
+            Add from Studio
           </OutlineButton>
         </div>
       ) : activeList.length === 0 ? (

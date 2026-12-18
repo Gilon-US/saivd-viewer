@@ -79,10 +79,10 @@ All of these are shared code outside src/app/artists (read, never edit).
 
 ## 5. Which routes are open to signed-out visitors
 - None under src/app/artists. The middleware (src/utils/supabase/middleware.ts, outside the folder) treats
-  /artists and everything below it as protected: a signed-out visitor is sent to /login.
+  /artists and everything below it as auth-required: a signed-out visitor is sent to /login.
 - Signed-in people who are not artists (role other than artist or artist_admin) are sent to /dashboard/videos.
   Artists who are not artist_admin are sent from /artists/settings back to /artists.
-- Every new page added under /artists is protected automatically and open to any artist role. Opening one to
+- Every new page added under /artists is auth-required automatically and open to any artist role. Opening one to
   visitors needs a middleware change, which is Elon's.
 - For context, outside the artists folder: /v/[id], /i/[id] and /embed are the public viewing pages, and
   /claim/[token] is not behind the sign-in redirect, but its page asks the signed-in user to claim.

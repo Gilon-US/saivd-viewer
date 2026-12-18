@@ -25,7 +25,7 @@ export function SaivdWordmark({height = 42, label = "Saivd"}: {height?: number; 
   );
 }
 
-/** Cropped shield-and-lens mark; takes currentColor (steel blue in the Dashboard search). */
+/** Cropped shield-and-lens mark; takes currentColor (steel blue in the Library search). */
 export function SaivdMark({size = 22, className}: {size?: number; className?: string}) {
   return (
     <svg

@@ -13,7 +13,7 @@ type ArtistDeleteDialogProps = {
 };
 
 /**
- * Delete confirm for the artist Dashboard. Warns that every share link stops working.
+ * Delete confirm for the artist Library. Warns that every share link stops working.
  * Uses the same delete handlers as the shared grids (wired by the parent).
  */
 export function ArtistDeleteDialog({
