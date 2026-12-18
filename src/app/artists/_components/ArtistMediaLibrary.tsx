@@ -642,8 +642,8 @@ function CompactTile({
           )}
         </button>
         {watermarked ? (
-          <span className="absolute top-1.5 right-1.5 rounded-(--saivd-radius-sm) bg-(--saivd-lime) px-1.5 py-0.5 font-(family-name:--saivd-font-mono) text-[9px] font-semibold uppercase tracking-wide text-(--saivd-steel-deep)">
-            Registered
+          <span className="absolute top-1.5 right-1.5 rounded-(--saivd-radius-sm) border border-(--saivd-lime) bg-(--saivd-steel-blue) px-1.5 py-0.5 font-(family-name:--saivd-font-mono) text-[9px] font-semibold tracking-wide text-(--saivd-lime)">
+            watermarked
           </span>
         ) : null}
       </div>
