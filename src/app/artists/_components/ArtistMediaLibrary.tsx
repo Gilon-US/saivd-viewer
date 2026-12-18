@@ -291,6 +291,14 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </button>
             ) : null}
           </div>
+          <div className="flex w-full flex-col gap-2">
+            <OutlineButton href={CREATOR_LIBRARY_URL} className="w-full min-h-10 px-4 text-sm">
+              Add from my library
+            </OutlineButton>
+            <OutlineButton href="/artists/upload" className="w-full min-h-10 px-4 text-sm">
+              Paste a claim link
+            </OutlineButton>
+          </div>
         </div>
       </div>
 
@@ -337,11 +345,6 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </ViewToggleButton>
             </div>
           ) : null}
-
-          <div className="flex flex-wrap gap-2 min-[720px]:ml-auto">
-            <OutlineButton href={CREATOR_LIBRARY_URL}>Add from my library</OutlineButton>
-            <OutlineButton href="/artists/upload">Paste a claim link</OutlineButton>
-          </div>
         </div>
 
         {filtersActive ? (
