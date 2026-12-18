@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Pixel copy of the creator artists header (saivd src/app/artists/layout.tsx nav).
+ * Only link targets, Library=current, and viewer identity differ.
+ */
+
 import {useEffect, useId, useRef, useState} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
@@ -8,28 +13,45 @@ import {LogoutButton} from "@/components/auth/LogoutButton";
 import {useAuth} from "@/contexts/AuthContext";
 import {useProfile} from "@/contexts/ProfileContext";
 import {isStaffProfile} from "@/lib/app-role";
-import {cn} from "@/lib/utils";
 import {SaivdWordmark} from "./SaivdWordmark";
+import styles from "./artist-header.module.css";
 
-/** Binding Studio (creator) artists home — same tab; header only mounts for signed-in artists. */
-const STUDIO_URL = "https://creator.saivd.io/artists";
+/** Same Google Fonts URL as creator artists layout. */
+export const ARTISTS_HEADER_FONTS =
+  "https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap";
 
-function linkOn(pathname: string, href: string) {
-  if (href === "/artists") {
-    return (
-      pathname === "/artists" ||
-      pathname.startsWith("/artists/videos") ||
-      pathname.startsWith("/artists/images") ||
-      pathname.startsWith("/artists/upload")
-    );
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
+const STUDIO_URL = "https://creator.saivd.io/artists/dashboard";
+const LIBRARY_HREF = "/artists/videos";
+
+/** Creator content.nav labels (unchanged). */
+const c = {
+  discover: "Discover",
+  dashboard: "Studio",
+  library: "Library",
+  profile: "Profile",
+  settings: "Settings",
+  startBinding: "Start binding",
+  homeLabel: "Saivd for Artists home",
+  accountMenu: "Account menu",
+} as const;
+
+function libraryOn(pathname: string): boolean {
+  return (
+    pathname === "/artists" ||
+    pathname.startsWith("/artists/videos") ||
+    pathname.startsWith("/artists/images") ||
+    pathname.startsWith("/artists/upload")
+  );
 }
 
-/**
- * Artist header: deep steel bar, Saivd wordmark + ARTISTS tag,
- * Studio · Library · Profile · Discover, lime Start binding, account menu (Settings, Log out).
- */
+function navLinkClass(pathname: string, href: string, forceOn = false): string {
+  const on =
+    forceOn ||
+    pathname === href ||
+    (href !== "/artists" && pathname.startsWith(`${href}/`));
+  return [styles.navLink, on ? styles.navLinkOn : ""].filter(Boolean).join(" ");
+}
+
 export function ArtistHeader() {
   const {user} = useAuth();
   const {profile} = useProfile();
@@ -39,15 +61,15 @@ export function ArtistHeader() {
   const [accountOpen, setAccountOpen] = useState(false);
   const menuId = useId();
   const accountMenuId = useId();
-  const menuRef = useRef<HTMLDivElement>(null);
-  const accountRef = useRef<HTMLDivElement>(null);
+  const menuWrapRef = useRef<HTMLDivElement>(null);
+  const accountWrapRef = useRef<HTMLDivElement>(null);
+  const signedIn = Boolean(user);
 
-  // No handle yet; profile id until item 1c (page 404s until then).
+  // Match creator: display_name ?? email (viewer still sources from its signed-in artist).
+  const accountName = profile?.display_name ?? user?.email ?? "";
+  const accountEmail = profile?.display_name ? (profile.email ?? user?.email) : null;
   const profileHref = `/artists/profile/${profile?.id ?? user?.id ?? "me"}`;
-  // Non-staff have no settings tools page; Settings label maps to preferences.
   const settingsHref = isStaff ? "/artists/settings" : "/artists/preferences";
-  const accountName = profile?.display_name?.trim() || user?.email || "";
-  const accountEmail = profile?.display_name ? (profile.email ?? user?.email ?? null) : null;
 
   useEffect(() => {
     setMenuOpen(false);
@@ -65,10 +87,10 @@ export function ArtistHeader() {
     const onPointer = (e: MouseEvent | TouchEvent) => {
       const target = e.target;
       if (!(target instanceof Node)) return;
-      if (menuOpen && menuRef.current && !menuRef.current.contains(target)) {
+      if (menuOpen && menuWrapRef.current && !menuWrapRef.current.contains(target)) {
         setMenuOpen(false);
       }
-      if (accountOpen && accountRef.current && !accountRef.current.contains(target)) {
+      if (accountOpen && accountWrapRef.current && !accountWrapRef.current.contains(target)) {
         setAccountOpen(false);
       }
     };
@@ -82,179 +104,168 @@ export function ArtistHeader() {
     };
   }, [menuOpen, accountOpen]);
 
-  const navLink = (on: boolean) =>
-    cn(
-      "inline-flex min-h-11 items-center font-(family-name:--saivd-font-text) text-[15px] font-medium no-underline",
-      on ? "text-(--saivd-lime)" : "text-white hover:underline",
-    );
-
-  const uploadBtn =
-    "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-(--saivd-radius-sm) bg-(--saivd-lime) px-3 " +
-    "font-(family-name:--saivd-font-text) text-sm font-bold leading-none text-(--saivd-steel-deep) no-underline " +
-    "hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus-on-dark)";
-
-  const menuItem = (on: boolean) =>
-    cn(
-      "flex min-h-10 items-center rounded-(--saivd-radius-sm) px-2.5 font-(family-name:--saivd-font-text) text-[15px] font-medium no-underline",
-      on ? "text-(--saivd-lime)" : "text-white hover:bg-white/6",
-    );
-
-  const accountItem =
-    "flex min-h-10 w-full items-center rounded-(--saivd-radius-sm) px-2.5 font-(family-name:--saivd-font-text) text-[15px] font-medium text-white no-underline hover:bg-white/6";
+  const primaryNav = (
+    <>
+      {signedIn ? (
+        <a href={STUDIO_URL} className={styles.navLink}>
+          {c.dashboard}
+        </a>
+      ) : null}
+      <Link
+        href={LIBRARY_HREF}
+        className={navLinkClass(pathname, LIBRARY_HREF, libraryOn(pathname))}
+      >
+        {c.library}
+      </Link>
+      <Link href={profileHref} className={navLinkClass(pathname, "/artists/profile")}>
+        {c.profile}
+      </Link>
+      <Link href="/artists/discover" className={navLinkClass(pathname, "/artists/discover")}>
+        {c.discover}
+      </Link>
+    </>
+  );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-(--saivd-steel-600) bg-(--saivd-steel-deep) max-md:h-14">
-      <nav
-        aria-label="Artists"
-        className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-(--saivd-gutter) py-3.5 max-md:h-14 max-md:flex-nowrap max-md:gap-2 max-md:py-0"
-      >
-        <Link
-          href="/artists"
-          className="flex min-w-0 shrink items-center gap-2.5 text-white no-underline"
-          aria-label="Saivd for Artists home"
-        >
-          <span className="max-md:hidden">
-            <SaivdWordmark height={42} />
-          </span>
-          <span className="md:hidden">
-            <SaivdWordmark height={33} />
-          </span>
-          <span
-            className="inline-flex min-h-[42px] items-center border-l border-(--saivd-steel-600) pl-2.5 text-[15px] font-semibold uppercase tracking-[0.07em] text-(--saivd-lime) max-md:hidden"
-            style={{fontFamily: "var(--saivd-font-mono)"}}
-          >
-            ARTISTS
-          </span>
-        </Link>
+    <>
+      {/* Same font load as creator artists layout */}
+      <link rel="stylesheet" href={ARTISTS_HEADER_FONTS} />
+      <header className={styles.nav}>
+        <nav className={styles.navInner} aria-label="Artists">
+          <Link href="/artists" className={styles.navHome} aria-label={c.homeLabel}>
+            <SaivdWordmark height={42} label="Saivd" />
+            <span className={styles.navTag}>Artists</span>
+          </Link>
 
-        <div className="hidden flex-wrap items-center gap-x-5 gap-y-1 md:flex">
-          {user ? (
-            <a href={STUDIO_URL} className={navLink(false)}>
-              Studio
-            </a>
-          ) : null}
-          <Link href="/artists" className={navLink(linkOn(pathname, "/artists"))}>
-            Library
-          </Link>
-          <Link href={profileHref} className={navLink(linkOn(pathname, "/artists/profile"))}>
-            Profile
-          </Link>
-          <Link href="/artists/discover" className={navLink(linkOn(pathname, "/artists/discover"))}>
-            Discover
-          </Link>
-          <Link href="/artists/upload" className={uploadBtn}>
-            <UploadIcon className="h-4 w-4" aria-hidden />
-            Start binding
-          </Link>
-          <div className="relative ml-2 border-l border-(--saivd-steel-600) pl-5" ref={accountRef}>
+          <div className={styles.navLinksDesktop}>
+            {primaryNav}
+            <Link href="/artists/upload" className={styles.navUploadBtn}>
+              <UploadIcon className="h-4 w-4" aria-hidden="true" />
+              {c.startBinding}
+            </Link>
+            <div className={styles.navAccount} ref={accountWrapRef}>
+              <div className={styles.navAccountText}>
+                <span className={styles.navAccountName}>{accountName}</span>
+                {accountEmail ? <span className={styles.navAccountEmail}>{accountEmail}</span> : null}
+              </div>
+              <button
+                type="button"
+                className={styles.navAccountMenuBtn}
+                aria-expanded={accountOpen}
+                aria-controls={accountMenuId}
+                aria-label={c.accountMenu}
+                onClick={() => setAccountOpen((open) => !open)}
+              >
+                <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {accountOpen ? (
+                <div id={accountMenuId} className={styles.navAccountMenu} role="menu">
+                  <Link
+                    href={settingsHref}
+                    className={styles.navAccountMenuItem}
+                    role="menuitem"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    {c.settings}
+                  </Link>
+                  <div className={styles.navAccountMenuLogout} role="none">
+                    <LogoutButton
+                      variant="ghost"
+                      size="sm"
+                      showIcon={true}
+                      className={styles.navLogout}
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className={styles.navMobileActions} ref={menuWrapRef}>
             <button
               type="button"
-              className="flex min-h-11 items-center gap-2 text-left"
-              aria-expanded={accountOpen}
-              aria-controls={accountMenuId}
-              aria-haspopup="menu"
-              aria-label="Account menu"
-              onClick={() => setAccountOpen((v) => !v)}
+              className={styles.navMenuBtn}
+              aria-expanded={menuOpen}
+              aria-controls={menuId}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              onClick={() => setMenuOpen((open) => !open)}
             >
-              <div className="hidden flex-col items-end leading-tight md:flex">
-                {accountName ? (
-                  <span className="text-sm font-semibold text-white">{accountName}</span>
-                ) : (
-                  <span className="text-sm font-semibold text-white">Account</span>
-                )}
-                {accountEmail ? (
-                  <span className="text-xs text-(--saivd-mist-200)">{accountEmail}</span>
-                ) : null}
-              </div>
-              <ChevronDownIcon
-                className={cn("h-4 w-4 text-white transition-transform", accountOpen && "rotate-180")}
-                aria-hidden
-              />
+              {menuOpen ? (
+                <XIcon className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <MenuIcon className="h-5 w-5" aria-hidden="true" />
+              )}
             </button>
-            {accountOpen ? (
-              <div
-                id={accountMenuId}
-                role="menu"
-                className="absolute right-0 top-[calc(100%+6px)] z-30 flex w-[min(220px,calc(100vw-24px))] flex-col gap-0.5 rounded-(--saivd-radius-md) border border-(--saivd-steel-600) bg-(--saivd-steel-deep) p-2 shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
-              >
+            {menuOpen ? (
+              <div id={menuId} className={styles.navMobileMenu} role="menu">
+                {signedIn ? (
+                  <a
+                    href={STUDIO_URL}
+                    className={styles.navLink}
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {c.dashboard}
+                  </a>
+                ) : null}
                 <Link
-                  href={settingsHref}
+                  href={LIBRARY_HREF}
+                  className={navLinkClass(pathname, LIBRARY_HREF, libraryOn(pathname))}
                   role="menuitem"
-                  className={cn(accountItem, linkOn(pathname, settingsHref) && "text-(--saivd-lime)")}
-                  onClick={() => setAccountOpen(false)}
+                  onClick={() => setMenuOpen(false)}
                 >
-                  Settings
+                  {c.library}
                 </Link>
-                <div role="menuitem" className="px-1 py-0.5">
+                <Link
+                  href={profileHref}
+                  className={navLinkClass(pathname, "/artists/profile")}
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {c.profile}
+                </Link>
+                <Link
+                  href="/artists/discover"
+                  className={navLinkClass(pathname, "/artists/discover")}
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {c.discover}
+                </Link>
+                <Link
+                  href="/artists/upload"
+                  className={styles.navUploadBtn}
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <UploadIcon className="h-4 w-4" aria-hidden="true" />
+                  {c.startBinding}
+                </Link>
+                <div className={styles.navMobileMenuAccount}>
+                  {accountName ? <span className={styles.navAccountName}>{accountName}</span> : null}
+                  {accountEmail ? (
+                    <span className={styles.navAccountEmail}>{accountEmail}</span>
+                  ) : null}
+                  <Link
+                    href={settingsHref}
+                    className={styles.navLink}
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {c.settings}
+                  </Link>
                   <LogoutButton
                     variant="ghost"
                     size="sm"
-                    showIcon
-                    className="w-full justify-start text-white hover:bg-white/6 hover:text-(--saivd-lime)"
+                    showIcon={true}
+                    className={styles.navLogout}
                   />
                 </div>
               </div>
             ) : null}
           </div>
-        </div>
-
-        <div className="relative md:hidden" ref={menuRef}>
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-(--saivd-radius-sm) border border-white/30 bg-transparent text-white"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            {menuOpen ? <XIcon className="h-5 w-5" aria-hidden /> : <MenuIcon className="h-5 w-5" aria-hidden />}
-          </button>
-          {menuOpen ? (
-            <div
-              id={menuId}
-              role="menu"
-              className="absolute right-0 top-[calc(100%+6px)] z-30 flex w-[min(260px,calc(100vw-24px))] flex-col gap-0.5 rounded-(--saivd-radius-md) border border-(--saivd-steel-600) bg-(--saivd-steel-deep) p-2 shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
-            >
-              {user ? (
-                <a
-                  href={STUDIO_URL}
-                  role="menuitem"
-                  className={menuItem(false)}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Studio
-                </a>
-              ) : null}
-              <Link href="/artists" role="menuitem" className={menuItem(linkOn(pathname, "/artists"))} onClick={() => setMenuOpen(false)}>
-                Library
-              </Link>
-              <Link href={profileHref} role="menuitem" className={menuItem(linkOn(pathname, "/artists/profile"))} onClick={() => setMenuOpen(false)}>
-                Profile
-              </Link>
-              <Link href="/artists/discover" role="menuitem" className={menuItem(linkOn(pathname, "/artists/discover"))} onClick={() => setMenuOpen(false)}>
-                Discover
-              </Link>
-              <Link href="/artists/upload" role="menuitem" className={cn(uploadBtn, "mt-1 w-full")} onClick={() => setMenuOpen(false)}>
-                <UploadIcon className="h-4 w-4" aria-hidden />
-                Start binding
-              </Link>
-              <div className="mt-1.5 flex flex-col items-stretch gap-0.5 border-t border-(--saivd-steel-600) p-2">
-                {accountName ? <span className="px-2.5 text-sm font-semibold text-white">{accountName}</span> : null}
-                {accountEmail ? <span className="px-2.5 text-xs text-(--saivd-mist-200)">{accountEmail}</span> : null}
-                <Link
-                  href={settingsHref}
-                  role="menuitem"
-                  className={menuItem(linkOn(pathname, settingsHref))}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Settings
-                </Link>
-                <LogoutButton variant="ghost" size="sm" showIcon className="justify-start text-white hover:bg-transparent hover:text-(--saivd-lime)" />
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </nav>
-    </header>
+        </nav>
+      </header>
+    </>
   );
 }

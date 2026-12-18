@@ -20,9 +20,23 @@ relabeled Library and given more function. Not a new page. Keep everything that 
 5. Empty state for a new artist: "Nothing here yet. Add work from your Binding Studio." with
    "Add from Studio".
 Phones under 720px: headline, counts, search full width, filters wrap, sort on its own line.
-Toolbar controls are outline buttons on deep steel; no lime in the toolbar.
+Toolbar controls are light outline controls on white; no lime fill or lime text in the Library body.
 
 Browser tab title: "Library | Saivd for Artists".
+
+## Color
+Locked Dec 17 (Andrew). Library only (`/artists/videos` and `/artists/images`).
+
+- Page body is white / ice light. Same layout as before.
+- The site header bar stays Deep Steel and is unchanged (lime "Start binding" stays lime there).
+- No lime on white in the Library body: no lime text, lime fill, or lime solid buttons on the page.
+  Where lime was used on cards or chips, use dark (Deep Steel) type and borders with a thin lime accent
+  (e.g. selected card inset bar, watermarked chip left edge, eyebrow square, checkbox accent).
+- Toolbar Date / Sort / View / Select (from the dark PR #25 treatment) use light versions: white fields,
+  gray borders, Deep Steel labels and type, ice hover. Active View segment may use Deep Steel fill with
+  white type.
+- Cards, filters, tabs, share outlines, and the empty state use dark type and muted slate on white so they
+  read cleanly. Card ground is white with gray borders (not Deep Steel cards on white).
 
 ## Real data and sample data
 Real: the pieces the viewer hooks already return. Search, filter and sort run on that list in the browser.
@@ -46,4 +60,4 @@ Page ground and width: a plain white page under the Deep Steel bar. Content is h
 
 3. The grid in List, Compact, or Full view (see shipped UI). Empty: "Nothing here yet. Add work from your Binding Studio."
 
-Things the viewer Library should not take from Binding Studio: upload, create or replace watermark, delete, download, featuring pieces on a profile, or the vault line. The viewer's own plan above wins. What carries over as a look: the white page, the one lime button in the header, the eyebrow plus big headline, the outline toolbar controls, the Deep Steel cards on the light page, the tab underline style, the duration badge, and the compact thumbnail wall with its column counts.
+Things the viewer Library should not take from Binding Studio: upload, create or replace watermark, delete, download, featuring pieces on a profile, or the vault line. The viewer's own plan above wins. What carries over as a look: the white page, the one lime button in the header, the eyebrow plus big headline, the light outline toolbar controls, white cards on the light page, the tab underline style, the duration badge, and the compact thumbnail wall with its column counts.
