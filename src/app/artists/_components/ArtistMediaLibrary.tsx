@@ -345,22 +345,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </ViewToggleButton>
             </div>
           ) : null}
-        </div>
 
-        {filtersActive ? (
-          <p className="text-sm text-(--saivd-slate-600)">
-            Showing {activeList.length} of {activeTotal}{" "}
-            <button
-              type="button"
-              className="ml-2 font-medium text-(--saivd-steel-blue) underline underline-offset-2"
-              onClick={clearFilters}
-            >
-              Clear all
-            </button>
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-3">
           {selectMode ? (
             <>
               <OutlineButton
@@ -392,6 +377,19 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             </OutlineButton>
           )}
         </div>
+
+        {filtersActive ? (
+          <p className="text-sm text-(--saivd-slate-600)">
+            Showing {activeList.length} of {activeTotal}{" "}
+            <button
+              type="button"
+              className="ml-2 font-medium text-(--saivd-steel-blue) underline underline-offset-2"
+              onClick={clearFilters}
+            >
+              Clear all
+            </button>
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-(--saivd-gray-100)">
           <div className="flex gap-6">
