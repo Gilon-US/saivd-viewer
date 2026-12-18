@@ -7,7 +7,7 @@ relabeled Library and given more function. Not a new page. Keep everything that 
 (playback, Copy link, the claim flow it opens). Addresses stay the same; only labels change.
 
 ## Top to bottom
-1. Header row. Left: eyebrow "Library" and the headline "Ready to share, license and show." Right:
+1. Header row. Left: eyebrow "Library" and the headline "Ready to publish, license and share." Right:
    counts on one small muted line, and under them a search field with a clear (x) button.
 2. Toolbar above the Videos and Images tabs. Left: Date filter. Right: Sort. When filtered:
    "Showing {x} of {y}" and "Clear all".
@@ -53,7 +53,7 @@ only the look and the browsing behavior carry over.
 
 Page ground and width: a plain white page under the Deep Steel bar. Content is held to 1200px, centered, with side padding of 16px (phones) up to 48px (wide screens). Sections are stacked with about 24px between them.
 
-1. Header row. Left: a small mono eyebrow (12px, capitals, letter-spaced, steel blue, with a little lime square in front). Viewer eyebrow is "Library". Under it the headline "Ready to share, license and show." in Archivo extra bold, 32px on phones growing to 56px, tightly spaced, Deep Steel.
+1. Header row. Left: a small mono eyebrow (12px, capitals, letter-spaced, steel blue, with a little lime square in front). Viewer eyebrow is "Library". Under it the headline "Ready to publish, license and share." in Archivo extra bold, 32px on phones growing to 56px, tightly spaced, Deep Steel.
    Right: counts and search; page CTAs are outline ("Add from Studio", "Paste a claim link"). Lime "Start binding" lives in the site header, not this row.
 
 2. Toolbar, one row, wrapping on narrow screens. Date, Sort, View (List / Compact / Full), Select, then tabs Videos / Images with page range controls.

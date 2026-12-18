@@ -279,7 +279,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             Library
           </p>
           <h1 className="font-(family-name:--saivd-font-heading) text-[32px] font-extrabold leading-[1.05] tracking-tight text-(--saivd-steel-deep) min-[720px]:text-[48px] xl:text-[56px]">
-            Ready to share, license and show.
+            Ready to publish, license and share.
           </h1>
         </div>
         <div className="flex w-full flex-col gap-2 min-[720px]:w-[min(100%,20rem)] min-[720px]:items-end">

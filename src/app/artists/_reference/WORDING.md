@@ -26,7 +26,7 @@
 - Account menu, signed-in only: Settings, Log out.
 
 ## Library
-- Eyebrow "Library". Headline "Ready to share, license and show."
+- Eyebrow "Library". Headline "Ready to publish, license and share."
 - Tab title "Library | Saivd for Artists".
 - Counts: "{N} clips · {N} images". Search placeholder "Search your registered work".
 - Filters: Date (All time, Last 7 days, Last 30 days, This year). Sort (Newest first, Oldest first,
