@@ -84,7 +84,7 @@ Facts
       Rebuild them from the reference; don't copy the creator versions.
 
 ### 1. Pages (one PR each, in this order)
-- [ ] 1a. Header nav and labels. Rename "My Media" to "Dashboard" everywhere, replace the old "SAIVD Artists"
+- [x] 1a. (PR #22) Header nav and labels. Rename "My Media" to "Dashboard" everywhere, replace the old "SAIVD Artists"
       header with the new one (_reference/pages/HEADER.md). Links: Dashboard, Profile, Preferences. No creator
       library link in the top bar. A plain "Creator library" link goes in the account menu, signed-in
       artists only (Andrew, Dec 16).
