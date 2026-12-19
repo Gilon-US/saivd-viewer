@@ -71,25 +71,24 @@ export function LicenseVideo({
 
   useEffect(() => {
     if (!mediaUrl) return;
-    const video = document.querySelector("video");
-    if (!video) return;
-    const onError = () => {
-      if (retriedRef.current) return;
+    const onError = (event: Event) => {
+      const video = event.target;
+      if (!(video instanceof HTMLVideoElement) || retriedRef.current) return;
       retriedRef.current = true;
       resumeAt.current = video.currentTime || 0;
       void openView(true);
     };
-    const onReady = () => {
-      if (resumeAt.current > 0) {
-        video.currentTime = resumeAt.current;
-        void video.play().catch(() => undefined);
-      }
+    const onReady = (event: Event) => {
+      const video = event.target;
+      if (!(video instanceof HTMLVideoElement) || resumeAt.current <= 0) return;
+      video.currentTime = resumeAt.current;
+      void video.play().catch(() => undefined);
     };
-    video.addEventListener("error", onError);
-    video.addEventListener("loadedmetadata", onReady);
+    document.addEventListener("error", onError, true);
+    document.addEventListener("loadedmetadata", onReady, true);
     return () => {
-      video.removeEventListener("error", onError);
-      video.removeEventListener("loadedmetadata", onReady);
+      document.removeEventListener("error", onError, true);
+      document.removeEventListener("loadedmetadata", onReady, true);
     };
   }, [mediaUrl]);
 
