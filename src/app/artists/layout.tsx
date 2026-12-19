@@ -1,6 +1,7 @@
 "use client";
 
 import {ReactNode} from "react";
+import {usePathname} from "next/navigation";
 import {ArtistLook} from "./_components/ArtistLook";
 import {ArtistHeader} from "./_components/ArtistHeader";
 
@@ -14,11 +15,22 @@ interface ArtistsLayoutProps {
 }
 
 export default function ArtistsLayout({children}: ArtistsLayoutProps) {
+  const pathname = usePathname() ?? "";
+  const profilePage = pathname.startsWith("/artists/profile/");
+
   return (
-    <ArtistLook className="min-h-screen bg-(--saivd-white)">
+    <ArtistLook className={profilePage ? "min-h-screen bg-(--saivd-ice)" : "min-h-screen bg-(--saivd-white)"}>
       <div className="flex min-h-screen flex-col" data-segment="artists">
         <ArtistHeader />
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-(--saivd-gutter) py-6">{children}</main>
+        <main
+          className={
+            profilePage
+              ? "w-full flex-1"
+              : "mx-auto w-full max-w-[1200px] flex-1 px-(--saivd-gutter) py-6"
+          }
+        >
+          {children}
+        </main>
         <footer className="border-t border-(--saivd-gray-100) bg-(--saivd-white) py-4">
           <div className="mx-auto max-w-[1200px] px-(--saivd-gutter) text-center text-sm text-(--saivd-slate-600)">
             © 2026 Saivd for Artists
