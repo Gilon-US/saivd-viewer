@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useId, useRef, useState, type ComponentType, type SVGProps} from "react";
+import {useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps} from "react";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -288,6 +288,7 @@ export function ArtistLibraryToolbar({
   onClearDateFilter,
   viewMode,
   onViewModeChange,
+  leadingControl,
 }: {
   sort: LibrarySortOption;
   onSortChange: (sort: LibrarySortOption) => void;
@@ -298,10 +299,12 @@ export function ArtistLibraryToolbar({
   onClearDateFilter: () => void;
   viewMode: LibraryViewMode;
   onViewModeChange: (mode: LibraryViewMode) => void;
+  leadingControl?: ReactNode;
 }) {
   return (
     <div className={styles.toolbar} role="group" aria-label="Library filters">
       <div className={styles.toolbarLeft}>
+        {leadingControl}
         <label className={styles.field}>
           <span className={styles.fieldLabel}>Sort</span>
           <select

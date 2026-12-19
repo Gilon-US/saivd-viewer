@@ -14,10 +14,43 @@
 
 .toolbarLeft {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-end;
   gap: 10px 14px;
   order: 1;
+}
+
+.toolbarSelectBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--saivd-gray-300);
+  border-radius: var(--saivd-radius-sm);
+  background: var(--saivd-white);
+  color: var(--saivd-steel-deep);
+  font-family: var(--saivd-font-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.toolbarSelectBtn:hover {
+  background: var(--saivd-ice);
+}
+
+.toolbarSelectBtn:focus-visible {
+  outline: 2px solid var(--saivd-focus);
+  outline-offset: 1px;
+}
+
+.toolbarSelectBtnOn {
+  color: var(--saivd-steel-deep);
+  border-color: var(--saivd-steel-deep);
 }
 
 .field {
@@ -313,6 +346,10 @@
   color: var(--saivd-slate-600);
 }
 
+.pager span {
+  white-space: nowrap;
+}
+
 .pagerBtn {
   display: inline-flex;
   align-items: center;
@@ -476,15 +513,15 @@
 
   .toolbarLeft {
     order: 2;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: nowrap;
     width: 100%;
     gap: 8px;
     align-items: stretch;
   }
 
   .toolbarLeft .field {
-    width: 100%;
+    width: auto;
     min-width: 0;
   }
 
@@ -494,8 +531,8 @@
 
   .selectMobile {
     display: block;
-    width: 100%;
-    min-width: 0;
+    width: auto;
+    min-width: 12.75rem;
     min-height: 40px;
     height: 40px;
     padding: 0 28px 0 10px;
@@ -509,11 +546,17 @@
   }
 
   .toolbarLeft .filterBtn,
-  .toolbarLeft .viewMenuBtn {
-    width: 100%;
-    min-width: 0;
+  .toolbarLeft .viewMenuBtn,
+  .toolbarLeft .toolbarSelectBtn {
+    width: auto;
     min-height: 40px;
     height: 40px;
+    flex-shrink: 0;
+  }
+
+  .toolbarSelectBtn {
+    padding: 0 8px;
+    font-size: 12px;
   }
 
   .filterBtn {
@@ -615,15 +658,36 @@
     margin-left: auto;
   }
 
+  .pagerBtn {
+    min-width: 0;
+    padding: 0 4px;
+  }
+
   .tabsRow {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-end;
   }
 
   .tabs {
+    width: auto;
+    margin-bottom: -1px;
+  }
+}
+
+@media (max-width: 497px) {
+  .toolbarLeft .field:has(.select) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .toolbarLeft .field:not(:has(.select)) {
+    flex: 0 0 auto;
+  }
+
+  .selectMobile {
     width: 100%;
-    margin-bottom: 0;
+    min-width: 0;
   }
 }
 
