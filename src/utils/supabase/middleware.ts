@@ -3,6 +3,11 @@ import {NextResponse, type NextRequest} from "next/server";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 import {homePath, roleRedirectPath} from "@/lib/role-routing";
 
+function isLocalHost(request: NextRequest) {
+  const host = request.headers.get("host") || request.nextUrl.host || "";
+  return host.startsWith("127.0.0.1") || host.startsWith("localhost");
+}
+
 /** Absolute redirect on the Host the browser used. Next rewrites request.url from 127.0.0.1 to localhost, which drops the Viewer session cookie. */
 function hostRedirect(pathWithQuery: string, request: NextRequest) {
   const host = request.headers.get("host") || request.headers.get("x-forwarded-host") || request.nextUrl.host;
@@ -10,6 +15,13 @@ function hostRedirect(pathWithQuery: string, request: NextRequest) {
   const target = new URL(pathWithQuery, `${proto}://${host}`);
   // NextResponse.redirect() rewrites 127.0.0.1 to localhost; set Location ourselves.
   return new NextResponse(null, {status: 307, headers: {Location: target.toString()}});
+}
+
+function appRedirect(pathWithQuery: string, request: NextRequest, keepSearch = false) {
+  if (isLocalHost(request)) return hostRedirect(pathWithQuery, request);
+  const redirectUrl = new URL(pathWithQuery, request.url);
+  if (keepSearch) redirectUrl.search = request.nextUrl.search;
+  return NextResponse.redirect(redirectUrl);
 }
 
 export async function updateSession(request: NextRequest) {
@@ -74,7 +86,7 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect if accessing protected route without authentication
   if (isProtectedRoute && !user) {
-    return hostRedirect(`/login?redirectTo=${encodeURIComponent(pathname)}`, request);
+    return appRedirect(`/login?redirectTo=${encodeURIComponent(pathname)}`, request);
   }
 
   // Role-based UI routing: artists use /artists, everyone else uses /dashboard.
@@ -91,7 +103,7 @@ export async function updateSession(request: NextRequest) {
       isAuthRoute || isRootRoute ? homePath(role) : role === null ? null : roleRedirectPath(pathname, role);
     if (target) {
       const search = isDashboardPath || isArtistsPath ? request.nextUrl.search : "";
-      const redirectResponse = hostRedirect(`${target}${search}`, request);
+      const redirectResponse = appRedirect(`${target}${search}`, request, Boolean(search) || isDashboardPath || isArtistsPath);
       // Keep session cookies refreshed by getUser() above; dropping them signs the user out.
       supabaseResponse.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
       return redirectResponse;
@@ -100,7 +112,7 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect to login if accessing root route without authentication
   if (isRootRoute && !user) {
-    return hostRedirect("/login", request);
+    return appRedirect("/login", request);
   }
 
   // Handle protected API routes
