@@ -30,7 +30,13 @@ export function LicenseControls({
       {children(
         <>
           {licensed ? <DropdownMenuItem disabled>This work is shared by license.</DropdownMenuItem> : null}
-          <DropdownMenuItem onSelect={() => setOpen(true)}>Licenses</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              setOpen(true);
+            }}>
+            Licenses
+          </DropdownMenuItem>
         </>,
       )}
       <LicenseDialog
