@@ -16,6 +16,11 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function visibleUser(user: User | null): User | null {
+  if (!user?.email?.endsWith("@accounts.saivd.invalid")) return user;
+  return {...user, email: "Linked creator account"};
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -35,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setSession(null);
       } else {
-        setUser(data.user);
+        setUser(visibleUser(data.user));
         setSession(data.session);
       }
     } catch (err) {
@@ -57,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Get current session
         const { data: { session: currentSession } } = await supabase.auth.getSession();
         
-        setUser(currentSession?.user || null);
+        setUser(visibleUser(currentSession?.user || null));
         setSession(currentSession);
         
         // If session exists but is close to expiry, refresh it
@@ -68,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Listen for auth changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
           (event: string, newSession: Session | null) => {
-            setUser(newSession?.user || null);
+            setUser(visibleUser(newSession?.user || null));
             setSession(newSession);
             
             // Handle token refresh events

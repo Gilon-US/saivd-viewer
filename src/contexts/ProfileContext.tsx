@@ -37,6 +37,11 @@ export function ProfileProvider({children}: {children: ReactNode}) {
   const [error, setError] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
 
+  const visible = (row: Profile | null): Profile | null => {
+    if (!row?.email?.endsWith("@accounts.saivd.invalid")) return row;
+    return {...row, email: "Linked creator account"};
+  };
+
   const refreshProfile = useCallback(async () => {
     if (!user) return;
     setLoading(true);
@@ -44,7 +49,7 @@ export function ProfileProvider({children}: {children: ReactNode}) {
     try {
       const res = await fetch("/api/profile");
       const json = await res.json();
-      if (json.success) setProfile(json.data as Profile);
+      if (json.success) setProfile(visible(json.data as Profile));
       else setError(json.error);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load profile");
@@ -66,7 +71,7 @@ export function ProfileProvider({children}: {children: ReactNode}) {
           body: JSON.stringify(data),
         });
         const json = await res.json();
-        if (json.success) setProfile(json.data as Profile);
+        if (json.success) setProfile(visible(json.data as Profile));
         else {
           setError(json.error);
           throw new Error(json.error ?? "Update failed");
