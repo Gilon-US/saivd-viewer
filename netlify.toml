@@ -26,6 +26,19 @@
     Access-Control-Allow-Origin = "*"
     Access-Control-Allow-Methods = "GET, HEAD, OPTIONS"
 
+[[headers]]
+  for = "/embed/l/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/l/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Robots-Tag = "noindex"
+
 # Forbid /v/* from being framed — force embedders to use /embed/* instead.
 # This is a control point for future analytics, rate-limiting, and per-customer
 # allowlisting without breaking embedded use cases.
