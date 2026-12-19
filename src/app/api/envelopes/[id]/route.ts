@@ -38,6 +38,8 @@ export async function GET(_request: NextRequest, context: {params: Promise<{id: 
           assetId: meta.assetId,
           version: meta.version,
           filename: meta.filename,
+          title: typeof record.title === "string" ? record.title : null,
+          description: typeof record.description === "string" ? record.description : null,
           sha256: record.sha256,
         },
       },

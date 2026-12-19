@@ -7,6 +7,8 @@ import type {EnvelopeMeta, EnvelopeVersion} from "@/lib/saivd-envelope";
 export type StoredEnvelope = EnvelopeMeta & {
   envelopeId: string;
   assetType?: "video" | "image";
+  title?: string | null;
+  description?: string | null;
   sha256: string;
   wrappedKey: string;
   nonce: string;

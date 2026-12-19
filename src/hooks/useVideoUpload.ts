@@ -3,10 +3,13 @@ import { v4 as uuidv4 } from 'uuid';
 import { useToast } from '@/hooks/useToast';
 import { generateVideoThumbnail } from '@/utils/videoThumbnail';
 import { probeDisplayAspectFromFile } from '@/lib/video-display-aspect';
+import { saivdFileMeta } from '@/lib/open-saivd-file';
 
 export type UploadVideoOptions = {
   /** Prefer this over probing the file (e.g. claim transfers carry creator SAR). */
   sourceDisplayAspect?: number | null;
+  title?: string | null;
+  description?: string | null;
 };
 
 /**
@@ -147,6 +150,8 @@ export function useVideoUpload() {
           contentType: file.type,
           previewThumbnailData: previewThumbnail,
           sourceDisplayAspect,
+          title: options?.title ?? saivdFileMeta(file)?.title ?? null,
+          description: options?.description ?? saivdFileMeta(file)?.description ?? null,
         }),
         credentials: 'include', // Include cookies with the request
         signal: abortController.signal,

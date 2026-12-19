@@ -33,6 +33,7 @@ export type Video = {
   upload_date: string;
   /** Display aspect (width/height) from upload, including SAR when present. */
   source_display_aspect?: number | null;
+  description?: string | null;
 };
 
 type VideoGridProps = {
@@ -139,6 +140,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Uploaded {new Date(video.upload_date).toLocaleDateString()}
                   </p>
+                  {video.description ? <p className="text-sm text-gray-600">{video.description}</p> : null}
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <DropdownMenu>

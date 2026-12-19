@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse request body
-    const {key, filename, filesize, contentType, previewThumbnailData, sourceDisplayAspect, duration} =
+    const {key, filename, filesize, contentType, previewThumbnailData, sourceDisplayAspect, duration, title, description} =
       await request.json();
     const parsedDuration =
       typeof duration === "number" && Number.isFinite(duration) && duration > 0 ? Math.round(duration) : null;
@@ -121,6 +121,8 @@ export async function POST(request: NextRequest) {
         preview_thumbnail_data: previewThumbnailData,
         source_display_aspect: parsedDisplayAspect,
         duration: parsedDuration,
+        title: typeof title === "string" ? title : null,
+        description: typeof description === "string" ? description : null,
         status: "uploaded", // Explicitly set status
         upload_date: new Date().toISOString(),
       })

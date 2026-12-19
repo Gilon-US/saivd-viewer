@@ -119,6 +119,7 @@ export function ImageGrid({
                   <h3 className="font-medium text-lg truncate max-w-[240px]" title={image.filename}>
                     {image.filename}
                   </h3>
+                  {image.description ? <p className="text-sm text-gray-600">{image.description}</p> : null}
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Uploaded {new Date(image.created_at).toLocaleDateString()}
                   </p>

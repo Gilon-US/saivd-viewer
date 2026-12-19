@@ -41,6 +41,8 @@ type TransferMetadata = {
   content_type: string;
   download_url: string;
   source_display_aspect?: number | null;
+  title?: string | null;
+  description?: string | null;
 };
 
 type FetchStatus = "loading" | "ready" | "not_found" | "fetch_error";
@@ -209,7 +211,7 @@ export default function ClaimPage({params}: {params: Promise<{token: string}>}) 
 
       setClaimStatus("uploading");
       if (mediaKind === "image") {
-        await uploadImage(file);
+        await uploadImage(file, {title: metadata.title ?? null, description: metadata.description ?? null});
       } else {
         const aspect =
           typeof metadata.source_display_aspect === "number" &&
@@ -217,7 +219,7 @@ export default function ClaimPage({params}: {params: Promise<{token: string}>}) 
           metadata.source_display_aspect > 0
             ? metadata.source_display_aspect
             : null;
-        await uploadVideo(file, {sourceDisplayAspect: aspect});
+        await uploadVideo(file, {sourceDisplayAspect: aspect, title: metadata.title ?? null, description: metadata.description ?? null});
       }
 
       // 4. Tell the creator the token is spent. Best-effort — if this fails
