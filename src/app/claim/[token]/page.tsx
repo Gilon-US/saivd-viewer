@@ -139,6 +139,8 @@ export default function ClaimPage({params}: {params: Promise<{token: string}>}) 
     void load();
     return () => {
       cancelled = true;
+      // Auth state can settle twice. Clearing the guard lets the next effect finish the load.
+      fetchInflightRef.current = false;
     };
   }, [token, user]);
 
