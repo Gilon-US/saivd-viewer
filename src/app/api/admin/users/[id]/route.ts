@@ -20,8 +20,8 @@ const URL_KEYS = [
   "website_url",
 ] as const;
 
-const COLUMNS = `id, numeric_user_id, email, display_name, ${URL_KEYS.join(", ")}, role`;
-const COLUMNS_LEGACY = "id, email, display_name, role";
+const COLUMNS = `id, numeric_user_id, email, display_name, ${URL_KEYS.join(", ")}, role, plan, plan_ends_at`;
+const COLUMNS_LEGACY = "id, email, display_name, role, plan, plan_ends_at";
 
 function isMissingOptionalColumn(error: {message?: string} | null): boolean {
   const message = (error?.message ?? "").toLowerCase();
@@ -43,6 +43,8 @@ type ProfileDetail = {
   tiktok_url: string | null;
   website_url: string | null;
   role: string;
+  plan?: string | null;
+  plan_ends_at?: string | null;
   updated_at?: string;
 };
 
@@ -65,6 +67,8 @@ function asProfileDetail(row: unknown): ProfileDetail {
     tiktok_url: textField(value, "tiktok_url"),
     website_url: textField(value, "website_url"),
     role: textField(value, "role") ?? "user",
+    plan: textField(value, "plan"),
+    plan_ends_at: textField(value, "plan_ends_at"),
     updated_at: textField(value, "updated_at") ?? undefined,
   };
 }
