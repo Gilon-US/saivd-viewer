@@ -8,6 +8,7 @@ import {useMediaLibrary, type MediaTab} from "@/hooks/useMediaLibrary";
 import {cn} from "@/lib/utils";
 import {UploadIcon, RefreshCwIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
+import {PublicLibraryPanel} from "@/components/library/PublicLibraryPanel";
 
 export type {MediaTab};
 
@@ -40,6 +41,7 @@ export function MediaDashboard({initialTab = "videos"}: MediaDashboardProps) {
   return (
     <div className="space-y-6">
       <FfmpegWorkerPrewarm />
+      <PublicLibraryPanel />
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">My Media</h1>

@@ -42,7 +42,12 @@ export async function POST(request: NextRequest, context: {params: Promise<{toke
   const lifetime = mediaLifetimeSeconds(kind, duration);
   try {
     const mediaUrl = await generatePresignedVideoUrl(key, lifetime);
-    return publicJson({success: true, data: {mediaUrl, mediaUrlExpiresAt: new Date(Date.now() + lifetime * 1000).toISOString()}});
+    return publicJson({
+      success: true,
+      mediaUrl,
+      mediaUrlExpiresAt: new Date(Date.now() + lifetime * 1000).toISOString(),
+      data: {mediaUrl},
+    });
   } catch {
     return publicRefusal("not_found");
   }

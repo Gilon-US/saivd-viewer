@@ -15,6 +15,7 @@ import {ImageLightbox} from "./ImageLightbox";
 import {useImageActions} from "@/hooks/useImageActions";
 import type {ImageRecord} from "@/hooks/useImages";
 import {LicenseButton} from "@/components/license/LicenseButton";
+import {LibraryToggle} from "@/components/library/LibraryToggle";
 import {useLicenses} from "@/hooks/useLicenses";
 
 type ImageGridProps = {
@@ -120,6 +121,7 @@ export function ImageGrid({
                     {image.filename}
                   </h3>
                   {image.description ? <p className="text-sm text-gray-600">{image.description}</p> : null}
+                  <LibraryToggle kind="image" workId={image.id} />
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Uploaded {new Date(image.created_at).toLocaleDateString()}
                   </p>

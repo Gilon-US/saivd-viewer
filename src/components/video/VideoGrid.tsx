@@ -15,6 +15,7 @@ import {VideoPlayer} from "./VideoPlayer";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {useVideoActions} from "@/hooks/useVideoActions";
 import {LicenseButton} from "@/components/license/LicenseButton";
+import {LibraryToggle} from "@/components/library/LibraryToggle";
 import {useLicenses} from "@/hooks/useLicenses";
 
 export type Video = {
@@ -141,6 +142,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                     Uploaded {new Date(video.upload_date).toLocaleDateString()}
                   </p>
                   {video.description ? <p className="text-sm text-gray-600">{video.description}</p> : null}
+                  <LibraryToggle kind="video" workId={video.id} />
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <DropdownMenu>
