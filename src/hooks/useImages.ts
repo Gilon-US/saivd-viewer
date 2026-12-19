@@ -15,7 +15,7 @@ export type ImageRecord = {
 
 type PaginationInfo = {page: number; limit: number; total: number; totalPages: number};
 
-export function useImages({page = 1, limit = 20, autoFetch = true} = {}) {
+export function useImages({page = 1, limit = 10000, autoFetch = true} = {}) {
   const [images, setImages] = useState<ImageRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

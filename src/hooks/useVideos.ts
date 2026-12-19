@@ -18,7 +18,7 @@ type PaginationInfo = {
 
 export function useVideos({
   page = 1,
-  limit = 20,
+  limit = 10000,
   sortBy = 'upload_date',
   sortOrder = 'desc',
   autoFetch = true,
