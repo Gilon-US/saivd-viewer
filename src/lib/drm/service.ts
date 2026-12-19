@@ -46,6 +46,26 @@ export function verifyViewTicket(ticket: string, licenseId: string, now: Date = 
   }
 }
 
+/** Country comes from the host. Locally, x-test-country only when the switch is on and Supabase is on this computer.
+ * Netlify source is the same function and must be confirmed on a preview deployment. */
+export function visitorCountry(headers: Headers): string | null {
+  const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const local = /localhost|127\.0\.0\.1/.test(supabase);
+  if (process.env.DRM_TEST_COUNTRY === "1" && local) {
+    const test = headers.get("x-test-country") ?? "";
+    return /^[A-Za-z]{2}$/.test(test) ? test.toUpperCase() : null;
+  }
+  const hosted = headers.get("x-nf-country") || headers.get("x-country") || "";
+  return /^[A-Za-z]{2}$/.test(hosted) ? hosted.toUpperCase() : null;
+}
+
+export function mediaLifetimeSeconds(kind: string, duration: number | null | undefined): number {
+  if (kind === "image") return 10 * 60;
+  if (duration == null || !Number.isFinite(duration) || duration <= 0) return 4 * 60 * 60;
+  const seconds = Math.ceil(duration * 1.25 + 15 * 60);
+  return Math.min(12 * 60 * 60, Math.max(30 * 60, seconds));
+}
+
 function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
