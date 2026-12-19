@@ -82,7 +82,13 @@ export async function GET(_req: NextRequest, ctx: {params: Promise<{id: string}>
 
   const svc = createServiceRoleClient();
   const authUser = await svc.auth.admin.getUserById(id);
-  const withLogin = (row: ProfileDetail) => ({...row, login_email: authUser.data.user?.email ?? row.email});
+  const shown = (email: string | null | undefined) =>
+    email && email.endsWith("@accounts.saivd.invalid") ? "Linked creator account" : email;
+  const withLogin = (row: ProfileDetail) => ({
+    ...row,
+    email: shown(row.email) || row.email,
+    login_email: shown(authUser.data.user?.email ?? row.email),
+  });
   const full = await svc.from("profiles").select(COLUMNS).eq("id", id).single();
   if (!full.error && full.data) return NextResponse.json({success: true, data: withLogin(asProfileDetail(full.data))});
 

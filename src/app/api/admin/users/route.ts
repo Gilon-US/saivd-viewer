@@ -85,7 +85,11 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
-      data: data || [],
+      data: (data || []).map((row) =>
+        typeof row.email === "string" && row.email.endsWith("@accounts.saivd.invalid")
+          ? {...row, email: "Linked creator account"}
+          : row,
+      ),
       pagination: {
         page,
         limit,

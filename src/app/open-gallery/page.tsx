@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
+import {Button} from "@/components/ui/button";
 
 type Choice = {currentName: string; creatorName: string; canLink: boolean};
 
@@ -61,16 +62,16 @@ export default function OpenGalleryPage() {
           <p>
             {choice.currentName} is signed in. {choice.creatorName} wants to open a gallery.
           </p>
-          <button type="button" onClick={() => void choose("switch")}>
+          <Button type="button" onClick={() => void choose("switch")}>
             Switch
-          </button>
-          <button type="button" onClick={() => void choose("cancel")}>
+          </Button>
+          <Button type="button" variant="outline" onClick={() => void choose("cancel")}>
             Cancel
-          </button>
+          </Button>
           {choice.canLink && (
-            <button type="button" onClick={() => void choose("link")}>
+            <Button type="button" variant="outline" onClick={() => void choose("link")}>
               Use this account as my gallery
-            </button>
+            </Button>
           )}
         </div>
       )}
