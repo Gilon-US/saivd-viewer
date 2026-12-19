@@ -11,6 +11,8 @@ export interface Profile {
   display_name: string | null;
   qr_overlay_position: QrOverlayPosition;
   role: AppRole;
+  plan: string | null;
+  plan_ends_at: string | null;
   created_at: string;
   updated_at: string;
 }
