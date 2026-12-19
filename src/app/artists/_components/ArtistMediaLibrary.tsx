@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect, useMemo, useState} from "react";
-import Image from "next/image";
+import Link from "next/link";
 import {CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, TrashIcon, XIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
@@ -23,6 +23,12 @@ import {
   type LibrarySortOption,
   type LibraryViewMode,
 } from "./ArtistLibraryToolbar";
+import layoutStyles from "./library-layout.module.css";
+import {
+  knownAspect,
+  knownAspectFromDimensions,
+  useThumbAspect,
+} from "./libraryThumbAspect";
 import {SaivdStamp} from "./SaivdStamp";
 import {SaivdMark} from "./SaivdWordmark";
 
@@ -95,10 +101,7 @@ function videoThumb(video: Video): string | null {
   return null;
 }
 
-const searchClass =
-  "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-gray-300) bg-(--saivd-white) " +
-  "pl-10 pr-10 font-(family-name:--saivd-font-text) text-sm text-(--saivd-slate-900) " +
-  "placeholder:text-(--saivd-slate-600) outline-offset-2 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
+type SizedImage = ImageRecord & {width?: number | null; height?: number | null};
 
 /** Card / tile shell on white: dark text, lime only as a thin accent when selected. */
 const mediaCardClass =
@@ -182,7 +185,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
   }, [videos, search, dateFilter, sort]);
 
   const filteredImages = useMemo(() => {
-    const rows = images
+    const rows = (images as SizedImage[])
       .filter((img) => matchesSearch(img.filename, search) && inDateRange(img.created_at, dateFilter))
       .map((img) => ({...img, date: img.created_at}));
     return sortByNameThenDate(rows, sort);
@@ -247,38 +250,42 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
     });
   };
 
-  const countsLabel =
-    listLoading && clipCount === 0 && imageCount === 0
-      ? "…"
-      : `${clipCount} ${clipCount === 1 ? "clip" : "clips"} · ${imageCount} ${
-          imageCount === 1 ? "image" : "images"
-        }`;
-
   return (
-    <div className="space-y-6">
+    <div className={layoutStyles.stack}>
       <FfmpegWorkerPrewarm />
 
-      <div className="flex flex-col gap-4 min-[720px]:flex-row min-[720px]:items-start min-[720px]:justify-between">
-        <div className="min-w-0">
-          <p className="mb-2 flex items-center gap-2 font-(family-name:--saivd-font-mono) text-[12px] font-medium uppercase tracking-[0.08em] text-(--saivd-steel-blue)">
-            <span className="inline-block size-2 shrink-0 bg-(--saivd-lime)" aria-hidden />
+      <div className={layoutStyles.hero}>
+        <div className={layoutStyles.heroMain}>
+          <p className={layoutStyles.eyebrow}>
+            <span className={layoutStyles.eyebrowMark} aria-hidden />
             Library
           </p>
-          <h1 className="font-(family-name:--saivd-font-heading) text-[32px] font-extrabold leading-[1.05] tracking-tight text-(--saivd-steel-deep) min-[720px]:text-[48px] xl:text-[56px]">
-            Ready to publish, license and share.
+          <h1 className={layoutStyles.title} aria-label="Ready to publish, license and share.">
+            <span className={layoutStyles.titleDefault} aria-hidden="true">
+              <span className={layoutStyles.titleLine}>Ready to publish,</span>
+              <span className={layoutStyles.titleLine}>license and share.</span>
+            </span>
+            <span className={layoutStyles.titleDesktop} aria-hidden="true">
+              <span className={layoutStyles.titleLine}>Ready to publish, license</span>
+              <span className={layoutStyles.titleLine}>and share.</span>
+            </span>
           </h1>
         </div>
-        <div className="flex w-full flex-col gap-2 min-[720px]:w-[min(100%,20rem)] min-[720px]:items-end">
-          <p className="text-sm text-(--saivd-slate-600)">{countsLabel}</p>
-          <div className="relative w-full">
+        <div className={layoutStyles.heroSide}>
+          <div className={layoutStyles.heroActions}>
+            <a href={STUDIO_URL} className={layoutStyles.heroBtn}>
+              Add from Studio
+            </a>
+            <Link href="/artists/upload" className={layoutStyles.heroBtn}>
+              Paste a claim link
+            </Link>
+          </div>
+          <div className={layoutStyles.search}>
             <label htmlFor="artist-dashboard-search" className="sr-only">
               Search your registered work
             </label>
-            <span
-              className="pointer-events-none absolute top-1/2 left-2.5 z-10 -translate-y-1/2 text-(--saivd-steel-blue)"
-              aria-hidden
-            >
-              <SaivdMark size={20} />
+            <span className={layoutStyles.searchIcon} aria-hidden>
+              <SaivdMark size={16} />
             </span>
             <input
               id="artist-dashboard-search"
@@ -286,12 +293,12 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search your registered work"
-              className={searchClass}
+              className={layoutStyles.searchInput}
             />
             {search ? (
               <button
                 type="button"
-                className="absolute top-1/2 right-2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-steel-deep)/5"
+                className={layoutStyles.searchClear}
                 aria-label="Clear search"
                 onClick={() => setSearch("")}
               >
@@ -299,112 +306,101 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               </button>
             ) : null}
           </div>
-          <div className="flex w-full gap-2">
-            <OutlineButton href={STUDIO_URL} className="min-h-10 min-w-0 flex-1 px-3 text-sm">
-              Add from Studio
-            </OutlineButton>
-            <OutlineButton href="/artists/upload" className="min-h-10 min-w-0 flex-1 px-3 text-sm">
-              Paste a claim link
-            </OutlineButton>
-          </div>
+        </div>
+
+        <div className={layoutStyles.toolbarSlot}>
+          <ArtistLibraryToolbar
+            sort={sort}
+            onSortChange={setSort}
+            filterOpen={filterOpen}
+            onFilterOpenChange={setFilterOpen}
+            dateFilter={dateFilter}
+            onDateFilterChange={setDateFilter}
+            onClearDateFilter={() => setDateFilter("all")}
+            viewMode={viewMode}
+            onViewModeChange={setView}
+            leadingControl={
+              <button
+                type="button"
+                className={cn(
+                  toolbarStyles.toolbarSelectBtn,
+                  selectMode && toolbarStyles.toolbarSelectBtnOn,
+                )}
+                aria-pressed={selectMode}
+                onClick={() => {
+                  if (selectMode) {
+                    setSelectMode(false);
+                    clearSelection();
+                  } else {
+                    setSelectMode(true);
+                  }
+                }}
+              >
+                <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
+                {selectMode ? "Done" : "Select"}
+              </button>
+            }
+          />
         </div>
       </div>
 
-      <div className="flex flex-col gap-6">
-        <ArtistLibraryToolbar
-          sort={sort}
-          onSortChange={setSort}
-          filterOpen={filterOpen}
-          onFilterOpenChange={setFilterOpen}
-          dateFilter={dateFilter}
-          onDateFilterChange={setDateFilter}
-          onClearDateFilter={() => setDateFilter("all")}
-          viewMode={viewMode}
-          onViewModeChange={setView}
-        />
-
-        <div className={toolbarStyles.selectPagerRow}>
-          <div className={toolbarStyles.selectCluster} role="group" aria-label="Library selection">
-            <button
-              type="button"
-              className={cn(toolbarStyles.selectBtn, selectMode && toolbarStyles.selectBtnOn)}
-              aria-pressed={selectMode}
-              onClick={() => {
-                if (selectMode) {
-                  setSelectMode(false);
-                  clearSelection();
-                } else {
-                  setSelectMode(true);
-                }
-              }}
-            >
-              <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
-              {selectMode ? "Done" : "Select"}
-            </button>
-            {selectMode ? (
-              <div className={toolbarStyles.selectBulk}>
-                <button type="button" className={toolbarStyles.selectBulkLink} onClick={selectThisPage}>
-                  Select this page
-                </button>
-                <button type="button" className={toolbarStyles.selectBulkLink} onClick={clearSelection}>
-                  Clear
-                </button>
-                <span className={toolbarStyles.selectBulkCount}>{selectedCount} selected</span>
-              </div>
-            ) : null}
-          </div>
-          {rangeLabel ? (
-            <div className={toolbarStyles.pager} role="navigation" aria-label="Library pages">
-              <span>{rangeLabel}</span>
-              <button
-                type="button"
-                className={toolbarStyles.pagerBtn}
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeftIcon className="size-4" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={toolbarStyles.pagerBtn}
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                <ChevronRightIcon className="size-4" aria-hidden />
-              </button>
-            </div>
-          ) : null}
+      {selectMode ? (
+        <div className={layoutStyles.bulkRow} role="group" aria-label="Library selection">
+          <button type="button" className={toolbarStyles.selectBulkLink} onClick={selectThisPage}>
+            Select this page
+          </button>
+          <button type="button" className={toolbarStyles.selectBulkLink} onClick={clearSelection}>
+            Clear
+          </button>
+          <span className={toolbarStyles.selectBulkCount}>{selectedCount} selected</span>
         </div>
+      ) : null}
 
-        {filtersActive ? (
-          <p className="text-sm text-(--saivd-slate-600)">
-            Showing {activeList.length} of {activeTotal}{" "}
+      {filtersActive ? (
+        <p className={layoutStyles.showing}>
+          Showing {activeList.length} of {activeTotal}
+          <button type="button" className={layoutStyles.showingClear} onClick={clearFilters}>
+            Clear all
+          </button>
+        </p>
+      ) : null}
+
+      <div className={layoutStyles.tabsRow}>
+        <div className={toolbarStyles.tabs} role="tablist" aria-label="Media">
+          <TabButton
+            active={activeTab === "videos"}
+            onClick={showVideos}
+            label="Videos"
+          />
+          <TabButton
+            active={activeTab === "images"}
+            onClick={showImages}
+            label="Images"
+          />
+        </div>
+        {rangeLabel ? (
+          <div className={cn(toolbarStyles.pager, layoutStyles.pager)} role="navigation" aria-label="Library pages">
+            <span>{rangeLabel}</span>
             <button
               type="button"
-              className="ml-2 font-medium text-(--saivd-steel-blue) underline underline-offset-2"
-              onClick={clearFilters}
+              className={toolbarStyles.pagerBtn}
+              disabled={safePage <= 1}
+              aria-label="Previous page"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
-              Clear all
+              <ChevronLeftIcon className="size-4" aria-hidden />
             </button>
-          </p>
+            <button
+              type="button"
+              className={toolbarStyles.pagerBtn}
+              disabled={safePage >= totalPages}
+              aria-label="Next page"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              <ChevronRightIcon className="size-4" aria-hidden />
+            </button>
+          </div>
         ) : null}
-
-        <div className={toolbarStyles.tabsRow}>
-          <div className={toolbarStyles.tabs} role="tablist" aria-label="Media">
-            <TabButton
-              active={activeTab === "videos"}
-              onClick={showVideos}
-              label="Videos"
-            />
-            <TabButton
-              active={activeTab === "images"}
-              onClick={showImages}
-              label="Images"
-            />
-          </div>
-        </div>
       </div>
 
       {listLoading ? (
@@ -453,7 +449,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             effectiveView === "list"
               ? "flex flex-col gap-2"
               : effectiveView === "compact"
-                ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
+                ? "grid grid-cols-3 items-start gap-2 min-[420px]:grid-cols-4 min-[768px]:grid-cols-6 min-[1200px]:grid-cols-8"
                 : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
           )}
         >
@@ -465,6 +461,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   filename={video.filename}
                   dateLabel={formatRegisteredDate(video.upload_date)}
                   thumbSrc={videoThumb(video)}
+                  thumbAspect={knownAspect(video.source_display_aspect)}
                   selectMode={selectMode}
                   selected={selectedIds.has(video.id)}
                   onSelectedChange={(next) => toggleSelected(video.id, next)}
@@ -482,6 +479,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   key={video.id}
                   filename={video.filename}
                   thumbSrc={videoThumb(video)}
+                  thumbAspect={knownAspect(video.source_display_aspect)}
                   selectMode={selectMode}
                   selected={selectedIds.has(video.id)}
                   onSelectedChange={(next) => toggleSelected(video.id, next)}
@@ -514,7 +512,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
             effectiveView === "list"
               ? "flex flex-col gap-2"
               : effectiveView === "compact"
-                ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-3 min-[768px]:grid-cols-4 min-[1200px]:grid-cols-6 xl:grid-cols-8"
+                ? "grid grid-cols-3 items-start gap-2 min-[420px]:grid-cols-4 min-[768px]:grid-cols-6 min-[1200px]:grid-cols-8"
                 : "grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]",
           )}
         >
@@ -526,6 +524,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   filename={image.filename}
                   dateLabel={formatRegisteredDate(image.created_at)}
                   thumbSrc={image.original_url}
+                  thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                   selectMode={selectMode}
                   selected={selectedIds.has(image.id)}
                   onSelectedChange={(next) => toggleSelected(image.id, next)}
@@ -543,6 +542,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   key={image.id}
                   filename={image.filename}
                   thumbSrc={image.original_url}
+                  thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                   selectMode={selectMode}
                   selected={selectedIds.has(image.id)}
                   onSelectedChange={(next) => toggleSelected(image.id, next)}
@@ -641,6 +641,7 @@ function MediaListRow({
   filename,
   dateLabel,
   thumbSrc,
+  thumbAspect,
   selectMode,
   selected,
   onSelectedChange,
@@ -652,6 +653,7 @@ function MediaListRow({
   filename: string;
   dateLabel: string;
   thumbSrc: string | null;
+  thumbAspect?: number | null;
   selectMode: boolean;
   selected: boolean;
   onSelectedChange: (next: boolean) => void;
@@ -660,6 +662,7 @@ function MediaListRow({
   onCopy: () => void;
   onDelete: () => void;
 }) {
+  const thumb = useThumbAspect(thumbAspect);
   return (
     <article
       className={cn(
@@ -681,13 +684,17 @@ function MediaListRow({
       ) : null}
       <button
         type="button"
-        className="relative size-14 shrink-0 overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)"
+        className={cn(
+          layoutStyles.listThumb,
+          "rounded-(--saivd-radius-sm) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)",
+        )}
+        style={thumb.style}
         onClick={onOpen}
         aria-label={`Open ${filename}`}
       >
         {thumbSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbSrc} alt="" className="h-full w-full object-cover" loading="lazy" />
+          <img src={thumbSrc} alt="" loading="lazy" onLoad={thumb.onImgLoad} />
         ) : (
           <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-slate-600)">
             —
@@ -739,6 +746,7 @@ function MediaListRow({
 function CompactTile({
   filename,
   thumbSrc,
+  thumbAspect,
   selectMode,
   selected,
   onSelectedChange,
@@ -747,12 +755,14 @@ function CompactTile({
 }: {
   filename: string;
   thumbSrc: string | null;
+  thumbAspect?: number | null;
   selectMode: boolean;
   selected: boolean;
   onSelectedChange: (next: boolean) => void;
   onExpand: () => void;
   watermarked: boolean;
 }) {
+  const thumb = useThumbAspect(thumbAspect);
   return (
     <article
       className={cn(
@@ -761,7 +771,7 @@ function CompactTile({
         selected ? mediaCardSelectedBorder : mediaCardIdleBorder,
       )}
     >
-      <div className="relative aspect-square bg-(--saivd-ice)">
+      <div className={layoutStyles.compactMedia} style={thumb.style}>
         {selectMode ? (
           <label
             className="absolute top-1.5 left-1.5 z-10 inline-flex size-7 items-center justify-center rounded-(--saivd-radius-sm) bg-white/90 shadow-sm"
@@ -784,7 +794,7 @@ function CompactTile({
         >
           {thumbSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumbSrc} alt="" className="h-full w-full object-cover" loading="lazy" />
+            <img src={thumbSrc} alt="" loading="lazy" onLoad={thumb.onImgLoad} />
           ) : (
             <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-slate-600)">
               No preview
@@ -828,10 +838,7 @@ function VideoCard({
   onDelete: () => void;
 }) {
   const canShare = Boolean(video.processed_url);
-  const aspect =
-    typeof video.source_display_aspect === "number" && video.source_display_aspect > 0
-      ? video.source_display_aspect
-      : 16 / 9;
+  const thumb = useThumbAspect(knownAspect(video.source_display_aspect));
 
   return (
     <article
@@ -888,8 +895,11 @@ function VideoCard({
 
       <button
         type="button"
-        className="relative w-full overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)"
-        style={{aspectRatio: aspect}}
+        className={cn(
+          layoutStyles.fullMedia,
+          "rounded-(--saivd-radius-sm) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)",
+        )}
+        style={thumb.style}
         onClick={onPlay}
         onMouseEnter={onHover}
         aria-label={`Play ${video.filename}`}
@@ -899,15 +909,15 @@ function VideoCard({
             src={video.preview_thumbnail_data}
             alt=""
             sourceDisplayAspect={video.source_display_aspect}
+            className="h-full w-full object-contain"
           />
         ) : video.original_thumbnail_url &&
           !video.original_thumbnail_url.includes("placeholder-video-thumbnail") ? (
-          <Image
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
             src={video.original_thumbnail_url}
             alt=""
-            className="object-contain"
-            fill
-            sizes="(max-width: 640px) 100vw, 240px"
+            onLoad={thumb.onImgLoad}
           />
         ) : (
           <span className="flex h-full items-center justify-center text-xs text-(--saivd-slate-600)">
@@ -938,7 +948,7 @@ function ImageCard({
   onCopyEmbed,
   onDelete,
 }: {
-  image: ImageRecord;
+  image: SizedImage;
   selectMode: boolean;
   selected: boolean;
   onSelectedChange: (next: boolean) => void;
@@ -950,6 +960,7 @@ function ImageCard({
   onDelete: () => void;
 }) {
   const canShare = Boolean(image.processed_url);
+  const thumb = useThumbAspect(knownAspectFromDimensions(image.width, image.height));
 
   return (
     <article
@@ -1006,7 +1017,11 @@ function ImageCard({
 
       <button
         type="button"
-        className="relative aspect-square w-full overflow-hidden rounded-(--saivd-radius-sm) bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)"
+        className={cn(
+          layoutStyles.fullMedia,
+          "rounded-(--saivd-radius-sm) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--saivd-focus)",
+        )}
+        style={thumb.style}
         onClick={onOpen}
         aria-label={`Open ${image.filename}`}
       >
@@ -1015,9 +1030,8 @@ function ImageCard({
           <img
             src={image.original_url}
             alt=""
-            crossOrigin="anonymous"
-            className="h-full w-full object-contain"
             loading="lazy"
+            onLoad={thumb.onImgLoad}
           />
         ) : (
           <span className="flex h-full items-center justify-center text-xs text-(--saivd-slate-600)">
