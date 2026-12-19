@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useState, type ReactNode} from "react";
+import {useEffect, useMemo, useState} from "react";
 import Image from "next/image";
 import {CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, TrashIcon, XIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
@@ -16,6 +16,13 @@ import {useImageActions} from "@/hooks/useImageActions";
 import {cn} from "@/lib/utils";
 import {OutlineButton} from "./ArtistButton";
 import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
+import {
+  ArtistLibraryToolbar,
+  libraryToolbarStyles as toolbarStyles,
+  type LibraryDateFilter,
+  type LibrarySortOption,
+  type LibraryViewMode,
+} from "./ArtistLibraryToolbar";
 import {SaivdStamp} from "./SaivdStamp";
 import {SaivdMark} from "./SaivdWordmark";
 
@@ -23,9 +30,9 @@ const STUDIO_URL = "https://creator.saivd.io/artists";
 const VIEW_MODE_KEY = "saivd.artists.dashboard.viewMode";
 const PAGE_SIZE = 20;
 
-type DateFilter = "all" | "7d" | "30d" | "year";
-type SortOption = "newest" | "oldest" | "name-asc" | "name-desc";
-type ViewMode = "list" | "compact" | "full";
+type DateFilter = LibraryDateFilter;
+type SortOption = LibrarySortOption;
+type ViewMode = LibraryViewMode;
 
 type ArtistMediaLibraryProps = {
   initialTab?: MediaTab;
@@ -88,22 +95,6 @@ function videoThumb(video: Video): string | null {
   return null;
 }
 
-const fieldLabelClass =
-  "font-(family-name:--saivd-font-text) text-xs font-semibold text-(--saivd-slate-600)";
-
-const selectClass =
-  "h-9 min-w-[9.5rem] rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) bg-(--saivd-white) " +
-  "px-3 font-(family-name:--saivd-font-text) text-[13px] font-medium text-(--saivd-steel-deep) " +
-  "outline-offset-1 focus-visible:outline-2 focus-visible:outline-(--saivd-focus)";
-
-/** Light toolbar controls (Date / Sort / View / Select) on the white Library body. */
-const toolbarBtnClass =
-  "inline-flex h-9 min-h-9 items-center justify-center gap-1.5 rounded-(--saivd-radius-sm) " +
-  "border border-(--saivd-gray-300) bg-(--saivd-white) px-3 " +
-  "font-(family-name:--saivd-font-text) text-[13px] font-medium text-(--saivd-steel-deep) " +
-  "hover:bg-(--saivd-ice) focus-visible:outline-2 focus-visible:outline-offset-1 " +
-  "focus-visible:outline-(--saivd-focus)";
-
 const searchClass =
   "h-11 w-full rounded-(--saivd-radius-md) border border-(--saivd-gray-300) bg-(--saivd-white) " +
   "pl-10 pr-10 font-(family-name:--saivd-font-text) text-sm text-(--saivd-slate-900) " +
@@ -140,9 +131,9 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
 
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<SortOption>("newest");
   const [viewMode, setViewMode] = useState<ViewMode>("compact");
-  const [forceCompact, setForceCompact] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -158,14 +149,9 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
     } catch {
       /* ignore */
     }
-    const mq = window.matchMedia("(max-width: 767px)");
-    const sync = () => setForceCompact(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
   }, []);
 
-  const effectiveView: ViewMode = forceCompact ? "compact" : viewMode;
+  const effectiveView: ViewMode = viewMode;
 
   const setView = (next: ViewMode) => {
     setViewMode(next);
@@ -324,84 +310,72 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1">
-            <span className={fieldLabelClass}>Date</span>
-            <select
-              className={selectClass}
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value as DateFilter)}
-            >
-              <option value="all">All time</option>
-              <option value="7d">Last 7 days</option>
-              <option value="30d">Last 30 days</option>
-              <option value="year">This year</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className={fieldLabelClass}>Sort</span>
-            <select
-              className={selectClass}
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortOption)}
-            >
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="name-asc">Name A to Z</option>
-              <option value="name-desc">Name Z to A</option>
-            </select>
-          </label>
+      <div className="flex flex-col gap-6">
+        <ArtistLibraryToolbar
+          sort={sort}
+          onSortChange={setSort}
+          filterOpen={filterOpen}
+          onFilterOpenChange={setFilterOpen}
+          dateFilter={dateFilter}
+          onDateFilterChange={setDateFilter}
+          onClearDateFilter={() => setDateFilter("all")}
+          viewMode={viewMode}
+          onViewModeChange={setView}
+        />
 
-          {!forceCompact ? (
-            <div className="flex flex-col gap-1">
-              <span className={fieldLabelClass}>View</span>
-              <div
-                className="inline-flex h-9 overflow-hidden rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) bg-(--saivd-white)"
-                role="group"
-                aria-label="View"
-              >
-                <ViewToggleButton active={viewMode === "list"} onClick={() => setView("list")}>
-                  List
-                </ViewToggleButton>
-                <ViewToggleButton active={viewMode === "compact"} onClick={() => setView("compact")}>
-                  Compact
-                </ViewToggleButton>
-                <ViewToggleButton active={viewMode === "full"} onClick={() => setView("full")}>
-                  Full
-                </ViewToggleButton>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2 self-end">
+        <div className={toolbarStyles.selectPagerRow}>
+          <div className={toolbarStyles.selectCluster} role="group" aria-label="Library selection">
+            <button
+              type="button"
+              className={cn(toolbarStyles.selectBtn, selectMode && toolbarStyles.selectBtnOn)}
+              aria-pressed={selectMode}
+              onClick={() => {
+                if (selectMode) {
+                  setSelectMode(false);
+                  clearSelection();
+                } else {
+                  setSelectMode(true);
+                }
+              }}
+            >
+              <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
+              {selectMode ? "Done" : "Select"}
+            </button>
             {selectMode ? (
-              <>
-                <button
-                  type="button"
-                  className={toolbarBtnClass}
-                  onClick={() => {
-                    setSelectMode(false);
-                    clearSelection();
-                  }}
-                >
-                  Done
-                </button>
-                <button type="button" className={toolbarBtnClass} onClick={selectThisPage}>
+              <div className={toolbarStyles.selectBulk}>
+                <button type="button" className={toolbarStyles.selectBulkLink} onClick={selectThisPage}>
                   Select this page
                 </button>
-                <button type="button" className={toolbarBtnClass} onClick={clearSelection}>
+                <button type="button" className={toolbarStyles.selectBulkLink} onClick={clearSelection}>
                   Clear
                 </button>
-                <span className="text-sm text-(--saivd-slate-600)">{selectedCount} selected</span>
-              </>
-            ) : (
-              <button type="button" className={toolbarBtnClass} onClick={() => setSelectMode(true)}>
-                <CheckSquareIcon className="size-4" aria-hidden />
-                Select
-              </button>
-            )}
+                <span className={toolbarStyles.selectBulkCount}>{selectedCount} selected</span>
+              </div>
+            ) : null}
           </div>
+          {rangeLabel ? (
+            <div className={toolbarStyles.pager} role="navigation" aria-label="Library pages">
+              <span>{rangeLabel}</span>
+              <button
+                type="button"
+                className={toolbarStyles.pagerBtn}
+                disabled={safePage <= 1}
+                aria-label="Previous page"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeftIcon className="size-4" aria-hidden />
+              </button>
+              <button
+                type="button"
+                className={toolbarStyles.pagerBtn}
+                disabled={safePage >= totalPages}
+                aria-label="Next page"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <ChevronRightIcon className="size-4" aria-hidden />
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {filtersActive ? (
@@ -430,33 +404,6 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               label="Images"
             />
           </div>
-          {rangeLabel ? (
-            <div
-              className="mb-2.5 flex items-center gap-2 text-sm text-(--saivd-slate-600)"
-              role="navigation"
-              aria-label="Library pages"
-            >
-              <span>{rangeLabel}</span>
-              <button
-                type="button"
-                className="inline-flex size-8 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) text-(--saivd-steel-deep) disabled:opacity-40"
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeftIcon className="size-4" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="inline-flex size-8 items-center justify-center rounded-(--saivd-radius-sm) border border-(--saivd-gray-300) text-(--saivd-steel-deep) disabled:opacity-40"
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                <ChevronRightIcon className="size-4" aria-hidden />
-              </button>
-            </div>
-          ) : null}
         </div>
       </div>
 
@@ -665,32 +612,6 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
         />
       ) : null}
     </div>
-  );
-}
-
-function ViewToggleButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "h-9 min-h-9 border-r border-(--saivd-gray-300) px-3 text-[13px] font-medium last:border-r-0",
-        active
-          ? "bg-(--saivd-steel-deep) text-white"
-          : "bg-transparent text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-(--saivd-steel-deep)",
-      )}
-    >
-      {children}
-    </button>
   );
 }
 
