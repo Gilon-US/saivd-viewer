@@ -14,6 +14,8 @@ import {DeleteConfirmDialog} from "./DeleteConfirmDialog";
 import {VideoPlayer} from "./VideoPlayer";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {useVideoActions} from "@/hooks/useVideoActions";
+import {LicenseButton} from "@/components/license/LicenseButton";
+import {useLicenses} from "@/hooks/useLicenses";
 
 export type Video = {
   id: string;
@@ -40,6 +42,29 @@ type VideoGridProps = {
   onRefresh: () => void;
   onOpenUploadModal: () => void;
 };
+
+function VideoShareItems({
+  video,
+  onCopyLink,
+  onCopyEmbed,
+}: {
+  video: Video;
+  onCopyLink: (video: Video) => void;
+  onCopyEmbed: (videoId: string) => void;
+}) {
+  const {licensed} = useLicenses("video", video.id);
+  return (
+    <>
+      {licensed ? null : (
+        <>
+          <DropdownMenuItem onClick={() => void onCopyLink(video)}>Copy share link</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void onCopyEmbed(video.id)}>Copy embed code</DropdownMenuItem>
+        </>
+      )}
+      <LicenseButton kind="video" workId={video.id} title={video.filename} />
+    </>
+  );
+}
 
 export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModal}: VideoGridProps) {
   const {
@@ -128,12 +153,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => void handleCopyLink(video)}>
-                        Copy share link
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => void handleCopyEmbed(video.id)}>
-                        Copy embed code
-                      </DropdownMenuItem>
+                      <VideoShareItems video={video} onCopyLink={handleCopyLink} onCopyEmbed={handleCopyEmbed} />
                     </DropdownMenuContent>
                   </DropdownMenu>
                   <Button

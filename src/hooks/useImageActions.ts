@@ -3,6 +3,7 @@
 import {useCallback, useState} from "react";
 import type {ImageRecord} from "@/hooks/useImages";
 import {useToast} from "@/hooks/useToast";
+import {workIsLicensed} from "@/hooks/useLicenses";
 
 /**
  * Everything an image library does besides rendering: lightbox, share link, embed code, delete.
@@ -26,6 +27,10 @@ export function useImageActions({
 
   const handleCopyLink = useCallback(
     async (image: ImageRecord) => {
+      if (await workIsLicensed("image", image.id)) {
+        toast({title: "Shared by license", description: "This work is shared by license.", variant: "success"});
+        return;
+      }
       const origin =
         typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
       const copyUrl = `${origin}/i/${image.id}`;
@@ -45,6 +50,10 @@ export function useImageActions({
 
   const handleCopyEmbed = useCallback(
     async (imageId: string) => {
+      if (await workIsLicensed("image", imageId)) {
+        toast({title: "Shared by license", description: "This work is shared by license.", variant: "success"});
+        return;
+      }
       const origin =
         typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
       const embedUrl = `${origin}/embed/i/${imageId}`;

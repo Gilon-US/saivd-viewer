@@ -14,6 +14,8 @@ import {DeleteConfirmDialog} from "@/components/video/DeleteConfirmDialog";
 import {ImageLightbox} from "./ImageLightbox";
 import {useImageActions} from "@/hooks/useImageActions";
 import type {ImageRecord} from "@/hooks/useImages";
+import {LicenseButton} from "@/components/license/LicenseButton";
+import {useLicenses} from "@/hooks/useLicenses";
 
 type ImageGridProps = {
   images: ImageRecord[];
@@ -23,6 +25,29 @@ type ImageGridProps = {
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
 };
+
+function ImageShareItems({
+  image,
+  onCopyLink,
+  onCopyEmbed,
+}: {
+  image: ImageRecord;
+  onCopyLink: (image: ImageRecord) => void;
+  onCopyEmbed: (imageId: string) => void;
+}) {
+  const {licensed} = useLicenses("image", image.id);
+  return (
+    <>
+      {licensed ? null : (
+        <>
+          <DropdownMenuItem onClick={() => void onCopyLink(image)}>Copy share link</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void onCopyEmbed(image.id)}>Copy embed code</DropdownMenuItem>
+        </>
+      )}
+      <LicenseButton kind="image" workId={image.id} title={image.filename} />
+    </>
+  );
+}
 
 export function ImageGrid({
   images,
@@ -111,12 +136,7 @@ export function ImageGrid({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => void handleCopyLink(image)}>
-                        Copy share link
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => void handleCopyEmbed(image.id)}>
-                        Copy embed code
-                      </DropdownMenuItem>
+                      <ImageShareItems image={image} onCopyLink={handleCopyLink} onCopyEmbed={handleCopyEmbed} />
                     </DropdownMenuContent>
                   </DropdownMenu>
                   <Button

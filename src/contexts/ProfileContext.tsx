@@ -28,7 +28,7 @@ interface ProfileContextType {
   ) => Promise<void>;
 }
 
-const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
+export const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
 
 export function ProfileProvider({children}: {children: ReactNode}) {
   const {user} = useAuth();

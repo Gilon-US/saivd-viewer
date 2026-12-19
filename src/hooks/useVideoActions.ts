@@ -7,6 +7,7 @@ import {videoPlayProxyUrl} from "@/lib/video-playback-url";
 import {isPrewarmEnabled} from "@/lib/video-perf-flags";
 import {prewarmWasmVerificationSession} from "@/lib/wasm-watermark-verification-client";
 import {probeDisplayAspectFromUrl} from "@/lib/video-display-aspect";
+import {workIsLicensed} from "@/hooks/useLicenses";
 
 /**
  * Everything a video library does besides rendering: play, hover prewarm, share link, embed code, delete.
@@ -124,6 +125,10 @@ export function useVideoActions({onRefresh}: {onRefresh: () => void}) {
 
   const handleCopyLink = useCallback(
     async (video: Video) => {
+      if (await workIsLicensed("video", video.id)) {
+        toast({title: "Shared by license", description: "This work is shared by license.", variant: "success"});
+        return;
+      }
       const origin =
         typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
       const copyUrl = `${origin}/v/${video.id}`;
@@ -166,6 +171,10 @@ export function useVideoActions({onRefresh}: {onRefresh: () => void}) {
 
   const handleCopyEmbed = useCallback(
     async (videoId: string) => {
+      if (await workIsLicensed("video", videoId)) {
+        toast({title: "Shared by license", description: "This work is shared by license.", variant: "success"});
+        return;
+      }
       const origin =
         typeof window !== "undefined" && window.location?.origin ? window.location.origin : "";
       const embedUrl = `${origin}/embed/${videoId}`;
