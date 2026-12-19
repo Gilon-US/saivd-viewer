@@ -4,6 +4,12 @@ import {fetchProfileForUser, updateProfileForUser} from "@/lib/profile-db";
 import {createServiceRoleClient} from "@/utils/supabase/admin";
 import {createClient} from "@/utils/supabase/server";
 import {isQrOverlayPosition} from "@/lib/presentation-qr/position";
+import {isPlaceholderEmail} from "@/lib/drm/creator-pass";
+
+function visibleProfile<T extends {email?: string | null}>(row: T): T {
+  if (!isPlaceholderEmail(row.email)) return row;
+  return {...row, email: "Linked creator account"};
+}
 
 function displayNameFromUser(user: {email?: string | null; user_metadata?: Record<string, unknown>}) {
   const fromMeta = user.user_metadata?.display_name;
@@ -45,7 +51,7 @@ export async function GET() {
         return NextResponse.json({success: false, error: "Failed to create profile"}, {status: 500});
       }
 
-      return NextResponse.json({success: true, data: profileWithBootstrapSuperuserRole(created)});
+      return NextResponse.json({success: true, data: visibleProfile(profileWithBootstrapSuperuserRole(created))});
     }
 
     console.error("Error fetching profile:", error);
@@ -56,7 +62,7 @@ export async function GET() {
     return NextResponse.json({success: false, error: "Profile not found"}, {status: 404});
   }
 
-  return NextResponse.json({success: true, data: profileWithBootstrapSuperuserRole(data)});
+  return NextResponse.json({success: true, data: visibleProfile(profileWithBootstrapSuperuserRole(data))});
 }
 
 export async function PUT(request: Request) {
@@ -101,5 +107,5 @@ export async function PUT(request: Request) {
   if (!data) {
     return NextResponse.json({success: false, error: "Update failed"}, {status: 500});
   }
-  return NextResponse.json({success: true, data: profileWithBootstrapSuperuserRole(data)});
+  return NextResponse.json({success: true, data: visibleProfile(profileWithBootstrapSuperuserRole(data))});
 }
