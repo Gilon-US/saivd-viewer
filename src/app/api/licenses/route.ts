@@ -22,9 +22,11 @@ export async function GET(request: NextRequest) {
   if (!user) return jsonError(401, "unauthorized", "Authentication required");
   const videoId = request.nextUrl.searchParams.get("videoId");
   const imageId = request.nextUrl.searchParams.get("imageId");
-  if ((!videoId && !imageId) || (videoId && imageId)) return jsonError(400, "validation_error", "Give one video or one image");
-  const work = await ownedWork(user.id, videoId, imageId);
-  if (!work) return jsonError(404, "not_found", "Work not found");
+  if (videoId && imageId) return jsonError(400, "validation_error", "Give one video or one image");
+  if (videoId || imageId) {
+    const work = await ownedWork(user.id, videoId, imageId);
+    if (!work) return jsonError(404, "not_found", "Work not found");
+  }
   try {
     requireLinkSecret();
   } catch {
@@ -32,7 +34,8 @@ export async function GET(request: NextRequest) {
   }
   const svc = createServiceRoleClient();
   let query = svc.from("drm_licenses").select(COLUMNS).eq("owner_id", user.id).order("created_at", {ascending: false});
-  query = videoId ? query.eq("video_id", videoId) : query.eq("image_id", imageId!);
+  if (videoId) query = query.eq("video_id", videoId);
+  else if (imageId) query = query.eq("image_id", imageId);
   const {data, error} = await query;
   if (error) return jsonError(500, "server_error", "Could not list licenses");
   return NextResponse.json({success: true, data: (data || []).map((row) => presentLicense(row))});

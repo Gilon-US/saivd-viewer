@@ -1,6 +1,7 @@
 "use client";
 
 import {useCallback, useEffect, useState} from "react";
+import {useLibraryData} from "@/components/library/LibraryData";
 
 export type LicenseRow = {
   id: string;
@@ -14,13 +15,20 @@ export type LicenseRow = {
   state: string;
   link: string;
   embed: string;
+  videoId?: string | null;
+  imageId?: string | null;
 };
 
 export function useLicenses(kind: "video" | "image", workId: string) {
+  const shared = useLibraryData();
   const [licenses, setLicenses] = useState<LicenseRow[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
+    if (shared) {
+      await shared.reload();
+      return;
+    }
     const query = kind === "video" ? `videoId=${encodeURIComponent(workId)}` : `imageId=${encodeURIComponent(workId)}`;
     let response: Response;
     try {
@@ -36,13 +44,18 @@ export function useLicenses(kind: "video" | "image", workId: string) {
     }
     setError(null);
     setLicenses(Array.isArray(body.data) ? body.data : []);
-  }, [kind, workId]);
+  }, [kind, workId, shared]);
 
   useEffect(() => {
+    if (shared) return;
     void reload();
-  }, [reload]);
+  }, [reload, shared]);
 
-  return {licenses, error, reload, licensed: licenses.length > 0};
+  const rows = shared
+    ? shared.licenses.filter((license) => (kind === "video" ? license.videoId === workId : license.imageId === workId))
+    : licenses;
+
+  return {licenses: rows, error, reload, licensed: rows.length > 0};
 }
 
 export async function workIsLicensed(kind: "video" | "image", workId: string): Promise<boolean> {
