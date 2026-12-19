@@ -6,7 +6,7 @@ import {LibraryVideo} from "@/components/library/LibraryVideo";
 import {LibraryImage} from "@/components/library/LibraryImage";
 import {visitorMessage} from "@/lib/drm/messages";
 
-type Item = {id: string; title: string; description: string; type: string};
+type Item = {id: string; title: string; description: string; type: string; preview?: string | null};
 
 export default function PublicLibraryPage() {
   const params = useParams<{token: string}>();
@@ -44,7 +44,7 @@ export default function PublicLibraryPage() {
         item.type === "image" ? (
           <LibraryImage key={item.id} token={token} itemId={item.id} title={item.title} description={item.description} />
         ) : (
-          <LibraryVideo key={item.id} token={token} itemId={item.id} title={item.title} description={item.description} />
+          <LibraryVideo key={item.id} token={token} itemId={item.id} title={item.title} description={item.description} preview={item.preview} />
         ),
       )}
     </main>

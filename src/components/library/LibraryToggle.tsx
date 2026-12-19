@@ -1,50 +1,51 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useContext, useState} from "react";
+import {Button} from "@/components/ui/button";
+import {ProfileContext} from "@/contexts/ProfileContext";
+import {isPremiumActive} from "@/lib/plan";
+import {useLibraryData} from "@/components/library/LibraryData";
 
 export function LibraryToggle({kind, workId}: {kind: "video" | "image"; workId: string}) {
-  const [itemId, setItemId] = useState<string | null>(null);
+  const profile = useContext(ProfileContext)?.profile ?? null;
+  const premium = isPremiumActive(profile);
+  const shared = useLibraryData();
+  const [message, setMessage] = useState<string | null>(null);
+  const found = shared?.items.find((item) => (kind === "video" ? item.videoId === workId : item.imageId === workId));
 
-  async function load() {
-    try {
-      const response = await fetch("/api/library", {credentials: "include"});
-      const body = response && typeof response.json === "function" ? await response.json().catch(() => ({})) : {};
-      const items = body?.data?.items || [];
-      const found = items.find((item: {id?: string; videoId?: string; imageId?: string}) =>
-        kind === "video" ? item.videoId === workId : item.imageId === workId,
-      );
-      setItemId(found?.id || null);
-    } catch {
-      setItemId(null);
-    }
-  }
-
-  useEffect(() => {
-    void load();
-  }, [kind, workId]);
+  if (!premium) return null;
 
   return (
-    <button
-      type="button"
-      className="rounded border px-2 py-1 text-xs"
-      onClick={async () => {
-        try {
-          if (itemId) {
-            await fetch(`/api/library/items/${itemId}`, {method: "DELETE", credentials: "include"});
-          } else {
-            await fetch("/api/library/items", {
-              method: "POST",
-              credentials: "include",
-              headers: {"Content-Type": "application/json"},
-              body: JSON.stringify(kind === "video" ? {videoId: workId} : {imageId: workId}),
-            });
+    <div className="mt-1">
+      <p className="text-xs text-gray-600">{found ? "In public library" : "Not in public library"}</p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={async () => {
+          setMessage(null);
+          try {
+            const response = found
+              ? await fetch(`/api/library/items/${found.id}`, {method: "DELETE", credentials: "include"})
+              : await fetch("/api/library/items", {
+                  method: "POST",
+                  credentials: "include",
+                  headers: {"Content-Type": "application/json"},
+                  body: JSON.stringify(kind === "video" ? {videoId: workId} : {imageId: workId}),
+                });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              setMessage(body?.error?.message || "The library could not be changed");
+              return;
+            }
+            await shared?.reload();
+          } catch {
+            setMessage("The library could not be changed");
           }
-        } catch {
-          return;
-        }
-        await load();
-      }}>
-      In public library
-    </button>
+        }}>
+        {found ? "Remove from public library" : "Add to public library"}
+      </Button>
+      {message ? <p className="text-xs text-red-700">{message}</p> : null}
+    </div>
   );
 }

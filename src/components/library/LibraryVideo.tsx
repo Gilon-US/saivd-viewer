@@ -4,7 +4,7 @@ import {useState} from "react";
 import {VideoPlayer} from "@/components/video/VideoPlayer";
 import {visitorMessage} from "@/lib/drm/messages";
 
-export function LibraryVideo({token, itemId, title, description}: {token: string; itemId: string; title: string; description: string}) {
+export function LibraryVideo({token, itemId, title, description, preview}: {token: string; itemId: string; title: string; description: string; preview?: string | null}) {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [verification, setVerification] = useState<"verifying" | "verified" | "failed" | null>(null);
@@ -28,6 +28,7 @@ export function LibraryVideo({token, itemId, title, description}: {token: string
   return (
     <section className="flex w-full max-w-full flex-col gap-3">
       <h2 className="text-xl font-semibold">{title}</h2>
+      {preview ? <img src={preview} alt="" className="max-h-48 w-full object-contain" /> : null}
       {description ? <p className="text-sm text-gray-300">{description}</p> : null}
       {message ? <p>{message}</p> : null}
       {!mediaUrl ? (

@@ -22,19 +22,19 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
   const listed = [];
   for (const item of items.data || []) {
     if (item.video_id) {
-      const video = await svc.from("videos").select("title, description").eq("id", item.video_id).maybeSingle();
+      const video = await svc.from("videos").select("title, description, filename, preview_thumbnail_data, original_thumbnail_url").eq("id", item.video_id).maybeSingle();
       listed.push({
         id: item.id,
-        title: video.data?.title || "",
+        title: video.data?.title || video.data?.filename || "",
         description: video.data?.description || "",
         type: "video",
-        preview: null,
+        preview: video.data?.preview_thumbnail_data || video.data?.original_thumbnail_url || null,
       });
     } else if (item.image_id) {
-      const image = await svc.from("images").select("title, description").eq("id", item.image_id).maybeSingle();
+      const image = await svc.from("images").select("title, description, filename").eq("id", item.image_id).maybeSingle();
       listed.push({
         id: item.id,
-        title: image.data?.title || "",
+        title: image.data?.title || image.data?.filename || "",
         description: image.data?.description || "",
         type: "image",
         preview: null,
