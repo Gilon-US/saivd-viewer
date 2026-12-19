@@ -5,36 +5,25 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {ProfileContext} from "@/contexts/ProfileContext";
 import {isPremiumActive} from "@/lib/plan";
-
-type Library = {title: string | null; isPublic: boolean; link: string};
+import {useLibraryData} from "@/components/library/LibraryData";
 
 export function PublicLibraryPanel() {
   const profile = useContext(ProfileContext)?.profile ?? null;
   const premium = isPremiumActive(profile);
   const ended = profile?.plan === "premium" && !premium;
-  const [library, setLibrary] = useState<Library | null>(null);
+  const shared = useLibraryData();
+  const library = shared?.library ?? null;
   const [title, setTitle] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function load() {
-    try {
-      const response = await fetch("/api/library", {credentials: "include"});
-      const body = response && typeof response.json === "function" ? await response.json().catch(() => ({})) : {};
-      if (!response.ok || !body?.data) {
-        setMessage(body?.error?.message || "Could not load the library");
-        return;
-      }
-      setLibrary(body.data);
-      setTitle(body.data.title || "");
-    } catch {
-      setMessage("Could not load the library");
-    }
-  }
+  useEffect(() => {
+    if (library) setTitle(library.title || "");
+  }, [library]);
 
   useEffect(() => {
-    void load();
-  }, []);
+    if (shared?.error) setMessage(shared.error);
+  }, [shared?.error]);
 
   async function save(next: {title?: string; isPublic?: boolean}) {
     setMessage(null);
@@ -49,9 +38,9 @@ export function PublicLibraryPanel() {
       setMessage(body?.error?.message || "The library could not be saved");
       return;
     }
-    setLibrary(body.data);
     setTitle(body.data.title || "");
     setConfirming(false);
+    await shared?.reload();
   }
 
   if (!library) return message ? <p className="text-sm text-red-700">{message}</p> : null;
@@ -96,7 +85,7 @@ export function PublicLibraryPanel() {
                   setMessage(body?.error?.message || "Could not make a new link");
                   return;
                 }
-                setLibrary(body.data);
+                await shared?.reload();
               }}>
               New link
             </Button>
