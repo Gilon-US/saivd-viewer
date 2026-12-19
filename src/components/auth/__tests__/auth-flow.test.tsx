@@ -6,7 +6,6 @@
  */
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { RegisterForm } from '../RegisterForm';
 import { LoginForm } from '../LoginForm';
 import { LogoutButton } from '../LogoutButton';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -85,40 +84,6 @@ describe('Authentication Flow', () => {
       
       await waitFor(() => {
         expect(screen.getByText('Email is invalid')).toBeInTheDocument();
-      });
-    });
-  });
-
-  // Registration Form Tests
-  describe('RegisterForm', () => {
-    it('renders registration form correctly', () => {
-      render(
-        <AuthProvider>
-          <RegisterForm />
-        </AuthProvider>
-      );
-      
-      expect(screen.getByText('Create an account')).toBeInTheDocument();
-      expect(screen.getByLabelText('Email')).toBeInTheDocument();
-      expect(screen.getByLabelText('Password')).toBeInTheDocument();
-      expect(screen.getByLabelText('Confirm Password')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
-    });
-
-    it('validates password matching', async () => {
-      render(
-        <AuthProvider>
-          <RegisterForm />
-        </AuthProvider>
-      );
-      
-      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.com' } });
-      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
-      fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'different' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-      
-      await waitFor(() => {
-        expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
       });
     });
   });

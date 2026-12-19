@@ -148,12 +148,6 @@ export function LoginForm() {
         </Button>
       </form>
       
-      <div className="text-center text-sm">
-        Don&apos;t have an account?{' '}
-        <a href="/register" className="text-blue-500 hover:underline">
-          Sign up
-        </a>
-      </div>
     </div>
   );
 }
