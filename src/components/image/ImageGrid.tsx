@@ -14,7 +14,8 @@ import {DeleteConfirmDialog} from "@/components/video/DeleteConfirmDialog";
 import {ImageLightbox} from "./ImageLightbox";
 import {useImageActions} from "@/hooks/useImageActions";
 import type {ImageRecord} from "@/hooks/useImages";
-import {LicenseButton} from "@/components/license/LicenseButton";
+import type {ReactNode} from "react";
+import {LicenseControls} from "@/components/license/LicenseButton";
 import {LibraryToggle} from "@/components/library/LibraryToggle";
 import {useLicenses} from "@/hooks/useLicenses";
 
@@ -31,10 +32,12 @@ function ImageShareItems({
   image,
   onCopyLink,
   onCopyEmbed,
+  licenseItem,
 }: {
   image: ImageRecord;
   onCopyLink: (image: ImageRecord) => void;
   onCopyEmbed: (imageId: string) => void;
+  licenseItem: ReactNode;
 }) {
   const {licensed} = useLicenses("image", image.id);
   return (
@@ -45,7 +48,7 @@ function ImageShareItems({
           <DropdownMenuItem onClick={() => void onCopyEmbed(image.id)}>Copy embed code</DropdownMenuItem>
         </>
       )}
-      <LicenseButton kind="image" workId={image.id} title={image.filename} />
+      {licenseItem}
     </>
   );
 }
@@ -127,21 +130,30 @@ export function ImageGrid({
                   </p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                        title={`Share "${image.filename}"`}
-                        aria-label="Share image">
-                        <LinkIcon className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <ImageShareItems image={image} onCopyLink={handleCopyLink} onCopyEmbed={handleCopyEmbed} />
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <LicenseControls kind="image" workId={image.id} title={image.filename}>
+                    {(licenseItem) => (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                            title={`Share "${image.filename}"`}
+                            aria-label="Share image">
+                            <LinkIcon className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <ImageShareItems
+                            image={image}
+                            onCopyLink={handleCopyLink}
+                            onCopyEmbed={handleCopyEmbed}
+                            licenseItem={licenseItem}
+                          />
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </LicenseControls>
                   <Button
                     variant="ghost"
                     size="icon"

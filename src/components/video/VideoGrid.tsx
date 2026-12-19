@@ -1,4 +1,5 @@
 "use client";
+import type {ReactNode} from "react";
 import {Card, CardContent} from "@/components/ui/card";
 import {Button} from "@/components/ui/button";
 import {
@@ -14,7 +15,7 @@ import {DeleteConfirmDialog} from "./DeleteConfirmDialog";
 import {VideoPlayer} from "./VideoPlayer";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {useVideoActions} from "@/hooks/useVideoActions";
-import {LicenseButton} from "@/components/license/LicenseButton";
+import {LicenseControls} from "@/components/license/LicenseButton";
 import {LibraryToggle} from "@/components/library/LibraryToggle";
 import {useLicenses} from "@/hooks/useLicenses";
 
@@ -49,10 +50,12 @@ function VideoShareItems({
   video,
   onCopyLink,
   onCopyEmbed,
+  licenseItem,
 }: {
   video: Video;
   onCopyLink: (video: Video) => void;
   onCopyEmbed: (videoId: string) => void;
+  licenseItem: ReactNode;
 }) {
   const {licensed} = useLicenses("video", video.id);
   return (
@@ -63,7 +66,7 @@ function VideoShareItems({
           <DropdownMenuItem onClick={() => void onCopyEmbed(video.id)}>Copy embed code</DropdownMenuItem>
         </>
       )}
-      <LicenseButton kind="video" workId={video.id} title={video.filename} />
+      {licenseItem}
     </>
   );
 }
@@ -145,21 +148,30 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                   <LibraryToggle kind="video" workId={video.id} />
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                        title={`Share "${video.filename}"`}
-                        aria-label="Share video">
-                        <LinkIcon className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <VideoShareItems video={video} onCopyLink={handleCopyLink} onCopyEmbed={handleCopyEmbed} />
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <LicenseControls kind="video" workId={video.id} title={video.filename}>
+                    {(licenseItem) => (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                            title={`Share "${video.filename}"`}
+                            aria-label="Share video">
+                            <LinkIcon className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <VideoShareItems
+                            video={video}
+                            onCopyLink={handleCopyLink}
+                            onCopyEmbed={handleCopyEmbed}
+                            licenseItem={licenseItem}
+                          />
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </LicenseControls>
                   <Button
                     variant="ghost"
                     size="icon"

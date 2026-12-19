@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useState} from "react";
+import {createPortal} from "react-dom";
 import type {LicenseRow} from "@/hooks/useLicenses";
 
 type FormState = {
@@ -93,9 +94,10 @@ export function LicenseDialog({
     await onChanged();
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
-      <div role="dialog" aria-modal="true" aria-label={`Licenses for ${title}`} className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-lg bg-white p-4 text-black shadow-xl">
+  // The share menu is transformed, so a fixed dialog inside it stays narrow and drops below the window.
+  return createPortal(
+    <div className="pointer-events-auto fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3">
+      <div role="dialog" aria-modal="true" aria-label={`Licenses for ${title}`} className="pointer-events-auto max-h-[90vh] w-full max-w-lg overflow-auto rounded-lg bg-white p-4 text-black shadow-xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Licenses</h2>
           <button type="button" onClick={onClose}>
@@ -184,6 +186,7 @@ export function LicenseDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
