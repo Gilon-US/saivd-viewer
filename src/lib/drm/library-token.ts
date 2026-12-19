@@ -11,6 +11,7 @@ export function libraryTokenHash(libraryId: string, version: number): string {
 }
 
 export function libraryLink(libraryId: string, version: number): string {
-  const base = (process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3101").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+  if (!base) throw new Error("Viewer address is not configured");
   return `${base}/g/${libraryToken(libraryId, version)}`;
 }

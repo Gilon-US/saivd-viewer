@@ -15,11 +15,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({success: false, error: {code: "pass_reused", message: "This gallery pass was already used"}}, {status: 403});
   }
   const response = NextResponse.redirect(new URL("/open-gallery", request.url), 303);
+  const viewerAddress = process.env.NEXT_PUBLIC_APP_URL || "";
   response.cookies.set("drm_gallery_pass", sealPassCookie(claims), {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: 120,
+    secure: viewerAddress.startsWith("https://"),
   });
   return response;
 }

@@ -28,10 +28,11 @@ export function readCreatorPass(pass: string): CreatorPass | null {
     const ok = verify(null, Buffer.from(payload), createPublicKey(pem(raw)), Buffer.from(signature, "base64url"));
     if (!ok) return null;
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as CreatorPass;
-    const aud = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3101";
-    const iss = process.env.NEXT_PUBLIC_SAIVD_API_URL || "http://localhost:3100";
-    if (claims.aud !== aud && claims.aud !== "http://127.0.0.1:3101") return null;
-    if (claims.iss !== iss && claims.iss !== "http://localhost:3100") return null;
+    const aud = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+    const iss = (process.env.NEXT_PUBLIC_SAIVD_API_URL || "").replace(/\/$/, "");
+    if (!aud || !iss) return null;
+    if (claims.aud !== aud) return null;
+    if (claims.iss !== iss) return null;
     if (typeof claims.exp !== "number" || claims.exp <= Math.floor(Date.now() / 1000)) return null;
     if (!claims.sub || !claims.jti || !claims.name) return null;
     return claims;

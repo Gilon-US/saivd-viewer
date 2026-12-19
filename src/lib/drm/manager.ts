@@ -19,7 +19,23 @@ export async function signedInUser() {
 }
 
 function appUrl() {
-  return (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || "http://127.0.0.1:3101").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || "").replace(/\/$/, "");
+  if (!base) throw new Error("Viewer address is not configured");
+  return base;
+}
+
+function embedSnippet(kind: "video" | "image", url: string) {
+  const ratio = kind === "image" ? "1/1" : "16/9";
+  return (
+    `<div style="width:100%;max-width:100%;margin:0 auto;">\n` +
+    `  <iframe src="${url}"\n` +
+    `          style="width:100%;aspect-ratio:${ratio};border:0;display:block;"\n` +
+    `          allow="autoplay; fullscreen; picture-in-picture"\n` +
+    `          allowfullscreen loading="lazy"\n` +
+    `          referrerpolicy="strict-origin-when-cross-origin"\n` +
+    `          title="SAIVD license"></iframe>\n` +
+    `</div>`
+  );
 }
 
 export function presentLicense(row: Record<string, unknown>) {
@@ -33,6 +49,7 @@ export function presentLicense(row: Record<string, unknown>) {
   if (revoked) state = "revoked";
   else if (ends != null && ends <= now) state = "expired";
   else if (starts != null && starts > now) state = "not_started";
+  const kind = row.image_id ? "image" : "video";
   return {
     id: row.id,
     videoId: row.video_id ?? null,
@@ -46,7 +63,7 @@ export function presentLicense(row: Record<string, unknown>) {
     countries: row.countries ?? [],
     state,
     link,
-    embed: `<iframe src="${appUrl()}/embed/l/${token}" allow="autoplay; fullscreen" allowfullscreen></iframe>`,
+    embed: embedSnippet(kind, `${appUrl()}/embed/l/${token}`),
   };
 }
 
