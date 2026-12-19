@@ -1,0 +1,92 @@
+import {NextResponse} from "next/server";
+import {createClient} from "@/utils/supabase/server";
+import {createServiceRoleClient} from "@/utils/supabase/admin";
+import {isPremiumActive} from "@/lib/plan";
+import {linkToken} from "@/lib/drm/link-token";
+import {requireLinkSecret} from "@/lib/drm/secret";
+import {readRules as readLicenseRules, type LicenseRules} from "@/lib/drm/rules";
+
+export function jsonError(status: number, code: string, message: string) {
+  return NextResponse.json({success: false, error: {code, message}}, {status});
+}
+
+export async function signedInUser() {
+  const supabase = await createClient();
+  const {
+    data: {user},
+  } = await supabase.auth.getUser();
+  return user;
+}
+
+function appUrl() {
+  return (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || "http://127.0.0.1:3101").replace(/\/$/, "");
+}
+
+export function presentLicense(row: Record<string, unknown>) {
+  const token = linkToken(String(row.id));
+  const link = `${appUrl()}/l/${token}`;
+  const revoked = row.revoked_at != null;
+  const ends = row.ends_at ? new Date(String(row.ends_at)).getTime() : null;
+  const starts = row.starts_at ? new Date(String(row.starts_at)).getTime() : null;
+  const now = Date.now();
+  let state = "active";
+  if (revoked) state = "revoked";
+  else if (ends != null && ends <= now) state = "expired";
+  else if (starts != null && starts > now) state = "not_started";
+  return {
+    id: row.id,
+    videoId: row.video_id ?? null,
+    imageId: row.image_id ?? null,
+    label: row.label ?? null,
+    startsAt: row.starts_at ?? null,
+    endsAt: row.ends_at ?? null,
+    maxViews: row.max_views ?? null,
+    viewsUsed: row.views_used ?? 0,
+    countryMode: row.country_mode ?? null,
+    countries: row.countries ?? [],
+    state,
+    link,
+    embed: `<iframe src="${appUrl()}/embed/l/${token}" allow="autoplay; fullscreen" allowfullscreen></iframe>`,
+  };
+}
+
+export function dbMessage(message: string | undefined): {status: number; code: string; message: string} {
+  const text = message || "";
+  if (text.includes("premium_required")) return {status: 403, code: "premium_required", message: "Premium is required to create or change a license"};
+  if (text.includes("work_not_owned")) return {status: 404, code: "not_found", message: "Work not found"};
+  if (text.includes("license_is_revoked")) return {status: 409, code: "license_is_revoked", message: "A revoked license cannot be changed"};
+  if (text.includes("drm_licenses_dates") || text.includes("ends_at")) return {status: 400, code: "validation_error", message: "The end date must be after the start date"};
+  if (text.includes("drm_licenses_views") || text.includes("max_views")) return {status: 400, code: "validation_error", message: "Views must be at least the number already used"};
+  if (text.includes("countries")) return {status: 400, code: "validation_error", message: "Unknown country"};
+  return {status: 400, code: "validation_error", message: "The license could not be saved"};
+}
+
+export function readRules(body: Record<string, unknown>, partial: boolean): {rules?: LicenseRules; error?: NextResponse} {
+  const parsed = readLicenseRules(body, partial);
+  if (parsed.message) return {error: jsonError(400, "validation_error", parsed.message)};
+  return {rules: parsed.rules};
+}
+
+export async function ownedWork(userId: string, videoId: string | null, imageId: string | null) {
+  const svc = createServiceRoleClient();
+  if (videoId) {
+    const {data} = await svc.from("videos").select("id, user_id").eq("id", videoId).maybeSingle();
+    if (!data || data.user_id !== userId) return null;
+    return {videoId, imageId: null};
+  }
+  if (imageId) {
+    const {data} = await svc.from("images").select("id, user_id").eq("id", imageId).maybeSingle();
+    if (!data || data.user_id !== userId) return null;
+    return {videoId: null, imageId};
+  }
+  return null;
+}
+
+export async function premiumNow(userId: string) {
+  const svc = createServiceRoleClient();
+  const {data, error} = await svc.from("profiles").select("plan, plan_ends_at").eq("id", userId).maybeSingle();
+  if (error) return false;
+  return isPremiumActive(data, new Date());
+}
+
+export {createServiceRoleClient, requireLinkSecret};
