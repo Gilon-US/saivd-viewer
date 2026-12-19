@@ -1,6 +1,6 @@
 import {createHmac} from "node:crypto";
-import {requireLinkSecret} from "@/lib/drm/secret";
-import {tokenHash} from "@/lib/drm/service";
+import {requireLinkSecret} from "./secret";
+import {tokenHash} from "./service";
 
 export function libraryToken(libraryId: string, version: number): string {
   return createHmac("sha256", requireLinkSecret()).update(`library:${libraryId}:${version}`).digest("base64url");
