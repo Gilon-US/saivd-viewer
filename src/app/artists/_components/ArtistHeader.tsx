@@ -66,10 +66,9 @@ export function ArtistHeader() {
   const signedIn = Boolean(user);
 
   // Match creator: display_name ?? email (viewer still sources from its signed-in artist).
-  const shownEmail = (value: string | null | undefined) =>
-    value?.endsWith("@accounts.saivd.invalid") ? "Linked creator account" : value;
-  const accountName = profile?.display_name ?? shownEmail(user?.email) ?? "";
-  const accountEmail = profile?.display_name ? shownEmail(profile.email ?? user?.email) : null;
+  const shownEmail = profile?.email && profile.email !== "Linked creator account" ? profile.email : "";
+  const accountName = profile?.display_name ?? shownEmail ?? "Linked creator account";
+  const accountEmail = profile?.display_name ? shownEmail || null : null;
   const profileHref = `/artists/profile/${profile?.id ?? user?.id ?? "me"}`;
   const settingsHref = isStaff ? "/artists/settings" : "/artists/preferences";
 

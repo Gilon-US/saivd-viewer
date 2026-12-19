@@ -53,7 +53,7 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
                       {profile.display_name}
                     </span>
                   )}
-                  <span className="text-xs text-gray-500 dark:text-gray-400">{user.email?.endsWith("@accounts.saivd.invalid") ? "Linked creator account" : user.email}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">{profile?.email || "Linked creator account"}</span>
                 </div>
               )}
               <LogoutButton variant="ghost" size="sm" showIcon={true} />
