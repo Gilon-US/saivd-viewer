@@ -46,17 +46,46 @@ export function verifyViewTicket(ticket: string, licenseId: string, now: Date = 
   }
 }
 
-/** Country comes from the host. Locally, x-test-country only when the switch is on and Supabase is on this computer.
- * Netlify source is the same function and must be confirmed on a preview deployment. */
+const COUNTRY_MAX_AGE_SEC = 120;
+
+function safeEqual(left: string, right: string): boolean {
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Signed country from the edge function. Valid for 2 minutes. */
+export function signedVisitorCountry(headers: Headers, now: Date = new Date()): string | null {
+  const country = (headers.get("x-saivd-country") ?? "").toUpperCase();
+  const raw = headers.get("x-saivd-country-sig") ?? "";
+  const dot = raw.indexOf(".");
+  if (!/^[A-Z]{2}$/.test(country) || dot < 1) return null;
+  const unix = Number(raw.slice(0, dot));
+  const signature = raw.slice(dot + 1);
+  if (!Number.isInteger(unix) || !signature) return null;
+  if (Math.abs(Math.floor(now.getTime() / 1000) - unix) > COUNTRY_MAX_AGE_SEC) return null;
+  let secret = "";
+  try {
+    secret = requireLinkSecret();
+  } catch {
+    return null;
+  }
+  const expected = createHmac("sha256", secret).update(`${country}.${unix}`).digest("base64url");
+  return safeEqual(signature, expected) ? country : null;
+}
+
+/** Country comes from the signed edge header. Locally, x-test-country only when the switch is on and Supabase is on this computer.
+ * The edge function still needs a Netlify preview. */
 export function visitorCountry(headers: Headers): string | null {
+  const signed = signedVisitorCountry(headers);
+  if (signed) return signed;
   const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const local = /localhost|127\.0\.0\.1/.test(supabase);
   if (process.env.DRM_TEST_COUNTRY === "1" && local) {
     const test = headers.get("x-test-country") ?? "";
     return /^[A-Za-z]{2}$/.test(test) ? test.toUpperCase() : null;
   }
-  const hosted = headers.get("x-nf-country") || headers.get("x-country") || "";
-  return /^[A-Za-z]{2}$/.test(hosted) ? hosted.toUpperCase() : null;
+  return null;
 }
 
 export function mediaLifetimeSeconds(kind: string, duration: number | null | undefined): number {

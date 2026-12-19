@@ -15,7 +15,11 @@
     Cache-Control = "no-store"
     Access-Control-Allow-Origin = "*"
     Access-Control-Allow-Methods = "GET, POST, OPTIONS"
-    Access-Control-Allow-Headers = "Content-Type, X-Test-Country"
+    Access-Control-Allow-Headers = "Content-Type"
+
+[[edge_functions]]
+  function = "license-country"
+  path = "/api/public/licenses/*/open"
 
 # Allow /embed/* to be framed by any site (these URLs exist for that purpose).
 [[headers]]

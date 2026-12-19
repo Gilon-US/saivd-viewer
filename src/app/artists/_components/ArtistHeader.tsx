@@ -66,9 +66,8 @@ export function ArtistHeader() {
   const signedIn = Boolean(user);
 
   // Match creator: display_name ?? email (viewer still sources from its signed-in artist).
-  const shownEmail = profile?.email && profile.email !== "Linked creator account" ? profile.email : "";
-  const accountName = profile?.display_name ?? shownEmail ?? "Linked creator account";
-  const accountEmail = profile?.display_name ? shownEmail || null : null;
+  const accountName = profile?.display_name ?? user?.email ?? "";
+  const accountEmail = profile?.display_name ? (profile.email ?? user?.email) : null;
   const profileHref = `/artists/profile/${profile?.id ?? user?.id ?? "me"}`;
   const settingsHref = isStaff ? "/artists/settings" : "/artists/preferences";
 

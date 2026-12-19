@@ -6,7 +6,7 @@ export function publicHeaders(extra?: Record<string, string>) {
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Test-Country",
+    "Access-Control-Allow-Headers": "Content-Type",
     ...extra,
   };
 }
