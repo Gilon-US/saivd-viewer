@@ -391,8 +391,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-(--saivd-gray-100)">
-          <div className="flex gap-6">
+        <div className={toolbarStyles.tabsRow}>
+          <div className={toolbarStyles.tabs} role="tablist" aria-label="Media">
             <TabButton
               active={activeTab === "videos"}
               onClick={showVideos}
@@ -627,13 +627,10 @@ function TabButton({
   return (
     <button
       type="button"
+      role="tab"
+      aria-selected={active}
       onClick={onClick}
-      className={cn(
-        "-mb-px border-b-[3px] pb-2.5 font-(family-name:--saivd-font-text) text-[15px] transition-colors",
-        active
-          ? "border-(--saivd-steel-deep) font-bold text-(--saivd-steel-deep)"
-          : "border-transparent font-medium text-(--saivd-slate-600) hover:text-(--saivd-steel-deep)",
-      )}
+      className={cn(toolbarStyles.tab, active && toolbarStyles.tabOn)}
     >
       {label}
     </button>
