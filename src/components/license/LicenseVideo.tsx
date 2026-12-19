@@ -1,6 +1,6 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {VideoPlayer} from "@/components/video/VideoPlayer";
 import {visitorMessage} from "@/lib/drm/messages";
 
@@ -38,8 +38,9 @@ export function LicenseVideo({
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [retried, setRetried] = useState(false);
   const [verification, setVerification] = useState<"verifying" | "verified" | "failed" | null>(null);
+  const resumeAt = useRef(0);
+  const retriedRef = useRef(false);
 
   async function openView(again: boolean) {
     setBusy(true);
@@ -60,13 +61,37 @@ export function LicenseVideo({
       if (body.ticket) saveTicket(token, body.ticket);
       setMediaUrl(body.mediaUrl);
       setVerification("verifying");
-      if (again) setRetried(true);
+      if (again) retriedRef.current = true;
     } catch {
       setMessage(visitorMessage("not_found"));
     } finally {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (!mediaUrl) return;
+    const video = document.querySelector("video");
+    if (!video) return;
+    const onError = () => {
+      if (retriedRef.current) return;
+      retriedRef.current = true;
+      resumeAt.current = video.currentTime || 0;
+      void openView(true);
+    };
+    const onReady = () => {
+      if (resumeAt.current > 0) {
+        video.currentTime = resumeAt.current;
+        void video.play().catch(() => undefined);
+      }
+    };
+    video.addEventListener("error", onError);
+    video.addEventListener("loadedmetadata", onReady);
+    return () => {
+      video.removeEventListener("error", onError);
+      video.removeEventListener("loadedmetadata", onReady);
+    };
+  }, [mediaUrl]);
 
   return (
     <main className={embedded ? "flex h-screen flex-col bg-black text-white" : "mx-auto flex min-h-screen max-w-3xl flex-col gap-4 bg-black p-6 text-white"}>
@@ -90,15 +115,6 @@ export function LicenseVideo({
             onClose={() => undefined}
             onVerificationComplete={(status) => setVerification(status)}
           />
-          <button
-            type="button"
-            className="sr-only"
-            onClick={() => {
-              if (!retried) openView(true);
-            }}
-          >
-            Renew
-          </button>
         </div>
       ) : null}
     </main>

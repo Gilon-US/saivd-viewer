@@ -138,6 +138,21 @@ export function useVideoUpload() {
       }, abortController);
       
       // Step 3: Confirm upload
+      const duration = await new Promise<number | null>((resolve) => {
+        const url = URL.createObjectURL(file);
+        const probe = document.createElement('video');
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = () => {
+          const seconds = probe.duration;
+          URL.revokeObjectURL(url);
+          resolve(Number.isFinite(seconds) && seconds > 0 ? seconds : null);
+        };
+        probe.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+        probe.src = url;
+      });
       const confirmResponse = await fetch('/api/videos/confirm', {
         method: 'POST',
         headers: {
@@ -150,6 +165,7 @@ export function useVideoUpload() {
           contentType: file.type,
           previewThumbnailData: previewThumbnail,
           sourceDisplayAspect,
+          duration,
           title: options?.title ?? saivdFileMeta(file)?.title ?? null,
           description: options?.description ?? saivdFileMeta(file)?.description ?? null,
         }),
