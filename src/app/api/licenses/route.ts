@@ -12,6 +12,7 @@ import {
   signedInUser,
 } from "@/lib/drm/manager";
 import {linkToken, tokenHash} from "@/lib/drm/link-token";
+import {revalidatePath} from "next/cache";
 
 const COLUMNS =
   "id, video_id, image_id, label, starts_at, ends_at, max_views, views_used, country_mode, countries, revoked_at, created_at";
@@ -78,6 +79,14 @@ export async function POST(request: NextRequest) {
   if (error || !data) {
     const mapped = dbMessage(error?.message);
     return jsonError(mapped.status, mapped.code, mapped.message);
+  }
+  if (work.videoId) {
+    revalidatePath(`/v/${work.videoId}`);
+    revalidatePath(`/embed/${work.videoId}`);
+  }
+  if (work.imageId) {
+    revalidatePath(`/i/${work.imageId}`);
+    revalidatePath(`/embed/i/${work.imageId}`);
   }
   return NextResponse.json({success: true, data: presentLicense(data)}, {status: 201});
 }
