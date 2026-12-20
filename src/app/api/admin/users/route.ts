@@ -31,13 +31,25 @@ function isCreatableRole(value: unknown): value is CreatableRole {
 }
 
 const USER_COLUMNS = "id, numeric_user_id, display_name, email, avatar_url, role, plan, plan_ends_at";
-const USER_COLUMNS_LEGACY = "id, display_name, email, role, plan, plan_ends_at";
+const USER_COLUMNS_NO_PLAN = "id, numeric_user_id, display_name, email, avatar_url, role";
+const USER_COLUMNS_LEGACY = "id, display_name, email, role";
 
-function isMissingOptionalColumn(error: {message?: string} | null): boolean {
+function isMissingColumn(error: {message?: string} | null, column: string): boolean {
   const message = (error?.message ?? "").toLowerCase();
   const missing = message.includes("does not exist") || message.includes("schema cache");
-  if (!missing) return false;
-  return message.includes("numeric_user_id") || message.includes("avatar_url");
+  return missing && message.includes(column);
+}
+
+function isMissingOptionalColumn(error: {message?: string} | null): boolean {
+  return isMissingColumn(error, "numeric_user_id") || isMissingColumn(error, "avatar_url");
+}
+
+function isMissingPlanColumn(error: {message?: string} | null): boolean {
+  return isMissingColumn(error, "plan");
+}
+
+function withStandardPlan<T extends Record<string, unknown>>(row: T) {
+  return {...row, plan: "standard", plan_ends_at: null};
 }
 
 export async function GET(request: Request) {
@@ -67,13 +79,26 @@ export async function GET(request: Request) {
     let error = listed.error;
     let count = listed.count;
 
-    if (isMissingOptionalColumn(error)) {
+    if (isMissingPlanColumn(error)) {
+      const withoutPlan = await supabase
+        .from("profiles")
+        .select(USER_COLUMNS_NO_PLAN, {count: "exact"})
+        .range(from, to)
+        .order("numeric_user_id", {ascending: true});
+      data = (withoutPlan.data ?? []).map((row) => withStandardPlan(row as Record<string, unknown>)) as typeof data;
+      error = withoutPlan.error;
+      count = withoutPlan.count;
+    }
+
+    if (isMissingOptionalColumn(error) || isMissingPlanColumn(error)) {
       const legacy = await supabase
         .from("profiles")
         .select(USER_COLUMNS_LEGACY, {count: "exact"})
         .range(from, to)
         .order("email", {ascending: true});
-      data = (legacy.data ?? []).map((row) => ({...row, numeric_user_id: null, avatar_url: null}));
+      data = (legacy.data ?? []).map((row) =>
+        withStandardPlan({...(row as Record<string, unknown>), numeric_user_id: null, avatar_url: null}),
+      ) as typeof data;
       error = legacy.error;
       count = legacy.count;
     }
@@ -189,13 +214,30 @@ export async function POST(request: Request) {
       .maybeSingle();
     let profile = read.data;
     let profileErr = read.error;
-    if (isMissingOptionalColumn(profileErr)) {
+    if (isMissingPlanColumn(profileErr)) {
+      const withoutPlan = await svc
+        .from("profiles")
+        .select(USER_COLUMNS_NO_PLAN)
+        .eq("id", data.user.id)
+        .maybeSingle();
+      profile = withoutPlan.data
+        ? (withStandardPlan(withoutPlan.data as Record<string, unknown>) as typeof profile)
+        : null;
+      profileErr = withoutPlan.error;
+    }
+    if (isMissingOptionalColumn(profileErr) || isMissingPlanColumn(profileErr)) {
       const legacy = await svc
         .from("profiles")
         .select(USER_COLUMNS_LEGACY)
         .eq("id", data.user.id)
         .maybeSingle();
-      profile = legacy.data ? {...legacy.data, numeric_user_id: null, avatar_url: null} : null;
+      profile = legacy.data
+        ? (withStandardPlan({
+            ...(legacy.data as Record<string, unknown>),
+            numeric_user_id: null,
+            avatar_url: null,
+          }) as typeof profile)
+        : null;
       profileErr = legacy.error;
     }
     if (profileErr) console.error("POST /api/admin/users profile read:", profileErr);

@@ -21,13 +21,21 @@ const URL_KEYS = [
 ] as const;
 
 const COLUMNS = `id, numeric_user_id, email, display_name, ${URL_KEYS.join(", ")}, role, plan, plan_ends_at`;
-const COLUMNS_LEGACY = "id, email, display_name, role, plan, plan_ends_at";
+const COLUMNS_NO_PLAN = `id, numeric_user_id, email, display_name, ${URL_KEYS.join(", ")}, role`;
+const COLUMNS_LEGACY = "id, email, display_name, role";
 
-function isMissingOptionalColumn(error: {message?: string} | null): boolean {
+function isMissingColumn(error: {message?: string} | null, column: string): boolean {
   const message = (error?.message ?? "").toLowerCase();
   const missing = message.includes("does not exist") || message.includes("schema cache");
-  if (!missing) return false;
-  return message.includes("numeric_user_id") || URL_KEYS.some((key) => message.includes(key));
+  return missing && message.includes(column);
+}
+
+function isMissingOptionalColumn(error: {message?: string} | null): boolean {
+  return isMissingColumn(error, "numeric_user_id") || URL_KEYS.some((key) => isMissingColumn(error, key));
+}
+
+function isMissingPlanColumn(error: {message?: string} | null): boolean {
+  return isMissingColumn(error, "plan");
 }
 
 type ProfileDetail = {
@@ -92,12 +100,25 @@ export async function GET(_req: NextRequest, ctx: {params: Promise<{id: string}>
   const full = await svc.from("profiles").select(COLUMNS).eq("id", id).single();
   if (!full.error && full.data) return NextResponse.json({success: true, data: withLogin(asProfileDetail(full.data))});
 
-  if (isMissingOptionalColumn(full.error)) {
+  if (isMissingPlanColumn(full.error)) {
+    const withoutPlan = await svc.from("profiles").select(COLUMNS_NO_PLAN).eq("id", id).single();
+    if (!withoutPlan.error && withoutPlan.data) {
+      return NextResponse.json({
+        success: true,
+        data: withLogin(asProfileDetail({...(withoutPlan.data as unknown as Record<string, unknown>), plan: "standard", plan_ends_at: null})),
+      });
+    }
+  }
+
+  if (isMissingOptionalColumn(full.error) || isMissingPlanColumn(full.error)) {
     const legacy = await svc.from("profiles").select(COLUMNS_LEGACY).eq("id", id).single();
     if (legacy.error || !legacy.data) {
       return NextResponse.json({success: false, error: "User not found"}, {status: 404});
     }
-    return NextResponse.json({success: true, data: withLogin(asProfileDetail(legacy.data))});
+    return NextResponse.json({
+      success: true,
+      data: withLogin(asProfileDetail({...(legacy.data as unknown as Record<string, unknown>), plan: "standard", plan_ends_at: null})),
+    });
   }
 
   return NextResponse.json({success: false, error: "User not found"}, {status: 404});
