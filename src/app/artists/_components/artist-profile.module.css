@@ -215,6 +215,11 @@
   border-color: var(--saivd-white);
 }
 
+.editBtn {
+  width: calc(50% - 4px);
+  align-self: flex-end;
+}
+
 .previewNote {
   margin: 0;
   font-family: var(--saivd-font-mono);

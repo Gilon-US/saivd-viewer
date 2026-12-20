@@ -276,16 +276,6 @@ export function ArtistProfile({handle}: {handle: string}) {
     setPage(1);
   }, [tab, query, sort]);
 
-  if (handle === "edit") {
-    return (
-      <div className={styles.page}>
-        <div className={styles.container}>
-          <p className={styles.empty}>The profile editor isn&apos;t available yet.</p>
-        </div>
-      </div>
-    );
-  }
-
   if (!initialized || profileLoading) {
     return (
       <div className={styles.page}>
@@ -352,6 +342,14 @@ export function ArtistProfile({handle}: {handle: string}) {
                   Share profile
                 </button>
               </div>
+              {isOwner ? (
+                <Link
+                  href="/artists/profile/edit"
+                  className={`${styles.btn} ${styles.btnGhost} ${styles.editBtn}`}
+                >
+                  Edit profile
+                </Link>
+              ) : null}
               {previewNote ? (
                 <p className={styles.previewNote} role="status">
                   Preview: not live yet
