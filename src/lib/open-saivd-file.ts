@@ -18,6 +18,12 @@ export function isSaivdFile(file: File): boolean {
   return file.name.toLowerCase().endsWith(".saivd");
 }
 
+const openedMeta = new WeakMap<File, {title: string | null; description: string | null}>();
+
+export function saivdFileMeta(file: File): {title: string | null; description: string | null} | undefined {
+  return openedMeta.get(file);
+}
+
 export async function openSaivdFile(file: File): Promise<File> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const envelopeId = readEnvelopeId(bytes);
@@ -44,7 +50,12 @@ export async function openSaivdFile(file: File): Promise<File> {
   const type = assetType === "image" ? sniffed ?? imageTypeForFilename(filename) : videoTypeForFilename(filename);
   const recoveredName = assetType === "image" ? filenameForImageType(filename, type) : filename;
   const body = plain.buffer.slice(plain.byteOffset, plain.byteOffset + plain.byteLength) as ArrayBuffer;
-  return new File([body], recoveredName, {type});
+  const opened = new File([body], recoveredName, {type});
+  openedMeta.set(opened, {
+    title: typeof payload.data?.title === "string" ? payload.data.title : null,
+    description: typeof payload.data?.description === "string" ? payload.data.description : null,
+  });
+  return opened;
 }
 
 function filenameForImageType(filename: string, type: string): string {

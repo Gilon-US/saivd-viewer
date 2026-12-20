@@ -3,10 +3,13 @@ import { v4 as uuidv4 } from 'uuid';
 import { useToast } from '@/hooks/useToast';
 import { generateVideoThumbnail } from '@/utils/videoThumbnail';
 import { probeDisplayAspectFromFile } from '@/lib/video-display-aspect';
+import { saivdFileMeta } from '@/lib/open-saivd-file';
 
 export type UploadVideoOptions = {
   /** Prefer this over probing the file (e.g. claim transfers carry creator SAR). */
   sourceDisplayAspect?: number | null;
+  title?: string | null;
+  description?: string | null;
 };
 
 /**
@@ -135,6 +138,21 @@ export function useVideoUpload() {
       }, abortController);
       
       // Step 3: Confirm upload
+      const duration = await new Promise<number | null>((resolve) => {
+        const url = URL.createObjectURL(file);
+        const probe = document.createElement('video');
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = () => {
+          const seconds = probe.duration;
+          URL.revokeObjectURL(url);
+          resolve(Number.isFinite(seconds) && seconds > 0 ? seconds : null);
+        };
+        probe.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+        probe.src = url;
+      });
       const confirmResponse = await fetch('/api/videos/confirm', {
         method: 'POST',
         headers: {
@@ -147,6 +165,9 @@ export function useVideoUpload() {
           contentType: file.type,
           previewThumbnailData: previewThumbnail,
           sourceDisplayAspect,
+          duration,
+          title: options?.title ?? saivdFileMeta(file)?.title ?? null,
+          description: options?.description ?? saivdFileMeta(file)?.description ?? null,
         }),
         credentials: 'include', // Include cookies with the request
         signal: abortController.signal,

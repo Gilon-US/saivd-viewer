@@ -168,13 +168,18 @@ describe('VideoGrid', () => {
 
     it('calls delete API and refreshes grid on successful deletion', async () => {
       const mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          success: true,
-          data: { message: 'Video deleted successfully', id: '1' }
-        }),
-      } as Response);
+      mockFetch.mockImplementation(async (input) => {
+        if (String(input).startsWith("/api/library")) {
+          return {ok: true, json: async () => ({success: true, data: {items: []}})} as Response;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: { message: 'Video deleted successfully', id: '1' }
+          }),
+        } as Response;
+      });
 
       render(<VideoGrid {...mockProps} />);
       
@@ -196,13 +201,18 @@ describe('VideoGrid', () => {
 
     it("shows error message on failed deletion", async () => {
       const mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
-      mockFetch.mockResolvedValueOnce({
-        ok: false,
-        json: async () => ({
-          success: false,
-          error: { message: "Failed to delete video" },
-        }),
-      } as Response);
+      mockFetch.mockImplementation(async (input) => {
+        if (String(input).startsWith("/api/library")) {
+          return {ok: true, json: async () => ({success: true, data: {items: []}})} as Response;
+        }
+        return {
+          ok: false,
+          json: async () => ({
+            success: false,
+            error: { message: "Failed to delete video" },
+          }),
+        } as Response;
+      });
 
       render(<VideoGrid {...mockProps} />);
 

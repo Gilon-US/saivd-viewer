@@ -89,7 +89,6 @@ describe('Authentication Flow', () => {
     });
   });
 
-  // Registration Form Tests
   describe('RegisterForm', () => {
     it('renders registration form correctly', () => {
       render(
@@ -97,7 +96,7 @@ describe('Authentication Flow', () => {
           <RegisterForm />
         </AuthProvider>
       );
-      
+
       expect(screen.getByText('Create an account')).toBeInTheDocument();
       expect(screen.getByLabelText('Email')).toBeInTheDocument();
       expect(screen.getByLabelText('Password')).toBeInTheDocument();
@@ -111,12 +110,12 @@ describe('Authentication Flow', () => {
           <RegisterForm />
         </AuthProvider>
       );
-      
+
       fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.com' } });
       fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
       fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'different' } });
       fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-      
+
       await waitFor(() => {
         expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
       });

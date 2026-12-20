@@ -1,0 +1,1 @@
+export {requireLinkSecret} from "./service";

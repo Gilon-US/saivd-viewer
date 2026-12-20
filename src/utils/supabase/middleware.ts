@@ -3,6 +3,27 @@ import {NextResponse, type NextRequest} from "next/server";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 import {homePath, roleRedirectPath} from "@/lib/role-routing";
 
+function isLocalHost(request: NextRequest) {
+  const host = request.headers.get("host") || request.nextUrl.host || "";
+  return host.startsWith("127.0.0.1") || host.startsWith("localhost");
+}
+
+/** Absolute redirect on the Host the browser used. Next rewrites request.url from 127.0.0.1 to localhost, which drops the Viewer session cookie. */
+function hostRedirect(pathWithQuery: string, request: NextRequest) {
+  const host = request.headers.get("host") || request.headers.get("x-forwarded-host") || request.nextUrl.host;
+  const proto = request.headers.get("x-forwarded-proto") || request.nextUrl.protocol.replace(":", "") || "http";
+  const target = new URL(pathWithQuery, `${proto}://${host}`);
+  // NextResponse.redirect() rewrites 127.0.0.1 to localhost; set Location ourselves.
+  return new NextResponse(null, {status: 307, headers: {Location: target.toString()}});
+}
+
+function appRedirect(pathWithQuery: string, request: NextRequest, keepSearch = false) {
+  if (isLocalHost(request)) return hostRedirect(pathWithQuery, request);
+  const redirectUrl = new URL(pathWithQuery, request.url);
+  if (keepSearch) redirectUrl.search = request.nextUrl.search;
+  return NextResponse.redirect(redirectUrl);
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -56,6 +77,7 @@ export async function updateSession(request: NextRequest) {
     !pathname.startsWith("/api/auth") &&
     !pathname.startsWith("/api/auth-test") &&
     !pathname.startsWith("/api/public/") && // Public, unauthenticated endpoints (e.g. share-by-link)
+    !/^\/api\/users\/[^/]+\/public-key$/.test(pathname) && // Creator key lookup used by verification
     !pathname.startsWith("/api/oembed") && // oEmbed discovery (WordPress, Notion, etc.)
     !pathname.startsWith("/api/presentation/") && // Proxied presentation QR mint
     !pathname.startsWith("/api/creator/") && // Proxied creator public profile metadata
@@ -64,9 +86,7 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect if accessing protected route without authentication
   if (isProtectedRoute && !user) {
-    const redirectUrl = new URL("/login", request.url);
-    redirectUrl.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(redirectUrl);
+    return appRedirect(`/login?redirectTo=${encodeURIComponent(pathname)}`, request);
   }
 
   // Role-based UI routing: artists use /artists, everyone else uses /dashboard.
@@ -82,9 +102,8 @@ export async function updateSession(request: NextRequest) {
     const target =
       isAuthRoute || isRootRoute ? homePath(role) : role === null ? null : roleRedirectPath(pathname, role);
     if (target) {
-      const redirectUrl = new URL(target, request.url);
-      if (isDashboardPath || isArtistsPath) redirectUrl.search = request.nextUrl.search;
-      const redirectResponse = NextResponse.redirect(redirectUrl);
+      const search = isDashboardPath || isArtistsPath ? request.nextUrl.search : "";
+      const redirectResponse = appRedirect(`${target}${search}`, request, Boolean(search) || isDashboardPath || isArtistsPath);
       // Keep session cookies refreshed by getUser() above; dropping them signs the user out.
       supabaseResponse.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
       return redirectResponse;
@@ -93,7 +112,7 @@ export async function updateSession(request: NextRequest) {
 
   // Redirect to login if accessing root route without authentication
   if (isRootRoute && !user) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return appRedirect("/login", request);
   }
 
   // Handle protected API routes

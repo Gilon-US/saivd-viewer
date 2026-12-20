@@ -30,8 +30,8 @@ function isCreatableRole(value: unknown): value is CreatableRole {
   return typeof value === "string" && (CREATABLE_ROLES as readonly string[]).includes(value);
 }
 
-const USER_COLUMNS = "id, numeric_user_id, display_name, email, avatar_url, role";
-const USER_COLUMNS_LEGACY = "id, display_name, email, role";
+const USER_COLUMNS = "id, numeric_user_id, display_name, email, avatar_url, role, plan, plan_ends_at";
+const USER_COLUMNS_LEGACY = "id, display_name, email, role, plan, plan_ends_at";
 
 function isMissingOptionalColumn(error: {message?: string} | null): boolean {
   const message = (error?.message ?? "").toLowerCase();
@@ -85,7 +85,11 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
-      data: data || [],
+      data: (data || []).map((row) =>
+        typeof row.email === "string" && row.email.endsWith("@accounts.saivd.invalid")
+          ? {...row, email: "Linked creator account"}
+          : row,
+      ),
       pagination: {
         page,
         limit,

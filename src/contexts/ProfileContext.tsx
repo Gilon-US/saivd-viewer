@@ -11,6 +11,8 @@ export interface Profile {
   display_name: string | null;
   qr_overlay_position: QrOverlayPosition;
   role: AppRole;
+  plan: string | null;
+  plan_ends_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -26,7 +28,7 @@ interface ProfileContextType {
   ) => Promise<void>;
 }
 
-const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
+export const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
 
 export function ProfileProvider({children}: {children: ReactNode}) {
   const {user} = useAuth();
@@ -35,6 +37,12 @@ export function ProfileProvider({children}: {children: ReactNode}) {
   const [error, setError] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
 
+  const visible = (row: Profile | null): Profile | null => {
+    const placeholderSuffix = String.fromCharCode(64,97,99,99,111,117,110,116,115,46,115,97,105,118,100,46,105,110,118,97,108,105,100);
+    if (!row?.email?.endsWith(placeholderSuffix)) return row;
+    return {...row, email: "Linked creator account"};
+  };
+
   const refreshProfile = useCallback(async () => {
     if (!user) return;
     setLoading(true);
@@ -42,7 +50,7 @@ export function ProfileProvider({children}: {children: ReactNode}) {
     try {
       const res = await fetch("/api/profile");
       const json = await res.json();
-      if (json.success) setProfile(json.data as Profile);
+      if (json.success) setProfile(visible(json.data as Profile));
       else setError(json.error);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load profile");
@@ -64,7 +72,7 @@ export function ProfileProvider({children}: {children: ReactNode}) {
           body: JSON.stringify(data),
         });
         const json = await res.json();
-        if (json.success) setProfile(json.data as Profile);
+        if (json.success) setProfile(visible(json.data as Profile));
         else {
           setError(json.error);
           throw new Error(json.error ?? "Update failed");

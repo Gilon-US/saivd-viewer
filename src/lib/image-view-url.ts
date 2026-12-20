@@ -1,6 +1,7 @@
 import {createAdminClient} from "@/utils/supabase/admin";
 import {extractKeyFromUrl, generatePresignedVideoUrl} from "@/lib/wasabi-urls";
 import {getCreatorApiOrigin} from "@/lib/creator-api-origin";
+import {LICENSE_REQUIRED, workHasLicense} from "@/lib/drm/has-license";
 
 export type ImageViewResult =
   | {ok: true; viewUrl: string}
@@ -58,6 +59,10 @@ export async function getPublicImageViewData(
   } catch (err) {
     console.error("[image-view-url] Unexpected failure:", err);
     return {ok: false, status: 500, code: "server_error", message: "Failed to load image"};
+  }
+
+  if (image && (await workHasLicense("image", image.id))) {
+    return {ok: false, status: 403, code: "license_required", message: LICENSE_REQUIRED};
   }
 
   if (!image) {
