@@ -24,12 +24,14 @@ function saveTicket(token: string, ticket: string) {
 
 export function LicenseVideo({
   token,
+  videoId,
   title,
   description,
   displayAspect,
   embedded,
 }: {
   token: string;
+  videoId: string;
   title: string;
   description: string;
   displayAspect: number | null;
@@ -39,8 +41,13 @@ export function LicenseVideo({
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [verification, setVerification] = useState<"verifying" | "verified" | "failed" | null>(null);
+  const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
   const resumeAt = useRef(0);
   const retriedRef = useRef(false);
+  const frameAspect =
+    typeof displayAspect === "number" && Number.isFinite(displayAspect) && displayAspect > 0
+      ? displayAspect
+      : null;
 
   async function openView(again: boolean) {
     setBusy(true);
@@ -61,6 +68,7 @@ export function LicenseVideo({
       if (body.ticket) saveTicket(token, body.ticket);
       setMediaUrl(body.mediaUrl);
       setVerification("verifying");
+      setVerifiedUserId(null);
       if (again) retriedRef.current = true;
     } catch {
       setMessage(visitorMessage("not_found"));
@@ -103,16 +111,31 @@ export function LicenseVideo({
         </button>
       ) : null}
       {mediaUrl ? (
-        <div className="relative min-h-[240px] flex-1">
+        <div
+          className={frameAspect ? "relative mx-auto" : "relative min-h-[240px] flex-1"}
+          style={
+            frameAspect
+              ? {
+                  aspectRatio: String(frameAspect),
+                  width: `min(100%, calc(min(78vh, 100dvh) * ${frameAspect}))`,
+                  maxHeight: "78vh",
+                }
+              : undefined
+          }>
           <VideoPlayer
             videoUrl={mediaUrl}
+            videoId={videoId}
             isOpen
             embedded
             enableFrameAnalysis
             verificationStatus={verification}
+            verifiedUserId={verifiedUserId}
             displayAspectRatio={displayAspect}
             onClose={() => undefined}
-            onVerificationComplete={(status) => setVerification(status)}
+            onVerificationComplete={(status, userId) => {
+              setVerification(status);
+              setVerifiedUserId(userId);
+            }}
           />
         </div>
       ) : null}

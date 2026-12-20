@@ -1,5 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
-import {createServiceRoleClient, dbMessage, jsonError, presentLicense, requireLinkSecret, signedInUser} from "@/lib/drm/manager";
+import {createServiceRoleClient, dbMessage, jsonError, licenseDisplayAspect, presentLicense, requireLinkSecret, signedInUser} from "@/lib/drm/manager";
 
 const COLUMNS =
   "id, owner_id, video_id, image_id, label, starts_at, ends_at, max_views, views_used, country_mode, countries, revoked_at, created_at";
@@ -16,7 +16,7 @@ export async function POST(_request: NextRequest, context: {params: Promise<{id:
   const svc = createServiceRoleClient();
   const {data: existing} = await svc.from("drm_licenses").select(COLUMNS).eq("id", id).maybeSingle();
   if (!existing || existing.owner_id !== user.id) return jsonError(404, "not_found", "License not found");
-  if (existing.revoked_at) return NextResponse.json({success: true, data: presentLicense(existing)});
+  if (existing.revoked_at) return NextResponse.json({success: true, data: presentLicense(existing, await licenseDisplayAspect(existing.video_id))});
   const {data, error} = await svc
     .from("drm_licenses")
     .update({revoked_at: new Date().toISOString()})
@@ -28,5 +28,5 @@ export async function POST(_request: NextRequest, context: {params: Promise<{id:
     const mapped = dbMessage(error?.message);
     return jsonError(mapped.status, mapped.code, mapped.message);
   }
-  return NextResponse.json({success: true, data: presentLicense(data)});
+  return NextResponse.json({success: true, data: presentLicense(data, await licenseDisplayAspect(data.video_id))});
 }

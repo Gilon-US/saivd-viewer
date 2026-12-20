@@ -219,6 +219,12 @@
   height: 100%;
   object-fit: contain;
 }
+[data-video-stage]:fullscreen video[data-sar-correct],
+[data-video-stage]:-webkit-full-screen video[data-sar-correct] {
+  object-fit: contain;
+  transform: scaleX(var(--sar-scale, 1));
+  transform-origin: center center;
+}
 
 [data-video-stage]:fullscreen .qr-logo-flip-card,
 [data-video-stage]:-webkit-full-screen .qr-logo-flip-card {

@@ -24,8 +24,13 @@ function appUrl() {
   return base;
 }
 
-function embedSnippet(kind: "video" | "image", url: string) {
-  const ratio = kind === "image" ? "1/1" : "16/9";
+function embedSnippet(kind: "video" | "image", url: string, displayAspect?: number | null) {
+  const ratio =
+    kind === "image"
+      ? "1/1"
+      : typeof displayAspect === "number" && Number.isFinite(displayAspect) && displayAspect > 0
+        ? String(displayAspect)
+        : "16/9";
   return (
     `<div style="width:100%;max-width:100%;margin:0 auto;">\n` +
     `  <iframe src="${url}"\n` +
@@ -38,7 +43,32 @@ function embedSnippet(kind: "video" | "image", url: string) {
   );
 }
 
-export function presentLicense(row: Record<string, unknown>) {
+function aspectValue(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+export async function licenseDisplayAspect(videoId: unknown): Promise<number | null> {
+  if (typeof videoId !== "string" || !videoId) return null;
+  const svc = createServiceRoleClient();
+  const {data} = await svc.from("videos").select("source_display_aspect").eq("id", videoId).maybeSingle();
+  return aspectValue(data?.source_display_aspect);
+}
+
+export async function presentLicenses(rows: Record<string, unknown>[]) {
+  const ids = [...new Set(rows.map((row) => row.video_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
+  const aspects = new Map<string, number>();
+  if (ids.length > 0) {
+    const svc = createServiceRoleClient();
+    const {data} = await svc.from("videos").select("id, source_display_aspect").in("id", ids);
+    for (const video of data || []) {
+      const aspect = aspectValue(video.source_display_aspect);
+      if (aspect && typeof video.id === "string") aspects.set(video.id, aspect);
+    }
+  }
+  return rows.map((row) => presentLicense(row, typeof row.video_id === "string" ? aspects.get(row.video_id) ?? null : null));
+}
+
+export function presentLicense(row: Record<string, unknown>, displayAspect?: number | null) {
   const token = linkToken(String(row.id));
   const link = `${appUrl()}/l/${token}`;
   const revoked = row.revoked_at != null;
@@ -63,7 +93,7 @@ export function presentLicense(row: Record<string, unknown>) {
     countries: row.countries ?? [],
     state,
     link,
-    embed: embedSnippet(kind, `${appUrl()}/embed/l/${token}`),
+    embed: embedSnippet(kind, `${appUrl()}/embed/l/${token}`, displayAspect),
   };
 }
 

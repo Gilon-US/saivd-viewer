@@ -16,5 +16,5 @@ export default async function LicenseEmbedPage({params}: {params: Promise<{token
     );
   }
   if (info.kind === "image") return <LicenseImage token={token} title={info.title} description={info.description} />;
-  return <LicenseVideo token={token} title={info.title} description={info.description} displayAspect={info.displayAspect} embedded />;
+  return <LicenseVideo token={token} videoId={info.videoId} title={info.title} description={info.description} displayAspect={info.displayAspect} embedded />;
 }

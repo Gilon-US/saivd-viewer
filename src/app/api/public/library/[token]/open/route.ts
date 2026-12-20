@@ -29,10 +29,12 @@ export async function POST(request: NextRequest, context: {params: Promise<{toke
   let key: string | null = null;
   let kind = "video";
   let duration: number | null = null;
+  let displayAspect: number | null = null;
   if (item.data.video_id) {
-    const video = await svc.from("videos").select("original_url, processed_url, duration").eq("id", item.data.video_id).maybeSingle();
+    const video = await svc.from("videos").select("original_url, processed_url, duration, source_display_aspect").eq("id", item.data.video_id).maybeSingle();
     key = resolveWatermarkedStorageKey({original_url: video.data?.original_url ?? null, processed_url: video.data?.processed_url ?? null});
     duration = video.data?.duration == null ? null : Number(video.data.duration);
+    displayAspect = typeof video.data?.source_display_aspect === "number" && video.data.source_display_aspect > 0 ? video.data.source_display_aspect : null;
   } else if (item.data.image_id) {
     kind = "image";
     const image = await svc.from("images").select("original_url, processed_url").eq("id", item.data.image_id).maybeSingle();
@@ -45,8 +47,11 @@ export async function POST(request: NextRequest, context: {params: Promise<{toke
     return publicJson({
       success: true,
       mediaUrl,
+      videoId: item.data.video_id ?? null,
+      imageId: item.data.image_id ?? null,
+      displayAspect,
       mediaUrlExpiresAt: new Date(Date.now() + lifetime * 1000).toISOString(),
-      data: {mediaUrl},
+      data: {mediaUrl, videoId: item.data.video_id ?? null, imageId: item.data.image_id ?? null, displayAspect},
     });
   } catch {
     return publicRefusal("not_found");

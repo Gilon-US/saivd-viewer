@@ -6,7 +6,9 @@ import {
   jsonError,
   ownedWork,
   premiumNow,
+  licenseDisplayAspect,
   presentLicense,
+  presentLicenses,
   readRules,
   requireLinkSecret,
   signedInUser,
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest) {
   else if (imageId) query = query.eq("image_id", imageId);
   const {data, error} = await query;
   if (error) return jsonError(500, "server_error", "Could not list licenses");
-  return NextResponse.json({success: true, data: (data || []).map((row) => presentLicense(row))});
+  return NextResponse.json({success: true, data: await presentLicenses(data || [])});
 }
 
 export async function POST(request: NextRequest) {
@@ -91,5 +93,5 @@ export async function POST(request: NextRequest) {
     revalidatePath(`/i/${work.imageId}`);
     revalidatePath(`/embed/i/${work.imageId}`);
   }
-  return NextResponse.json({success: true, data: presentLicense(data)}, {status: 201});
+  return NextResponse.json({success: true, data: presentLicense(data, await licenseDisplayAspect(data.video_id))}, {status: 201});
 }

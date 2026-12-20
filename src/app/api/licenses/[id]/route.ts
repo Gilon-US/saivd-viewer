@@ -4,6 +4,7 @@ import {
   dbMessage,
   jsonError,
   premiumNow,
+  licenseDisplayAspect,
   presentLicense,
   readRules,
   requireLinkSecret,
@@ -50,5 +51,5 @@ export async function PATCH(request: NextRequest, context: {params: Promise<{id:
     const mapped = dbMessage(error?.message);
     return jsonError(mapped.status, mapped.code, mapped.message);
   }
-  return NextResponse.json({success: true, data: presentLicense(data)});
+  return NextResponse.json({success: true, data: presentLicense(data, await licenseDisplayAspect(data.video_id))});
 }

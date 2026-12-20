@@ -273,6 +273,12 @@ export function VideoPlayer({
     codedSize.height > 0
       ? watermarkedPlaybackScaleX(codedSize.width, codedSize.height, displayAspectRatio)
       : 1;
+  const fitDisplayAspect =
+    embedded &&
+    !ssrVideo &&
+    typeof displayAspectRatio === "number" &&
+    Number.isFinite(displayAspectRatio) &&
+    displayAspectRatio > 0;
 
   useEffect(() => {
     if (!ssrVideo || !isOpen) return;
@@ -377,7 +383,9 @@ export function VideoPlayer({
               ? "relative w-full h-full"
               : isDashboardLayout
                 ? "relative mx-auto w-full max-h-[80vh] aspect-video overflow-hidden rounded-lg bg-black"
-                : "relative bg-black rounded-lg overflow-hidden"
+                : fitDisplayAspect
+                  ? "relative h-full w-full overflow-hidden rounded-lg bg-black"
+                  : "relative bg-black rounded-lg overflow-hidden"
           }>
           {!ssrVideo && (
             <video
@@ -386,15 +394,23 @@ export function VideoPlayer({
               playsInline
               crossOrigin="anonymous"
               preload={playbackPlan.preload}
+              data-sar-correct={fitDisplayAspect && playbackScaleX !== 1 ? "" : undefined}
               className={
                 embedded || isDashboardLayout
-                  ? "h-full w-full object-contain bg-black"
+                  ? fitDisplayAspect
+                    ? "h-full w-full bg-black"
+                    : "h-full w-full object-contain bg-black"
                   : "w-full aspect-video"
               }
               style={
-                isDashboardLayout && playbackScaleX !== 1
-                  ? {transform: `scaleX(${playbackScaleX})`, transformOrigin: "center center"}
-                  : undefined
+                fitDisplayAspect
+                  ? {
+                      objectFit: "fill",
+                      ["--sar-scale" as string]: String(playbackScaleX),
+                    }
+                  : isDashboardLayout && playbackScaleX !== 1
+                    ? {transform: `scaleX(${playbackScaleX})`, transformOrigin: "center center"}
+                    : undefined
               }
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={handleLoadedMetadata}

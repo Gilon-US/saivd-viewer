@@ -14,6 +14,7 @@ export async function licensePageInfo(token: string) {
     if (!video) return null;
     return {
       kind: "video" as const,
+      videoId: license.video_id as string,
       title: video.title || video.filename || "Video",
       description: video.description || "",
       displayAspect: typeof video.source_display_aspect === "number" ? video.source_display_aspect : null,
