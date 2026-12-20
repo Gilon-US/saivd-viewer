@@ -2,11 +2,10 @@
 
 import {useEffect, useMemo, useState} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, TrashIcon, XIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
-import {VideoPlayer} from "@/components/video/VideoPlayer";
-import {ImageLightbox} from "@/components/image/ImageLightbox";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
 import type {Video} from "@/components/video/VideoGrid";
 import type {ImageRecord} from "@/hooks/useImages";
@@ -117,6 +116,7 @@ const watermarkedChipClass =
   "tracking-wide text-(--saivd-steel-deep)";
 
 export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryProps) {
+  const router = useRouter();
   const {
     activeTab,
     showVideos,
@@ -466,7 +466,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   selected={selectedIds.has(video.id)}
                   onSelectedChange={(next) => toggleSelected(video.id, next)}
                   canShare={Boolean(video.processed_url)}
-                  onOpen={() => videoActions.handleVideoClick(video)}
+                  onOpen={() => router.push(`/artists/work/video/${video.id}`)}
                   onCopy={() => void videoActions.handleCopyLink(video)}
                   onDelete={() => videoActions.handleDeleteClick(video)}
                 />
@@ -483,7 +483,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   selectMode={selectMode}
                   selected={selectedIds.has(video.id)}
                   onSelectedChange={(next) => toggleSelected(video.id, next)}
-                  onExpand={() => toggleExpanded(video.id)}
+                  onExpand={() => router.push(`/artists/work/video/${video.id}`)}
                   watermarked={Boolean(video.processed_url)}
                 />
               );
@@ -497,7 +497,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                 onSelectedChange={(next) => toggleSelected(video.id, next)}
                 showCollapse={effectiveView === "compact"}
                 onCollapse={() => toggleExpanded(video.id)}
-                onPlay={() => videoActions.handleVideoClick(video)}
+                onPlay={() => router.push(`/artists/work/video/${video.id}`)}
                 onHover={() => videoActions.handleVideoHover(video)}
                 onCopy={() => void videoActions.handleCopyLink(video)}
                 onCopyEmbed={() => void videoActions.handleCopyEmbed(video.id)}
@@ -529,7 +529,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   selected={selectedIds.has(image.id)}
                   onSelectedChange={(next) => toggleSelected(image.id, next)}
                   canShare={Boolean(image.processed_url)}
-                  onOpen={() => imageActions.setLightbox(image)}
+                  onOpen={() => router.push(`/artists/work/image/${image.id}`)}
                   onCopy={() => void imageActions.handleCopyLink(image)}
                   onDelete={() => imageActions.handleDeleteClick(image)}
                 />
@@ -546,7 +546,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   selectMode={selectMode}
                   selected={selectedIds.has(image.id)}
                   onSelectedChange={(next) => toggleSelected(image.id, next)}
-                  onExpand={() => toggleExpanded(image.id)}
+                  onExpand={() => router.push(`/artists/work/image/${image.id}`)}
                   watermarked={Boolean(image.processed_url)}
                 />
               );
@@ -560,7 +560,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                 onSelectedChange={(next) => toggleSelected(image.id, next)}
                 showCollapse={effectiveView === "compact"}
                 onCollapse={() => toggleExpanded(image.id)}
-                onOpen={() => imageActions.setLightbox(image)}
+                onOpen={() => router.push(`/artists/work/image/${image.id}`)}
                 onCopy={() => void imageActions.handleCopyLink(image)}
                 onCopyEmbed={() => void imageActions.handleCopyEmbed(image.id)}
                 onDelete={() => imageActions.handleDeleteClick(image)}
@@ -586,31 +586,6 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
         onClose={imageActions.handleDeleteCancel}
         onConfirm={() => void imageActions.handleDeleteConfirm()}
       />
-
-      {videoActions.videoPlayer.videoUrl ? (
-        <VideoPlayer
-          videoUrl={videoActions.videoPlayer.videoUrl}
-          videoId={videoActions.videoPlayer.videoId}
-          onClose={videoActions.handleClosePlayer}
-          isOpen={videoActions.videoPlayer.isOpen}
-          enableFrameAnalysis={videoActions.videoPlayer.enableFrameAnalysis}
-          verificationStatus={videoActions.videoPlayer.verificationStatus}
-          verifiedUserId={videoActions.videoPlayer.verifiedUserId}
-          onVerificationComplete={videoActions.handleVerificationComplete}
-          displayAspectRatio={videoActions.videoPlayer.displayAspectRatio}
-          playbackContext="dashboard"
-        />
-      ) : null}
-
-      {imageActions.lightbox ? (
-        <ImageLightbox
-          isOpen
-          imageId={imageActions.lightbox.id}
-          filename={imageActions.lightbox.filename}
-          previewUrl={imageActions.lightbox.original_url}
-          onClose={() => imageActions.setLightbox(null)}
-        />
-      ) : null}
     </div>
   );
 }
