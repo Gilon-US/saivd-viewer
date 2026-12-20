@@ -17,14 +17,16 @@ interface ArtistsLayoutProps {
 export default function ArtistsLayout({children}: ArtistsLayoutProps) {
   const pathname = usePathname() ?? "";
   const profilePage = pathname.startsWith("/artists/profile/");
+  const workPage = pathname.startsWith("/artists/work/");
+  const fullBleed = profilePage || workPage;
 
   return (
-    <ArtistLook className={profilePage ? "min-h-screen bg-(--saivd-ice)" : "min-h-screen bg-(--saivd-white)"}>
+    <ArtistLook className={fullBleed ? "min-h-screen bg-(--saivd-ice)" : "min-h-screen bg-(--saivd-white)"}>
       <div className="flex min-h-screen flex-col" data-segment="artists">
         <ArtistHeader />
         <main
           className={
-            profilePage
+            fullBleed
               ? "w-full flex-1"
               : "mx-auto w-full max-w-[1200px] flex-1 px-(--saivd-gutter) py-6"
           }
