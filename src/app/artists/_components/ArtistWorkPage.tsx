@@ -435,8 +435,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
           {removeOpen ? (
             <div className={styles.confirm}>
               <p className={styles.placeholder}>
-                Remove {title} from the viewer? Every link to it stops working. The file stays in
-                Binding Studio.
+                {title} leaves the Library. Its links stop working. The original stays in Studio.
               </p>
               <div className={styles.actions}>
                 <OutlineButton type="button" onClick={confirmRemove} disabled={removing}>
