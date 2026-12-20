@@ -37,17 +37,16 @@ export function ArtistProfileEditor() {
   const profileHref = `/artists/profile/${ownerId ?? "me"}`;
   const displayName = profile?.display_name?.trim() || profile?.email?.trim() || "Artist";
 
-  const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [website, setWebsite] = useState("");
   const [links, setLinks] = useState<SocialLink[]>([]);
   const [ready, setReady] = useState(false);
+  const name = profile?.display_name?.trim() || "";
 
   useEffect(() => {
     if (!initialized || loading) return;
-    setName(profile?.display_name?.trim() || "");
     setReady(true);
-  }, [initialized, loading, profile?.display_name]);
+  }, [initialized, loading]);
 
   const moveLink = (index: number, direction: -1 | 1) => {
     setLinks((current) => {
@@ -101,11 +100,12 @@ export function ArtistProfileEditor() {
           <label className={styles.field}>
             <span className={styles.label}>Artist name</span>
             <input
-              className={styles.input}
+              className={`${styles.input} ${styles.inputReadOnly}`}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              readOnly
               autoComplete="name"
             />
+            <p className={styles.hint}>Your name comes from Studio.</p>
           </label>
 
           <label className={styles.field}>
