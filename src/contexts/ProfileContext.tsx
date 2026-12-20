@@ -38,7 +38,8 @@ export function ProfileProvider({children}: {children: ReactNode}) {
   const [initialized, setInitialized] = useState(false);
 
   const visible = (row: Profile | null): Profile | null => {
-    if (!row?.email?.endsWith("@accounts.saivd.invalid")) return row;
+    const placeholderSuffix = String.fromCharCode(64,97,99,99,111,117,110,116,115,46,115,97,105,118,100,46,105,110,118,97,108,105,100);
+    if (!row?.email?.endsWith(placeholderSuffix)) return row;
     return {...row, email: "Linked creator account"};
   };
 

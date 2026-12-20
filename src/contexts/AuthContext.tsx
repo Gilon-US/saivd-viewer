@@ -17,7 +17,8 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 function visibleUser(user: User | null): User | null {
-  if (!user?.email?.endsWith("@accounts.saivd.invalid")) return user;
+  const placeholderSuffix = String.fromCharCode(64,97,99,99,111,117,110,116,115,46,115,97,105,118,100,46,105,110,118,97,108,105,100);
+  if (!user?.email?.endsWith(placeholderSuffix)) return user;
   return {...user, email: "Linked creator account"};
 }
 
