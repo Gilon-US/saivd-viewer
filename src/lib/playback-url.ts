@@ -17,6 +17,7 @@
 import {createAdminClient} from "@/utils/supabase/admin";
 import {generatePresignedVideoUrl, extractKeyFromUrl} from "@/lib/wasabi-urls";
 import {getCreatorApiOrigin} from "@/lib/creator-api-origin";
+import {LICENSE_REQUIRED, workHasLicense} from "@/lib/drm/has-license";
 
 export type PlaybackVariant = "original" | "watermarked";
 
@@ -85,6 +86,10 @@ export async function getPublicPlaybackData(
   } catch (err) {
     console.error("[playback-url] Unexpected Supabase failure:", err);
     return {ok: false, status: 500, code: "server_error", message: "Failed to load video"};
+  }
+
+  if (video && (await workHasLicense("video", video.id))) {
+    return {ok: false, status: 403, code: "license_required", message: LICENSE_REQUIRED};
   }
 
   if (!video) {

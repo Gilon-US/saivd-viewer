@@ -10,12 +10,17 @@ type AuthContextType = {
   loading: boolean;
   initialized: boolean;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function visibleUser(user: User | null): User | null {
+  const placeholderSuffix = String.fromCharCode(64,97,99,99,111,117,110,116,115,46,115,97,105,118,100,46,105,110,118,97,108,105,100);
+  if (!user?.email?.endsWith(placeholderSuffix)) return user;
+  return {...user, email: "Linked creator account"};
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -36,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setSession(null);
       } else {
-        setUser(data.user);
+        setUser(visibleUser(data.user));
         setSession(data.session);
       }
     } catch (err) {
@@ -58,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Get current session
         const { data: { session: currentSession } } = await supabase.auth.getSession();
         
-        setUser(currentSession?.user || null);
+        setUser(visibleUser(currentSession?.user || null));
         setSession(currentSession);
         
         // If session exists but is close to expiry, refresh it
@@ -69,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Listen for auth changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
           (event: string, newSession: Session | null) => {
-            setUser(newSession?.user || null);
+            setUser(visibleUser(newSession?.user || null));
             setSession(newSession);
             
             // Handle token refresh events
@@ -115,12 +120,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   };
 
-  const signUp = async (email: string, password: string) => {
-    const supabase = createClient();
-    const { error } = await supabase.auth.signUp({ email, password });
-    return { error };
-  };
-
   const signOut = async () => {
     try {
       const supabase = createClient();
@@ -144,7 +143,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading, 
       initialized,
       signIn, 
-      signUp, 
       signOut,
       refreshSession 
     }}>

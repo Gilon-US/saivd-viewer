@@ -1,4 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
+import {LICENSE_REQUIRED, workHasLicense} from "@/lib/drm/has-license";
 
 const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL ?? "https://viewer.saivd.io";
@@ -29,6 +30,13 @@ export async function GET(req: NextRequest) {
   const parsed = parseSaivdUrl(url);
   if (!parsed) {
     return NextResponse.json({error: "Unsupported URL"}, {status: 404});
+  }
+
+  if (await workHasLicense(parsed.kind, parsed.id)) {
+    return NextResponse.json(
+      {success: false, error: {code: "license_required", message: LICENSE_REQUIRED}},
+      {status: 403},
+    );
   }
 
   if (parsed.kind === "image") {

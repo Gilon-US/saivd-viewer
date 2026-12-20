@@ -8,6 +8,19 @@
   SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_APP_URL,WASABI_REGION,WASABI_BUCKET_NAME"
   SECRETS_SCAN_OMIT_PATHS = ".next/**,.netlify/**,node_modules/**,docs/**,*.md"
 
+# License open requests can be cross-site on some site builders.
+[[headers]]
+  for = "/api/public/licenses/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Methods = "GET, POST, OPTIONS"
+    Access-Control-Allow-Headers = "Content-Type"
+
+[[edge_functions]]
+  function = "license-country"
+  path = "/api/public/licenses/*/open"
+
 # Allow /embed/* to be framed by any site (these URLs exist for that purpose).
 [[headers]]
   for = "/embed/*"
@@ -16,6 +29,26 @@
     # Some builders fetch the embed URL from their origin to validate previews.
     Access-Control-Allow-Origin = "*"
     Access-Control-Allow-Methods = "GET, HEAD, OPTIONS"
+
+[[headers]]
+  for = "/embed/l/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/l/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/g/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Robots-Tag = "noindex"
 
 # Forbid /v/* from being framed — force embedders to use /embed/* instead.
 # This is a control point for future analytics, rate-limiting, and per-customer

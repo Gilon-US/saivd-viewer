@@ -18,6 +18,9 @@ import packageJson from "./package.json";
 const strictModeDisabledForSession = process.env.NEXT_DISABLE_STRICT_MODE === "1";
 
 const nextConfig: NextConfig = {
+  // Next otherwise rewrites middleware Location hosts from 127.0.0.1 to localhost,
+  // which drops the Viewer session cookie on the required local host.
+  skipMiddlewareUrlNormalize: true,
   ...(process.env.USE_STANDALONE_OUTPUT === "true" ? { output: "standalone" as const } : {}),
   env: {
     NEXT_PUBLIC_APP_VERSION: packageJson.version,
@@ -56,6 +59,29 @@ const nextConfig: NextConfig = {
         headers: [
           {key: "Access-Control-Allow-Origin", value: "*"},
           {key: "Access-Control-Allow-Methods", value: "GET, HEAD, OPTIONS"},
+        ],
+      },
+      {
+        source: "/l/:path*",
+        headers: [
+          {key: "X-Frame-Options", value: "DENY"},
+          {key: "Content-Security-Policy", value: "frame-ancestors 'none'"},
+          {key: "X-Robots-Tag", value: "noindex"},
+        ],
+      },
+      {
+        source: "/g/:path*",
+        headers: [
+          {key: "X-Frame-Options", value: "DENY"},
+          {key: "Content-Security-Policy", value: "frame-ancestors 'none'"},
+          {key: "X-Robots-Tag", value: "noindex"},
+        ],
+      },
+      {
+        source: "/embed/l/:path*",
+        headers: [
+          {key: "Content-Security-Policy", value: "frame-ancestors *"},
+          {key: "X-Robots-Tag", value: "noindex"},
         ],
       },
     ];

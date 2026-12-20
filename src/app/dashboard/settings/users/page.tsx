@@ -31,6 +31,8 @@ interface AdminUserRow {
   email: string;
   display_name: string | null;
   role: string;
+  plan?: string | null;
+  plan_ends_at?: string | null;
 }
 
 type CreatableRole = "user" | "artist" | "artist_admin" | "admin" | "network";
@@ -318,7 +320,7 @@ export default function SettingsUsersPage() {
   }
 
   useEffect(() => {
-    if (!initialized || profileLoading) return;
+    if (!initialized || profileLoading || !profile) return;
     if (!isStaff) router.replace("/dashboard");
   }, [initialized, profileLoading, isStaff, router]);
 
@@ -525,6 +527,7 @@ export default function SettingsUsersPage() {
                             ) : (
                               <span className="uppercase text-xs tracking-wide">{userRow.role}</span>
                             )}
+                            {userRow.plan === "premium" ? <span className="ml-2 text-xs font-semibold">Premium</span> : null}
                           </td>
                           <td className="py-2 pr-4 text-right">
                             <div className="flex items-center justify-end gap-2">

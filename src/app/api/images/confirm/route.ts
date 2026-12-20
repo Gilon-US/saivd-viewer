@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const {key, filename, filesize, contentType} = await request.json();
+    const {key, filename, filesize, contentType, title, description} = await request.json();
     if (!key || !filename || !filesize || !contentType) {
       return NextResponse.json(
         {success: false, error: {code: "validation_error", message: "Missing required fields"}},
@@ -65,6 +65,8 @@ export async function POST(request: NextRequest) {
         file_size: filesize,
         content_type: contentType,
         original_url: key,
+        title: typeof title === "string" ? title : null,
+        description: typeof description === "string" ? description : null,
         status: "uploaded",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),

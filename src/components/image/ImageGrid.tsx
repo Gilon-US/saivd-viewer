@@ -14,6 +14,10 @@ import {DeleteConfirmDialog} from "@/components/video/DeleteConfirmDialog";
 import {ImageLightbox} from "./ImageLightbox";
 import {useImageActions} from "@/hooks/useImageActions";
 import type {ImageRecord} from "@/hooks/useImages";
+import type {ReactNode} from "react";
+import {LicenseControls} from "@/components/license/LicenseButton";
+import {LibraryToggle} from "@/components/library/LibraryToggle";
+import {useLicenses} from "@/hooks/useLicenses";
 
 type ImageGridProps = {
   images: ImageRecord[];
@@ -23,6 +27,31 @@ type ImageGridProps = {
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
 };
+
+function ImageShareItems({
+  image,
+  onCopyLink,
+  onCopyEmbed,
+  licenseItem,
+}: {
+  image: ImageRecord;
+  onCopyLink: (image: ImageRecord) => void;
+  onCopyEmbed: (imageId: string) => void;
+  licenseItem: ReactNode;
+}) {
+  const {licensed} = useLicenses("image", image.id);
+  return (
+    <>
+      {licensed ? null : (
+        <>
+          <DropdownMenuItem onClick={() => void onCopyLink(image)}>Copy share link</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void onCopyEmbed(image.id)}>Copy embed code</DropdownMenuItem>
+        </>
+      )}
+      {licenseItem}
+    </>
+  );
+}
 
 export function ImageGrid({
   images,
@@ -94,31 +123,37 @@ export function ImageGrid({
                   <h3 className="font-medium text-lg truncate max-w-[240px]" title={image.filename}>
                     {image.filename}
                   </h3>
+                  {image.description ? <p className="text-sm text-gray-600">{image.description}</p> : null}
+                  <LibraryToggle kind="image" workId={image.id} />
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Uploaded {new Date(image.created_at).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                        title={`Share "${image.filename}"`}
-                        aria-label="Share image">
-                        <LinkIcon className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => void handleCopyLink(image)}>
-                        Copy share link
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => void handleCopyEmbed(image.id)}>
-                        Copy embed code
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <LicenseControls kind="image" workId={image.id} title={image.filename}>
+                    {(licenseItem) => (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                            title={`Share "${image.filename}"`}
+                            aria-label="Share image">
+                            <LinkIcon className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <ImageShareItems
+                            image={image}
+                            onCopyLink={handleCopyLink}
+                            onCopyEmbed={handleCopyEmbed}
+                            licenseItem={licenseItem}
+                          />
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </LicenseControls>
                   <Button
                     variant="ghost"
                     size="icon"

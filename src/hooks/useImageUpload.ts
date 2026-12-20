@@ -1,4 +1,5 @@
 import {useToast} from "@/hooks/useToast";
+import {saivdFileMeta} from "@/lib/open-saivd-file";
 
 export type ImageUploadResult = {
   id: string;
@@ -11,7 +12,7 @@ export type ImageUploadResult = {
 export function useImageUpload() {
   const {toast} = useToast();
 
-  const uploadImage = async (file: File): Promise<ImageUploadResult> => {
+  const uploadImage = async (file: File, options?: {title?: string | null; description?: string | null}): Promise<ImageUploadResult> => {
     const abortController = new AbortController();
 
     try {
@@ -46,6 +47,8 @@ export function useImageUpload() {
           filename: file.name,
           filesize: file.size,
           contentType: file.type,
+          title: options?.title ?? saivdFileMeta(file)?.title ?? null,
+          description: options?.description ?? saivdFileMeta(file)?.description ?? null,
         }),
         credentials: "include",
         signal: abortController.signal,

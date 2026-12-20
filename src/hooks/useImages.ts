@@ -4,6 +4,7 @@ export type ImageRecord = {
   id: string;
   user_id: string;
   filename: string;
+  description?: string | null;
   original_url: string | null;
   processed_url: string | null;
   file_size: number | null;

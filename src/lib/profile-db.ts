@@ -2,9 +2,9 @@ import {DEFAULT_QR_OVERLAY_POSITION} from "@/lib/presentation-qr/position";
 import {createServiceRoleClient} from "@/utils/supabase/admin";
 
 export const PROFILE_COLUMNS_WITH_QR =
-  "id, email, display_name, qr_overlay_position, role, created_at, updated_at";
+  "id, email, display_name, qr_overlay_position, role, plan, plan_ends_at, created_at, updated_at";
 
-export const PROFILE_COLUMNS_LEGACY = "id, email, display_name, role, created_at, updated_at";
+export const PROFILE_COLUMNS_LEGACY = "id, email, display_name, role, plan, plan_ends_at, created_at, updated_at";
 
 export type ProfileRow = {
   id: string;
@@ -12,6 +12,8 @@ export type ProfileRow = {
   display_name: string | null;
   qr_overlay_position: string;
   role: string;
+  plan: string | null;
+  plan_ends_at: string | null;
   created_at: string;
   updated_at: string;
 };
