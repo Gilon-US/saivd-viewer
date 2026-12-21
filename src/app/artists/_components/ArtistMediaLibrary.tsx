@@ -15,6 +15,7 @@ import {useImageActions} from "@/hooks/useImageActions";
 import {cn} from "@/lib/utils";
 import {OutlineButton} from "./ArtistButton";
 import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
+import {ArtistEyebrow} from "./ArtistEyebrow";
 import {
   ArtistLibraryToolbar,
   libraryToolbarStyles as toolbarStyles,
@@ -256,10 +257,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
 
       <div className={layoutStyles.hero}>
         <div className={layoutStyles.heroMain}>
-          <p className={layoutStyles.eyebrow}>
-            <span className={layoutStyles.eyebrowMark} aria-hidden />
-            Library
-          </p>
+          <ArtistEyebrow>Library</ArtistEyebrow>
           <h1 className={layoutStyles.title} aria-label="Ready to publish, license and share.">
             <span className={layoutStyles.titleDefault} aria-hidden="true">
               <span className={layoutStyles.titleLine}>Ready to publish,</span>

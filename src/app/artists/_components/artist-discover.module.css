@@ -15,7 +15,7 @@
 }
 
 .hubHero {
-  padding: clamp(40px, 7vw, 80px) 0 clamp(32px, 5vw, 56px);
+  padding: 24px 0 clamp(32px, 5vw, 56px);
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -30,36 +30,6 @@
   gap: 18px;
   flex: 1 1 420px;
   min-width: 0;
-}
-
-.eyebrow,
-.eyebrowOnDark {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-family: var(--saivd-font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.eyebrow {
-  color: var(--saivd-steel-blue);
-}
-
-.eyebrowOnDark {
-  color: var(--saivd-lime);
-}
-
-.eyebrow::before,
-.eyebrowOnDark::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  background: var(--saivd-lime);
-  flex-shrink: 0;
 }
 
 .h1 {

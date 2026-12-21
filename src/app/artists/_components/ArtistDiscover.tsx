@@ -8,6 +8,7 @@
 
 import {useState} from "react";
 import Link from "next/link";
+import {ArtistEyebrow} from "./ArtistEyebrow";
 import {SaivdStamp} from "./SaivdStamp";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-discover.module.css";
@@ -87,7 +88,7 @@ export function ArtistDiscover() {
         <div className={styles.container}>
           <div className={styles.hubHero}>
             <div className={styles.heroCopy}>
-              <p className={styles.eyebrowOnDark}>{c.eyebrow}</p>
+              <ArtistEyebrow tone="dark">{c.eyebrow}</ArtistEyebrow>
               <h1 className={styles.h1}>
                 {c.title} <span className={styles.hlOnDark}>{c.titleHighlight}</span>
               </h1>
@@ -168,7 +169,7 @@ export function ArtistDiscover() {
           <div className={styles.joinBand}>
             <SaivdStamp size={64} />
             <div className={styles.joinCopy}>
-              <p className={styles.eyebrow}>{c.forArtists}</p>
+              <ArtistEyebrow>{c.forArtists}</ArtistEyebrow>
               <h2 className={styles.h2}>
                 {c.joinTitle} <span className={styles.hl}>{c.joinHighlight}</span>
               </h2>
@@ -179,7 +180,7 @@ export function ArtistDiscover() {
             </Link>
           </div>
           <div className={styles.reach}>
-            <p className={styles.eyebrow}>{c.reachEyebrow}</p>
+            <ArtistEyebrow>{c.reachEyebrow}</ArtistEyebrow>
             <h3 className={styles.h3}>
               {c.reachTitle} <span className={styles.hl}>{c.reachHighlight}</span>
             </h3>

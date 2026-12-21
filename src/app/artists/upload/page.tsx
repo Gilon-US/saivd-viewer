@@ -5,6 +5,7 @@ import {useRouter} from "next/navigation";
 import {LibraryUploader, type LibraryUploadResult} from "@/components/media/LibraryUploader";
 import {extractClaimToken} from "@/lib/claim-link";
 import {LimeButton, OutlineButton} from "../_components/ArtistButton";
+import {ArtistEyebrow} from "../_components/ArtistEyebrow";
 import styles from "../_components/artist-claim.module.css";
 
 export default function ArtistUploadPage() {
@@ -31,10 +32,7 @@ export default function ArtistUploadPage() {
     return (
       <div className={styles.page}>
         <div className={styles.hero}>
-          <p className={styles.eyebrow}>
-            <span className={styles.eyebrowMark} aria-hidden />
-            Library
-          </p>
+          <ArtistEyebrow>Library</ArtistEyebrow>
           <h1 className={styles.title}>Bring a piece over</h1>
         </div>
         <div className={styles.card}>
@@ -63,10 +61,7 @@ export default function ArtistUploadPage() {
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <p className={styles.eyebrow}>
-          <span className={styles.eyebrowMark} aria-hidden />
-          Library
-        </p>
+        <ArtistEyebrow>Library</ArtistEyebrow>
         <h1 className={styles.title}>Bring a piece over</h1>
         <p className={styles.intro}>
           Paste the one-time link from Studio. The watermarked copy comes over. The unwatermarked file
