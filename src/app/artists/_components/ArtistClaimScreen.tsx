@@ -1,6 +1,7 @@
 "use client";
 
 import {LimeButton, OutlineButton} from "./ArtistButton";
+import {ArtistEyebrow} from "./ArtistEyebrow";
 import styles from "./artist-claim.module.css";
 
 export type ArtistClaimKind = "video" | "image";
@@ -59,10 +60,7 @@ export function ArtistClaimScreen({
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <p className={styles.eyebrow}>
-          <span className={styles.eyebrowMark} aria-hidden />
-          Library
-        </p>
+        <ArtistEyebrow>Library</ArtistEyebrow>
         <h1 className={styles.title}>Add to Library</h1>
         <p className={styles.intro}>
           This piece comes over from Studio. The unwatermarked file stays in Studio.

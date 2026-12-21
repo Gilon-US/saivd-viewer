@@ -9,6 +9,7 @@ import {
 import {usePreferencesForm} from "@/hooks/usePreferencesForm";
 import {useProfile} from "@/contexts/ProfileContext";
 import {LimeButton, OutlineButton} from "../_components/ArtistButton";
+import {ArtistEyebrow} from "../_components/ArtistEyebrow";
 import styles from "../_components/artist-preferences.module.css";
 
 const SAVE_FAILED = "Couldn't save just now. Your settings are unchanged.";
@@ -46,10 +47,7 @@ export default function ArtistPreferencesPage() {
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <p className={styles.eyebrow}>
-          <span className={styles.eyebrowMark} aria-hidden />
-          Library
-        </p>
+        <ArtistEyebrow>Library</ArtistEyebrow>
         <h1 className={styles.title}>Preferences</h1>
         <p className={styles.intro}>Choose where the presentation QR sits.</p>
       </div>

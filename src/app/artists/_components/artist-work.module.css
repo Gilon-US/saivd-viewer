@@ -4,7 +4,7 @@
 }
 
 .container {
-  max-width: 1080px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 var(--saivd-gutter);
 }
@@ -12,7 +12,7 @@
 .head {
   background: var(--saivd-steel-deep);
   color: var(--saivd-mist-100);
-  padding: 22px 0 26px;
+  padding: 24px 0 26px;
 }
 
 .crumb {
@@ -49,16 +49,6 @@
 .headText {
   min-width: 0;
   flex: 1;
-}
-
-.eyebrow {
-  margin: 0 0 8px;
-  font-family: var(--saivd-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--saivd-lime);
 }
 
 .title {
@@ -158,12 +148,6 @@
 
 .cardEyebrow {
   margin: 0 0 14px;
-  font-family: var(--saivd-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--saivd-steel-blue);
 }
 
 .facts {
