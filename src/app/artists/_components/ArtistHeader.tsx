@@ -29,6 +29,7 @@ const c = {
   dashboard: "Studio",
   library: "Library",
   profile: "Profile",
+  preferences: "Preferences",
   settings: "Settings",
   startBinding: "Start binding",
   homeLabel: "Saivd for Artists home",
@@ -69,7 +70,8 @@ export function ArtistHeader() {
   const accountName = profile?.display_name ?? user?.email ?? "";
   const accountEmail = profile?.display_name ? (profile.email ?? user?.email) : null;
   const profileHref = `/artists/profile/${profile?.id ?? user?.id ?? "me"}`;
-  const settingsHref = isStaff ? "/artists/settings" : "/artists/preferences";
+  const preferencesHref = "/artists/preferences";
+  const settingsHref = "/artists/settings";
 
   useEffect(() => {
     setMenuOpen(false);
@@ -160,14 +162,26 @@ export function ArtistHeader() {
               </button>
               {accountOpen ? (
                 <div id={accountMenuId} className={styles.navAccountMenu} role="menu">
-                  <Link
-                    href={settingsHref}
-                    className={styles.navAccountMenuItem}
-                    role="menuitem"
-                    onClick={() => setAccountOpen(false)}
-                  >
-                    {c.settings}
-                  </Link>
+                  {signedIn ? (
+                    <Link
+                      href={preferencesHref}
+                      className={styles.navAccountMenuItem}
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      {c.preferences}
+                    </Link>
+                  ) : null}
+                  {isStaff ? (
+                    <Link
+                      href={settingsHref}
+                      className={styles.navAccountMenuItem}
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      {c.settings}
+                    </Link>
+                  ) : null}
                   <div className={styles.navAccountMenuLogout} role="none">
                     <LogoutButton
                       variant="ghost"
@@ -246,14 +260,26 @@ export function ArtistHeader() {
                   {accountEmail ? (
                     <span className={styles.navAccountEmail}>{accountEmail}</span>
                   ) : null}
-                  <Link
-                    href={settingsHref}
-                    className={styles.navLink}
-                    role="menuitem"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    {c.settings}
-                  </Link>
+                  {signedIn ? (
+                    <Link
+                      href={preferencesHref}
+                      className={styles.navLink}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {c.preferences}
+                    </Link>
+                  ) : null}
+                  {isStaff ? (
+                    <Link
+                      href={settingsHref}
+                      className={styles.navLink}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {c.settings}
+                    </Link>
+                  ) : null}
                   <LogoutButton
                     variant="ghost"
                     size="sm"
