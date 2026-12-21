@@ -11,6 +11,9 @@ import {ArtistPhoto} from "./ArtistPhoto";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-profile.module.css";
 
+const STUDIO_URL = "https://creator.saivd.io/artists/dashboard";
+const CREATOR_EDIT_PROFILE_HREF = `${new URL(STUDIO_URL).origin}/artists/profile/edit`;
+
 const PAGE_SIZES = [10, 20, 50] as const;
 type PageSize = (typeof PAGE_SIZES)[number];
 type ProfileTab = "videos" | "images" | "about";
@@ -564,9 +567,9 @@ export function ArtistProfile({handle}: {handle: string}) {
                 {isOwner ? (
                   <div className={styles.actionRow}>
                     <span className={styles.actionSpacer} aria-hidden />
-                    <Link href="/artists/profile/edit" className={`${styles.btn} ${styles.btnGhost}`}>
+                    <a href={CREATOR_EDIT_PROFILE_HREF} className={`${styles.btn} ${styles.btnGhost}`}>
                       Edit profile
-                    </Link>
+                    </a>
                   </div>
                 ) : null}
                 {previewNote ? (
