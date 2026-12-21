@@ -14,6 +14,7 @@ import {useVideoActions} from "@/hooks/useVideoActions";
 import {VideoPlayer} from "@/components/video/VideoPlayer";
 import type {Video} from "@/components/video/VideoGrid";
 import {LimeButton, OutlineButton} from "./ArtistButton";
+import {ArtistEyebrow} from "./ArtistEyebrow";
 import {PreviewLine} from "./PreviewLine";
 import {SaivdStamp} from "./SaivdStamp";
 import styles from "./artist-work.module.css";
@@ -269,6 +270,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
     <div className={styles.page}>
       <header className={styles.head}>
         <div className={styles.container}>
+          <ArtistEyebrow tone="dark">On record with Saivd</ArtistEyebrow>
           <p className={styles.crumb}>
             <Link href={libraryHref}>Library</Link>
             {" / "}
@@ -282,7 +284,6 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
               <SaivdStamp size={72} />
             </span>
             <div className={styles.headText}>
-              <p className={styles.eyebrow}>On record with Saivd</p>
               <h1 className={styles.title}>{title}</h1>
               <p className={styles.seal}>Sealed by {artist} on {sealDate}</p>
               <p className={styles.seal}>Exact match to the sealed original</p>
@@ -345,7 +346,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
         </section>
 
         <section className={styles.card}>
-          <p className={styles.cardEyebrow}>Seal record</p>
+          <ArtistEyebrow className={styles.cardEyebrow}>Seal record</ArtistEyebrow>
           <dl className={styles.facts}>
             <div className={styles.fact}>
               <dt>Sealed by</dt>
@@ -370,7 +371,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
         </section>
 
         <section className={styles.card}>
-          <p className={styles.cardEyebrow}>Links to this piece</p>
+          <ArtistEyebrow className={styles.cardEyebrow}>Links to this piece</ArtistEyebrow>
           {licenseState.error ? <p className={styles.placeholder}>{licenseState.error}</p> : null}
           {licenseState.licenses.length === 0 && !licenseState.error ? (
             <p className={styles.placeholder}>No links to this piece yet.</p>

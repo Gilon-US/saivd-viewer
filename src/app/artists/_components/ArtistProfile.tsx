@@ -2,7 +2,6 @@
 
 import {useEffect, useMemo, useRef, useState} from "react";
 import Link from "next/link";
-import {ChevronLeftIcon, ChevronRightIcon, ImageIcon, PlayIcon} from "lucide-react";
 import {useAuth} from "@/contexts/AuthContext";
 import {useProfile} from "@/contexts/ProfileContext";
 import {useImages, type ImageRecord} from "@/hooks/useImages";
@@ -10,84 +9,106 @@ import {useVideos} from "@/hooks/useVideos";
 import type {Video} from "@/components/video/VideoGrid";
 import {ArtistPhoto} from "./ArtistPhoto";
 import {SaivdMark} from "./SaivdWordmark";
-import {
-  knownAspect,
-  knownAspectFromDimensions,
-  useThumbAspect,
-} from "./libraryThumbAspect";
 import styles from "./artist-profile.module.css";
 
-const PAGE_SIZE = 20;
-const FETCH_LIMIT = 100;
-
-type ProfileTab = "videos" | "images";
+const PAGE_SIZES = [10, 20, 50] as const;
+type PageSize = (typeof PAGE_SIZES)[number];
+type ProfileTab = "videos" | "images" | "about";
 type SortOption = "newest" | "oldest" | "title";
-type SizedImage = ImageRecord & {width?: number | null; height?: number | null};
 
-function useAllLibraryVideos() {
-  const [page, setPage] = useState(1);
-  const {videos, isLoading, error, pagination} = useVideos({
-    page,
-    limit: FETCH_LIMIT,
-    sortBy: "upload_date",
-    sortOrder: "desc",
-  });
-  const [all, setAll] = useState<Video[]>([]);
-  const [ready, setReady] = useState(false);
-  const sawLoad = useRef(false);
+type SocialLink = {
+  key: string;
+  label: string;
+  href: string;
+  icon: "instagram" | "youtube" | "tiktok" | "globe";
+};
 
-  useEffect(() => {
-    if (isLoading) {
-      sawLoad.current = true;
-      return;
-    }
-    if (!sawLoad.current) return;
-    if (error) {
-      setReady(true);
-      return;
-    }
-    setAll((prev) => {
-      const base = page === 1 ? [] : prev;
-      const seen = new Set(base.map((item) => item.id));
-      return [...base, ...videos.filter((item) => !seen.has(item.id))];
-    });
-    if (pagination.totalPages > page) setPage((current) => current + 1);
-    else setReady(true);
-  }, [error, isLoading, page, pagination.totalPages, videos]);
+type WorkTile = {
+  id: string;
+  kind: "video" | "image";
+  title: string;
+  thumbSrc: string | null;
+  durationLabel: string | null;
+  sortDate: string;
+};
 
-  return {videos: all, isLoading: !ready, error};
+type VideoExtras = Video & {
+  title?: string | null;
+  duration?: number | null;
+};
+
+type ImageExtras = ImageRecord & {
+  title?: string | null;
+};
+
+function trimUrl(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
 }
 
-function useAllLibraryImages() {
-  const [page, setPage] = useState(1);
-  const {images, isLoading, error, pagination} = useImages({page, limit: FETCH_LIMIT});
-  const [all, setAll] = useState<SizedImage[]>([]);
-  const [ready, setReady] = useState(false);
-  const sawLoad = useRef(false);
+function profileText(profile: object | null, key: string): string | null {
+  if (!profile || !(key in profile)) return null;
+  const value = (profile as Record<string, unknown>)[key];
+  return typeof value === "string" ? trimUrl(value) : null;
+}
 
-  useEffect(() => {
-    if (isLoading) {
-      sawLoad.current = true;
-      return;
-    }
-    if (!sawLoad.current) return;
-    if (error) {
-      setReady(true);
-      return;
-    }
-    setAll((prev) => {
-      const base = page === 1 ? [] : prev;
-      const seen = new Set(base.map((item) => item.id));
-      return [...base, ...(images as SizedImage[]).filter((item) => !seen.has(item.id))];
-    });
-    if (pagination.totalPages > page) setPage((current) => current + 1);
-    else setReady(true);
-  }, [error, images, isLoading, page, pagination.totalPages]);
+function firstNameFrom(displayName: string): string {
+  return displayName.trim().split(/\s+/).filter(Boolean)[0] || displayName;
+}
 
-  return {images: all, isLoading: !ready, error};
+function firstSentence(bio: string | null): string | null {
+  if (!bio) return null;
+  const cleaned = bio.replace(/\s+/g, " ").trim();
+  if (!cleaned) return null;
+  const endPunct = /[.!?](?=\s+|$)/g;
+  let match: RegExpExecArray | null;
+  while ((match = endPunct.exec(cleaned)) !== null) {
+    const i = match.index;
+    const prev = i > 0 ? cleaned[i - 1] : "";
+    const beforePrev = i > 1 ? cleaned[i - 2] : " ";
+    if (/[A-Za-z]/.test(prev) && !/[A-Za-z]/.test(beforePrev)) continue;
+    const sentence = cleaned.slice(0, i + 1).trim();
+    if (sentence.length < 12) continue;
+    return sentence.length > 280 ? `${sentence.slice(0, 277).trimEnd()}…` : sentence;
+  }
+  if (cleaned.length <= 160) return cleaned;
+  return `${cleaned.slice(0, 157).trimEnd()}…`;
+}
+
+function restOfBio(bio: string, lead: string): string {
+  const full = bio.replace(/\s+/g, " ").trim();
+  if (full.startsWith(lead)) return full.slice(lead.length).trim();
+  return full === lead ? "" : full;
+}
+
+function displayTitle(item: {filename: string; title?: string | null}): string {
+  const fromField = item.title?.trim();
+  if (fromField) return fromField;
+  const trimmed = item.filename.trim();
+  const lastDot = trimmed.lastIndexOf(".");
+  if (lastDot > 0 && lastDot < trimmed.length - 1) return trimmed.slice(0, lastDot);
+  return trimmed;
+}
+
+function titleSortKey(title: string): string {
+  return title.trim().toLocaleLowerCase();
+}
+
+function formatDurationSeconds(seconds: number | null | undefined): string | null {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return null;
+  const total = Math.round(seconds);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    const mins = m % 60;
+    return `${h}:${String(mins).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 function videoThumb(video: Video): string | null {
+  if (video.processed_thumbnail_url) return video.processed_thumbnail_url;
   if (video.preview_thumbnail_data) return video.preview_thumbnail_data;
   if (
     video.original_thumbnail_url &&
@@ -98,11 +119,26 @@ function videoThumb(video: Video): string | null {
   return null;
 }
 
-function titleKey(name: string) {
-  return name.trim().toLocaleLowerCase();
+function imageThumb(image: ImageRecord): string | null {
+  return image.processed_url || image.original_url || null;
 }
 
-function IdCheckedPill() {
+function IdCheckMark() {
+  return (
+    <svg className={styles.idCheck} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M3.2 8.2l3.1 3.1 6.5-6.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function IdCheckedPreviewPill() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
 
@@ -134,17 +170,11 @@ function IdCheckedPill() {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg className={styles.idCheck} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path
-            d="M3.2 8.2l3.1 3.1 6.5-6.6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <IdCheckMark />
         ID checked
+        <span className={styles.idInfo} aria-hidden="true">
+          i
+        </span>
       </button>
       {open ? (
         <span className={styles.idPop} role="note">
@@ -157,39 +187,138 @@ function IdCheckedPill() {
   );
 }
 
-function ProfileTile({
-  href,
-  title,
-  thumbSrc,
-  thumbAspect,
-  kind,
-}: {
-  href: string;
-  title: string;
-  thumbSrc: string | null;
-  thumbAspect?: number | null;
-  kind: "video" | "image";
-}) {
-  const thumb = useThumbAspect(thumbAspect);
+function PlayKindIcon() {
   return (
-    <Link href={href} className={styles.tile}>
-      <span className={styles.media} style={thumb.style}>
-        {thumbSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbSrc} alt="" loading="lazy" onLoad={thumb.onImgLoad} />
-        ) : (
-          <span className="flex h-full items-center justify-center text-[10px] text-(--saivd-slate-600)">
-            No preview
-          </span>
-        )}
-        <span className={styles.kind} aria-hidden="true">
-          {kind === "video" ? <PlayIcon className="size-3.5" /> : <ImageIcon className="size-3.5" />}
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <path d="M5 3v10l8.5-5z" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function ImageKindIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="#fff" strokeWidth="1.5" />
+      <path
+        d="M3.5 11.5l3-3 2 2 1.5-1.5 2.5 2.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.3"
+      />
+    </svg>
+  );
+}
+
+function PlatformIcon({kind}: {kind: SocialLink["icon"]}) {
+  if (kind === "instagram") {
+    return (
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+        <rect x="2" y="2" width="12" height="12" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="8" cy="8" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="11.6" cy="4.4" r="0.9" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (kind === "youtube") {
+    return (
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+        <rect x="1" y="3.2" width="14" height="9.6" rx="3" fill="currentColor" />
+        <path d="M6.6 5.7v4.6L10.6 8z" fill="#0f2e3f" />
+      </svg>
+    );
+  }
+  if (kind === "tiktok") {
+    return (
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+        <path
+          d="M8.6 1.5h2.2c.2 1.7 1.3 2.9 3 3.1v2.2c-1.1 0-2.1-.3-3-.9v4.4a3.6 3.6 0 1 1-3.6-3.6h.4v2.3h-.4a1.3 1.3 0 1 0 1.4 1.3V1.5z"
+          fill="currentColor"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <ellipse cx="8" cy="8" rx="2.6" ry="6" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M2 8h12" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function ProfilePagination({
+  page,
+  totalPages,
+  total,
+  pageSize,
+  itemLabel,
+  itemLabelPlural,
+  disabled,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  page: number;
+  totalPages: number;
+  total: number;
+  pageSize: PageSize;
+  itemLabel: string;
+  itemLabelPlural: string;
+  disabled?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: PageSize) => void;
+}) {
+  if (total <= 0) return null;
+  const safeTotalPages = Math.max(1, totalPages || 1);
+  const safePage = Math.min(Math.max(1, page), safeTotalPages);
+  const rangeStart = (safePage - 1) * pageSize + 1;
+  const rangeEnd = Math.min(safePage * pageSize, total);
+  const label = total === 1 ? itemLabel : itemLabelPlural;
+
+  return (
+    <div className={styles.pager} role="navigation" aria-label="Profile pages">
+      <div className={styles.pagerMeta}>
+        <span>
+          {rangeStart}–{rangeEnd} of {total} {label}
         </span>
-      </span>
-      <span className={styles.tileTitle} title={title}>
-        {title}
-      </span>
-    </Link>
+        <label>
+          <span className={styles.visuallyHidden}>Items per page</span>
+          <select
+            className={styles.pagerSizeSelect}
+            value={pageSize}
+            disabled={disabled}
+            aria-label="Items per page"
+            title="Items per page"
+            onChange={(e) => onPageSizeChange(Number(e.target.value) as PageSize)}
+          >
+            {PAGE_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size} per page
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className={styles.pagerNav}>
+        <button
+          type="button"
+          className={styles.pagerBtn}
+          disabled={disabled || safePage <= 1}
+          aria-label="Previous page"
+          onClick={() => onPageChange(safePage - 1)}
+        >
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button
+          type="button"
+          className={styles.pagerBtn}
+          disabled={disabled || safePage >= safeTotalPages}
+          aria-label="Next page"
+          onClick={() => onPageChange(safePage + 1)}
+        >
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -200,87 +329,176 @@ export function ArtistProfile({handle}: {handle: string}) {
   const isOwner = Boolean(ownerId && (handle === ownerId || handle === "me"));
 
   const [tab, setTab] = useState<ProfileTab>("videos");
+  const [pageSize, setPageSize] = useState<PageSize>(20);
+  const [videoPage, setVideoPage] = useState(1);
+  const [imagePage, setImagePage] = useState(1);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortOption>("newest");
-  const [page, setPage] = useState(1);
   const [previewNote, setPreviewNote] = useState(false);
+  const [sawVideosLoad, setSawVideosLoad] = useState(false);
+  const [sawImagesLoad, setSawImagesLoad] = useState(false);
+  const manualTab = useRef(false);
+
+  const videoSortOrder = sort === "oldest" ? "asc" : "desc";
   const {
     videos,
     isLoading: videosLoading,
     error: videosError,
-  } = useAllLibraryVideos();
+    pagination: videosPagination,
+  } = useVideos({
+    page: videoPage,
+    limit: pageSize,
+    sortBy: "upload_date",
+    sortOrder: videoSortOrder,
+  });
   const {
     images,
     isLoading: imagesLoading,
     error: imagesError,
-  } = useAllLibraryImages();
+    pagination: imagesPagination,
+  } = useImages({page: imagePage, limit: pageSize});
 
   const displayName = profile?.display_name?.trim() || profile?.email?.trim() || "Artist";
-  const first = displayName.split(/\s+/).filter(Boolean)[0] || displayName;
+  const first = firstNameFrom(displayName);
+  const avatarSrc = profileText(profile, "avatar_url") || profileText(profile, "photo");
+  const bio = profileText(profile, "bio");
+  const shortBio = firstSentence(bio);
+  const aboutRest = bio && shortBio ? restOfBio(bio, shortBio) : "";
+  const showAboutTab = Boolean(bio && shortBio && aboutRest.length > 0);
+  const website = profileText(profile, "website_url");
 
-  const videoItems = useMemo(() => {
-    const rows = videos.map((video) => ({
-      id: video.id,
-      title: video.filename,
-      date: video.upload_date,
-      thumbSrc: videoThumb(video),
-      thumbAspect: knownAspect(video.source_display_aspect),
-    }));
-    const q = query.trim().toLocaleLowerCase();
-    const filtered = q ? rows.filter((row) => row.title.toLocaleLowerCase().includes(q)) : rows;
-    return [...filtered].sort((a, b) => {
-      if (sort === "title") return titleKey(a.title).localeCompare(titleKey(b.title));
-      const delta = a.date.localeCompare(b.date);
-      return sort === "oldest" ? delta : -delta;
+  const socials = useMemo(() => {
+    const links: SocialLink[] = [];
+    const pairs: {key: string; label: string; href: string | null; icon: SocialLink["icon"]}[] = [
+      {key: "instagram", label: "Instagram", href: profileText(profile, "instagram_url"), icon: "instagram"},
+      {key: "youtube", label: "YouTube", href: profileText(profile, "youtube_url"), icon: "youtube"},
+      {key: "tiktok", label: "TikTok", href: profileText(profile, "tiktok_url"), icon: "tiktok"},
+      {key: "x", label: "X", href: profileText(profile, "twitter_url"), icon: "globe"},
+      {key: "facebook", label: "Facebook", href: profileText(profile, "facebook_url"), icon: "globe"},
+    ];
+    for (const pair of pairs) {
+      if (pair.href) links.push({key: pair.key, label: pair.label, href: pair.href, icon: pair.icon});
+    }
+    if (website) links.push({key: "website", label: "Website", href: website, icon: "globe"});
+    return links;
+  }, [profile, website]);
+
+  const videoTiles = useMemo((): WorkTile[] => {
+    const mapped = videos.map((video) => {
+      const extras = video as VideoExtras;
+      return {
+        id: video.id,
+        kind: "video" as const,
+        title: displayTitle(extras),
+        thumbSrc: videoThumb(video),
+        durationLabel: formatDurationSeconds(extras.duration),
+        sortDate: video.upload_date || "",
+      };
     });
-  }, [videos, query, sort]);
+    if (sort === "title") {
+      return [...mapped].sort((a, b) => titleSortKey(a.title).localeCompare(titleSortKey(b.title)));
+    }
+    return mapped;
+  }, [videos, sort]);
 
-  const imageItems = useMemo(() => {
-    const rows = images.map((image) => ({
+  const imageTiles = useMemo((): WorkTile[] => {
+    let mapped = images.map((image) => ({
       id: image.id,
-      title: image.filename,
-      date: image.created_at,
-      thumbSrc: image.original_url,
-      thumbAspect: knownAspectFromDimensions(image.width, image.height),
+      kind: "image" as const,
+      title: displayTitle(image as ImageExtras),
+      thumbSrc: imageThumb(image),
+      durationLabel: null,
+      sortDate: image.created_at || "",
     }));
-    const q = query.trim().toLocaleLowerCase();
-    const filtered = q ? rows.filter((row) => row.title.toLocaleLowerCase().includes(q)) : rows;
-    return [...filtered].sort((a, b) => {
-      if (sort === "title") return titleKey(a.title).localeCompare(titleKey(b.title));
-      const delta = a.date.localeCompare(b.date);
-      return sort === "oldest" ? delta : -delta;
-    });
-  }, [images, query, sort]);
+    if (sort === "title") {
+      mapped = [...mapped].sort((a, b) => titleSortKey(a.title).localeCompare(titleSortKey(b.title)));
+    } else if (sort === "oldest") {
+      mapped = [...mapped].sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+    } else {
+      mapped = [...mapped].sort((a, b) => b.sortDate.localeCompare(a.sortDate));
+    }
+    return mapped;
+  }, [images, sort]);
 
-  const mediaReady = initialized && !profileLoading && !videosLoading && !imagesLoading;
+  const videoTotal = videosPagination.total ?? 0;
+  const imageTotal = imagesPagination.total ?? 0;
+
   const availableTabs = useMemo(() => {
     const next: ProfileTab[] = [];
-    if (!mediaReady || videos.length > 0 || videosError) next.push("videos");
-    if (images.length > 0 || imagesError) next.push("images");
+    if (videoTotal > 0 || videosLoading || videosError) next.push("videos");
+    if (imageTotal > 0 || imagesLoading || imagesError) next.push("images");
+    if (showAboutTab) next.push("about");
     if (next.length === 0) next.push("videos");
     return next;
-  }, [mediaReady, videos.length, images.length, videosError, imagesError]);
+  }, [videoTotal, imageTotal, videosLoading, imagesLoading, videosError, imagesError, showAboutTab]);
 
   useEffect(() => {
-    if (!availableTabs.includes(tab)) setTab(availableTabs[0] ?? "videos");
-  }, [availableTabs, tab]);
+    if (videosLoading) setSawVideosLoad(true);
+  }, [videosLoading]);
+  useEffect(() => {
+    if (imagesLoading) setSawImagesLoad(true);
+  }, [imagesLoading]);
 
-  const activeItems = tab === "images" ? imageItems : videoItems;
-  const totalPages = Math.max(1, Math.ceil(activeItems.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paged = activeItems.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  useEffect(() => {
+    manualTab.current = false;
+  }, [handle]);
+
+  const mediaSettled =
+    initialized && !profileLoading && !videosLoading && !imagesLoading && sawVideosLoad && sawImagesLoad;
+
+  useEffect(() => {
+    if (!mediaSettled) return;
+    if (manualTab.current) {
+      if (!availableTabs.includes(tab)) setTab(availableTabs[0] ?? "videos");
+      return;
+    }
+    setTab(availableTabs[0] ?? "videos");
+  }, [mediaSettled, availableTabs, tab]);
+
+  useEffect(() => {
+    const maxVideoPage = Math.max(1, videosPagination.totalPages || 1);
+    if (videoPage > maxVideoPage) setVideoPage(maxVideoPage);
+  }, [videoPage, videosPagination.totalPages]);
+  useEffect(() => {
+    const maxImagePage = Math.max(1, imagesPagination.totalPages || 1);
+    if (imagePage > maxImagePage) setImagePage(maxImagePage);
+  }, [imagePage, imagesPagination.totalPages]);
+
+  const activeTiles = tab === "images" ? imageTiles : videoTiles;
+  const filteredTiles = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase();
+    if (!q) return activeTiles;
+    return activeTiles.filter((tile) => tile.title.toLocaleLowerCase().includes(q));
+  }, [activeTiles, query]);
+
+  const activeTotal = tab === "images" ? imageTotal : videoTotal;
+  const activePage = tab === "images" ? imagePage : videoPage;
+  const activeTotalPages = tab === "images" ? imagesPagination.totalPages : videosPagination.totalPages;
   const mediaLoading = tab === "images" ? imagesLoading : videosLoading;
   const mediaError = tab === "images" ? imagesError : videosError;
 
-  useEffect(() => {
-    setPage(1);
-  }, [tab, query, sort]);
+  const selectTab = (next: ProfileTab) => {
+    manualTab.current = true;
+    setTab(next);
+    setQuery("");
+  };
+
+  const handlePageSizeChange = (next: PageSize) => {
+    setPageSize(next);
+    setVideoPage(1);
+    setImagePage(1);
+  };
+
+  const handlePageChange = (next: number) => {
+    if (tab === "images") setImagePage(next);
+    else setVideoPage(next);
+  };
 
   if (!initialized || profileLoading) {
     return (
       <div className={styles.page}>
         <div className={styles.container}>
-          <p className={styles.empty}>Loading…</p>
+          <p className={styles.loading}>Loading…</p>
         </div>
       </div>
     );
@@ -301,12 +519,14 @@ export function ArtistProfile({handle}: {handle: string}) {
       <header className={styles.head}>
         <div className={styles.container}>
           <div className={styles.headGrid}>
-            <ArtistPhoto name={displayName} size={140} className={styles.photo} />
+            <ArtistPhoto name={displayName} src={avatarSrc} size={140} className={styles.photo} />
+
             <div className={styles.text}>
               <div className={styles.nameRow}>
                 <h1 className={styles.name}>{displayName}</h1>
-                <IdCheckedPill />
+                <IdCheckedPreviewPill />
               </div>
+              {shortBio ? <p className={styles.bio}>{shortBio}</p> : null}
               <div className={styles.tabs} role="tablist" aria-label="Profile sections">
                 {availableTabs.map((key) => (
                   <button
@@ -315,45 +535,65 @@ export function ArtistProfile({handle}: {handle: string}) {
                     role="tab"
                     aria-selected={tab === key}
                     className={`${styles.tab} ${tab === key ? styles.tabOn : ""}`}
-                    onClick={() => {
-                      setTab(key);
-                      setQuery("");
-                    }}
+                    onClick={() => selectTab(key)}
                   >
-                    {key === "videos" ? "Videos" : "Images"}
+                    {key === "videos" ? "Videos" : key === "images" ? "Images" : "About"}
                   </button>
                 ))}
               </div>
             </div>
+
             <div className={styles.actions}>
-              <div className={styles.actionRow}>
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.btnPrimary}`}
-                  onClick={() => setPreviewNote(true)}
-                >
-                  Subscribe
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.btnGhost}`}
-                  onClick={() => setPreviewNote(true)}
-                >
-                  Share profile
-                </button>
+              <div className={styles.ownerActions}>
+                <div className={styles.actionRow}>
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.btnPrimary}`}
+                    onClick={() => setPreviewNote(true)}
+                  >
+                    Subscribe
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.btnGhost}`}
+                    onClick={() => setPreviewNote(true)}
+                  >
+                    Share profile
+                  </button>
+                </div>
+                {isOwner ? (
+                  <div className={styles.actionRow}>
+                    <span className={styles.actionSpacer} aria-hidden />
+                    <Link href="/artists/profile/edit" className={`${styles.btn} ${styles.btnGhost}`}>
+                      Edit profile
+                    </Link>
+                  </div>
+                ) : null}
+                {previewNote ? (
+                  <p className={styles.previewNote} role="status">
+                    Preview: not live yet
+                  </p>
+                ) : null}
               </div>
-              {isOwner ? (
-                <Link
-                  href="/artists/profile/edit"
-                  className={`${styles.btn} ${styles.btnGhost} ${styles.editBtn}`}
-                >
-                  Edit profile
-                </Link>
-              ) : null}
-              {previewNote ? (
-                <p className={styles.previewNote} role="status">
-                  Preview: not live yet
-                </p>
+              {socials.length > 0 ? (
+                <div className={styles.visitWrap}>
+                  <span className={styles.visit}>{`Visit ${first} on`}</span>
+                  <div className={styles.links}>
+                    {socials.map((link) => (
+                      <a
+                        key={link.key}
+                        href={link.href}
+                        className={styles.iconBtn}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={link.label}
+                        title={link.label}
+                      >
+                        <PlatformIcon kind={link.icon} />
+                      </a>
+                    ))}
+                  </div>
+                </div>
               ) : null}
             </div>
           </div>
@@ -362,105 +602,123 @@ export function ArtistProfile({handle}: {handle: string}) {
 
       <section className={styles.section}>
         <div className={styles.container}>
-          <div className={styles.tools}>
-            <label className={styles.search}>
-              <span className={styles.visuallyHidden}>{`Search ${first}'s work`}</span>
-              <SaivdMark size={16} />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search ${first}'s work`}
-                autoComplete="off"
-              />
-            </label>
-            <label>
-              <span className={styles.visuallyHidden}>Sort</span>
-              <select
-                className={styles.select}
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortOption)}
-                aria-label="Sort"
-              >
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="title">Title A to Z</option>
-              </select>
-            </label>
-          </div>
-
-          {activeItems.length > PAGE_SIZE ? (
-            <div className={styles.pager} role="navigation" aria-label="Profile pages">
-              <span>
-                {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, activeItems.length)} of{" "}
-                {activeItems.length} {tab === "images" ? "images" : "videos"}
-              </span>
-              <button
-                type="button"
-                className={styles.pagerBtn}
-                disabled={safePage <= 1}
-                aria-label="Previous page"
-                onClick={() => setPage((value) => Math.max(1, value - 1))}
-              >
-                <ChevronLeftIcon className="size-4" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={styles.pagerBtn}
-                disabled={safePage >= totalPages}
-                aria-label="Next page"
-                onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
-              >
-                <ChevronRightIcon className="size-4" aria-hidden />
-              </button>
-            </div>
-          ) : null}
-
-          {mediaLoading || !mediaReady ? (
-            <p className={styles.loading}>Loading…</p>
-          ) : mediaError ? (
-            <p className={styles.empty}>{mediaError}</p>
-          ) : paged.length === 0 ? (
-            <div className={styles.empty}>
-              {query.trim() ? (
-                <>
-                  <span>Nothing matches.</span>{" "}
-                  <button type="button" className={styles.textBtn} onClick={() => setQuery("")}>
-                    Clear search
-                  </button>
-                </>
-              ) : (
-                <span>{tab === "images" ? "No images registered yet." : "No videos registered yet."}</span>
-              )}
+          {tab === "about" && bio && shortBio ? (
+            <div className={styles.about}>
+              <p className={styles.eyebrow}>{`About ${first}`}</p>
+              <p className={styles.quote}>{shortBio}</p>
+              {aboutRest ? <p className={styles.lede}>{aboutRest}</p> : null}
+              <p className={styles.note}>{`In ${first}'s own words. Saivd doesn't check what's written here.`}</p>
             </div>
           ) : (
-            <div className={styles.grid}>
-              {paged.map((item) => (
-                <ProfileTile
-                  key={item.id}
-                  href={tab === "images" ? `/i/${item.id}` : `/v/${item.id}`}
-                  title={item.title}
-                  thumbSrc={item.thumbSrc}
-                  thumbAspect={item.thumbAspect}
-                  kind={tab === "images" ? "image" : "video"}
+            <>
+              {tab !== "about" ? (
+                <div className={styles.tools}>
+                  <label className={styles.search}>
+                    <span className={styles.visuallyHidden}>{`Search ${first}'s work`}</span>
+                    <SaivdMark className={styles.searchIcon} size={18} />
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={`Search ${first}'s work`}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <label>
+                    <span className={styles.visuallyHidden}>Sort</span>
+                    <select
+                      className={styles.select}
+                      value={sort}
+                      onChange={(e) => {
+                        setSort(e.target.value as SortOption);
+                        setVideoPage(1);
+                        setImagePage(1);
+                      }}
+                      aria-label="Sort"
+                    >
+                      <option value="newest">Newest first</option>
+                      <option value="oldest">Oldest first</option>
+                      <option value="title">Title A to Z</option>
+                    </select>
+                  </label>
+                </div>
+              ) : null}
+
+              {activeTotalPages > 1 && tab !== "about" ? (
+                <ProfilePagination
+                  page={activePage}
+                  totalPages={activeTotalPages}
+                  total={activeTotal}
+                  pageSize={pageSize}
+                  itemLabel={tab === "images" ? "image" : "video"}
+                  itemLabelPlural={tab === "images" ? "images" : "videos"}
+                  disabled={mediaLoading}
+                  onPageChange={handlePageChange}
+                  onPageSizeChange={handlePageSizeChange}
                 />
-              ))}
-            </div>
+              ) : null}
+
+              {profileLoading || mediaLoading || !mediaSettled ? (
+                <p className={styles.loading}>Loading…</p>
+              ) : mediaError ? (
+                <p className={styles.empty}>{mediaError}</p>
+              ) : filteredTiles.length === 0 ? (
+                <div className={styles.empty}>
+                  {query.trim() ? (
+                    <>
+                      <span>Nothing matches.</span>
+                      <button type="button" className={styles.textBtn} onClick={() => setQuery("")}>
+                        Clear search
+                      </button>
+                    </>
+                  ) : (
+                    <span>{tab === "images" ? "No images registered yet." : "No videos registered yet."}</span>
+                  )}
+                </div>
+              ) : (
+                <div className={styles.grid}>
+                  {filteredTiles.map((tile) => (
+                    <Link
+                      key={`${tile.kind}-${tile.id}`}
+                      href={tile.kind === "image" ? `/i/${tile.id}` : `/v/${tile.id}`}
+                      className={styles.tile}
+                      aria-label={
+                        tile.kind === "video" ? `Open video ${tile.title}` : `Open image ${tile.title}`
+                      }
+                    >
+                      <span className={styles.thumb}>
+                        {tile.thumbSrc ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={tile.thumbSrc} alt="" />
+                        ) : null}
+                        <span className={styles.kind} aria-hidden="true">
+                          {tile.kind === "video" ? <PlayKindIcon /> : <ImageKindIcon />}
+                        </span>
+                        {tile.durationLabel ? <span className={styles.dur}>{tile.durationLabel}</span> : null}
+                      </span>
+                      <span className={styles.tileTitle}>{tile.title}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
 
       <section className={styles.pitch}>
-        <div className={`${styles.container} ${styles.pitchInner}`}>
-          <div>
-            <p className={styles.pitchTitle}>Make work of your own?</p>
-            <p className={styles.pitchBody}>
-              Register it on Saivd before you post it.
-            </p>
+        <div className={styles.container}>
+          <div className={styles.pitchInner}>
+            <div>
+              <p className={styles.pitchTitle}>Make work of your own?</p>
+              <p className={styles.pitchBody}>
+                Bind it on Saivd before you post it. Your name and the date are bound to the exact file.
+              </p>
+            </div>
+            <Link href="/artists/upload" className={styles.pitchLink}>
+              Join as an artist →
+            </Link>
           </div>
-          <Link href="/artists" className={styles.pitchLink}>
-            Join as an artist →
-          </Link>
         </div>
       </section>
     </div>

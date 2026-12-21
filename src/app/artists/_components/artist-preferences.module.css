@@ -8,27 +8,6 @@
   min-width: 0;
 }
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-family: var(--saivd-font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--saivd-steel-blue);
-}
-
-.eyebrowMark {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  background: var(--saivd-lime);
-}
-
 .title {
   margin: 0;
   font-family: var(--saivd-font-heading);
