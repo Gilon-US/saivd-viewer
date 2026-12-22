@@ -1,0 +1,152 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-family: var(--saivd-font-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  background: none;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--saivd-lime);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btnPrimary {
+  background: var(--saivd-lime);
+  color: var(--saivd-steel-deep);
+}
+
+.btnPrimary:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.btnOutline {
+  border-color: var(--saivd-steel-500);
+  color: var(--saivd-steel-deep);
+}
+
+.btnOutline:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--saivd-steel-deep) 5%, transparent);
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 28rem);
+  min-width: 0;
+}
+
+.input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--saivd-steel-500);
+  border-radius: 8px;
+  background: var(--saivd-white);
+  color: var(--saivd-steel-deep);
+  font: inherit;
+  font-size: 14px;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--saivd-lime);
+  outline-offset: 2px;
+}
+
+.note,
+.sent,
+.error,
+.following {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.note {
+  flex: 1 1 100%;
+}
+
+.dark .note,
+.dark .sent {
+  color: var(--saivd-mist-100);
+}
+
+.light .note,
+.light .sent {
+  color: var(--saivd-slate-600);
+}
+
+.error {
+  flex: 1 1 100%;
+  color: #f0b4b4;
+}
+
+.light .error {
+  color: #9b2c2c;
+}
+
+.following {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-weight: 600;
+}
+
+.dark .following {
+  color: var(--saivd-mist-200);
+}
+
+.light .following {
+  color: var(--saivd-slate-600);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 520px) {
+  .form {
+    width: 100%;
+  }
+
+  .input,
+  .form .btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

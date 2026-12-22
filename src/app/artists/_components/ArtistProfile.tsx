@@ -8,6 +8,7 @@ import {useImages, type ImageRecord} from "@/hooks/useImages";
 import {useVideos} from "@/hooks/useVideos";
 import type {Video} from "@/components/video/VideoGrid";
 import {ArtistPhoto} from "./ArtistPhoto";
+import {FollowArtist} from "./follow/FollowArtist";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-profile.module.css";
 
@@ -524,6 +525,7 @@ export function ArtistProfile({handle}: {handle: string}) {
             <div className={styles.text}>
               <div className={styles.nameRow}>
                 <h1 className={styles.name}>{displayName}</h1>
+                <FollowArtist artistName={displayName} artistId={ownerId ?? ""} tone="dark" />
                 <IdCheckedPreviewPill />
               </div>
               {shortBio ? <p className={styles.bio}>{shortBio}</p> : null}
