@@ -6,6 +6,7 @@ import {LogoutButton} from "@/components/auth/LogoutButton";
 import {useAuth} from "@/contexts/AuthContext";
 import {useProfile} from "@/contexts/ProfileContext";
 import {isStaffProfile} from "@/lib/app-role";
+import {OpenGalleryLink} from "@/components/gallery/OpenGalleryLink";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -15,6 +16,7 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
   const {user} = useAuth();
   const {profile} = useProfile();
   const isStaff = isStaffProfile(profile, user?.email);
+  const linkedCreator = user?.email === "Linked creator account" || profile?.email === "Linked creator account";
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -46,6 +48,7 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
               </nav>
             </div>
             <div className="flex items-center gap-3">
+              {linkedCreator ? <OpenGalleryLink /> : null}
               {user?.email && (
                 <div className="flex flex-col items-end">
                   {profile?.display_name && (
