@@ -8,6 +8,7 @@ import {useImages, type ImageRecord} from "@/hooks/useImages";
 import {useVideos} from "@/hooks/useVideos";
 import type {Video} from "@/components/video/VideoGrid";
 import {ArtistPhoto} from "./ArtistPhoto";
+import {ProfileHeadActions} from "./ProfileHeadActions";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-profile.module.css";
 
@@ -519,7 +520,7 @@ export function ArtistProfile({handle}: {handle: string}) {
       <header className={styles.head}>
         <div className={styles.container}>
           <div className={styles.headGrid}>
-            <ArtistPhoto name={displayName} src={avatarSrc} size={140} className={styles.photo} />
+            <ArtistPhoto name={displayName} src={avatarSrc} size={112} className={styles.photo} />
 
             <div className={styles.text}>
               <div className={styles.nameRow}>
@@ -527,54 +528,16 @@ export function ArtistProfile({handle}: {handle: string}) {
                 <IdCheckedPreviewPill />
               </div>
               {shortBio ? <p className={styles.bio}>{shortBio}</p> : null}
-              <div className={styles.tabs} role="tablist" aria-label="Profile sections">
-                {availableTabs.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === key}
-                    className={`${styles.tab} ${tab === key ? styles.tabOn : ""}`}
-                    onClick={() => selectTab(key)}
-                  >
-                    {key === "videos" ? "Videos" : key === "images" ? "Images" : "About"}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className={styles.actions}>
-              <div className={styles.ownerActions}>
-                <div className={styles.actionRow}>
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.btnPrimary}`}
-                    onClick={() => setPreviewNote(true)}
-                  >
-                    Subscribe
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.btnGhost}`}
-                    onClick={() => setPreviewNote(true)}
-                  >
-                    Share profile
-                  </button>
-                </div>
-                {isOwner ? (
-                  <div className={styles.actionRow}>
-                    <span className={styles.actionSpacer} aria-hidden />
-                    <Link href="/artists/profile/edit" className={`${styles.btn} ${styles.btnGhost}`}>
-                      Edit profile
-                    </Link>
-                  </div>
-                ) : null}
-                {previewNote ? (
-                  <p className={styles.previewNote} role="status">
-                    Preview: not live yet
-                  </p>
-                ) : null}
-              </div>
+              <ProfileHeadActions
+                isOwner={isOwner}
+                artistName={displayName}
+                artistId={ownerId ?? ""}
+                previewNote={previewNote}
+                onShare={() => setPreviewNote(true)}
+              />
               {socials.length > 0 ? (
                 <div className={styles.visitWrap}>
                   <span className={styles.visit}>{`Visit ${first} on`}</span>
@@ -602,16 +565,23 @@ export function ArtistProfile({handle}: {handle: string}) {
 
       <section className={styles.section}>
         <div className={styles.container}>
-          {tab === "about" && bio && shortBio ? (
-            <div className={styles.about}>
-              <p className={styles.eyebrow}>{`About ${first}`}</p>
-              <p className={styles.quote}>{shortBio}</p>
-              {aboutRest ? <p className={styles.lede}>{aboutRest}</p> : null}
-              <p className={styles.note}>{`In ${first}'s own words. Saivd doesn't check what's written here.`}</p>
+          <div className={styles.workHead}>
+            <div className={styles.tabs} role="tablist" aria-label="Profile sections">
+              {availableTabs.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  className={`${styles.tab} ${tab === key ? styles.tabOn : ""}`}
+                  onClick={() => selectTab(key)}
+                >
+                  {key === "videos" ? "Videos" : key === "images" ? "Images" : "About"}
+                </button>
+              ))}
             </div>
-          ) : (
-            <>
-              {tab !== "about" ? (
+            {tab !== "about" ? (
+              <div className={styles.workControls}>
                 <div className={styles.tools}>
                   <label className={styles.search}>
                     <span className={styles.visuallyHidden}>{`Search ${first}'s work`}</span>
@@ -642,22 +612,31 @@ export function ArtistProfile({handle}: {handle: string}) {
                     </select>
                   </label>
                 </div>
-              ) : null}
-
-              {activeTotalPages > 1 && tab !== "about" ? (
-                <ProfilePagination
-                  page={activePage}
-                  totalPages={activeTotalPages}
-                  total={activeTotal}
-                  pageSize={pageSize}
-                  itemLabel={tab === "images" ? "image" : "video"}
-                  itemLabelPlural={tab === "images" ? "images" : "videos"}
-                  disabled={mediaLoading}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={handlePageSizeChange}
-                />
-              ) : null}
-
+                {activeTotalPages > 1 ? (
+                  <ProfilePagination
+                    page={activePage}
+                    totalPages={activeTotalPages}
+                    total={activeTotal}
+                    pageSize={pageSize}
+                    itemLabel={tab === "images" ? "image" : "video"}
+                    itemLabelPlural={tab === "images" ? "images" : "videos"}
+                    disabled={mediaLoading}
+                    onPageChange={handlePageChange}
+                    onPageSizeChange={handlePageSizeChange}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          {tab === "about" && bio && shortBio ? (
+            <div className={styles.about}>
+              <p className={styles.eyebrow}>{`About ${first}`}</p>
+              <p className={styles.quote}>{shortBio}</p>
+              {aboutRest ? <p className={styles.lede}>{aboutRest}</p> : null}
+              <p className={styles.note}>{`In ${first}'s own words. Saivd doesn't check what's written here.`}</p>
+            </div>
+          ) : (
+            <>
               {profileLoading || mediaLoading || !mediaSettled ? (
                 <p className={styles.loading}>Loading…</p>
               ) : mediaError ? (
