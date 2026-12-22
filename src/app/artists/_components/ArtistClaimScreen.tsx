@@ -4,6 +4,7 @@ import Link from "next/link";
 import {LimeButton, OutlineButton} from "./ArtistButton";
 import {ArtistEyebrow} from "./ArtistEyebrow";
 import {claimContent, sealedByLine} from "./artist-claim-content";
+import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-claim.module.css";
 
 export type ArtistClaimKind = "video" | "image";
@@ -104,13 +105,9 @@ export function ArtistClaimScreen({
             <LimeButton type="button" disabled>
               {copy.workingButton}
             </LimeButton>
-            <div
-              className={styles.progress}
-              role="progressbar"
-              aria-label={copy.workingButton}
-              aria-valuetext={copy.workingButton}
-            >
-              <span className={styles.progressBar} />
+            <div className={styles.waitMark} role="status" aria-label={copy.workingButton}>
+              <span className={styles.waitRing} aria-hidden="true" />
+              <SaivdMark size={28} className={styles.waitShield} />
             </div>
             <p className={styles.workingNote}>{copy.workingNote}</p>
           </div>

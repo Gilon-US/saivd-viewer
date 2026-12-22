@@ -152,20 +152,29 @@
   gap: 12px;
 }
 
-.progress {
-  width: calc(100% + 48px);
-  height: 3px;
-  margin: 0 -24px;
-  overflow: hidden;
-  background: var(--saivd-gray-100);
+.waitMark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 4px auto 0;
+  color: var(--saivd-steel-deep);
 }
 
-.progressBar {
-  display: block;
-  width: 40%;
-  height: 100%;
-  background: var(--saivd-lime);
-  animation: claimSlide 1.2s ease-in-out infinite;
+.waitRing {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--saivd-gray-100);
+  border-top-color: var(--saivd-lime);
+  border-radius: 50%;
+  animation: claimSpin 1s linear infinite;
+}
+
+.waitShield {
+  position: relative;
+  z-index: 1;
 }
 
 .workingNote {
@@ -187,29 +196,16 @@
   outline-offset: 2px;
 }
 
-@keyframes claimSlide {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(250%);
-  }
-}
-
-@keyframes claimPulse {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
+@keyframes claimSpin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progressBar {
-    width: 100%;
-    animation: claimPulse 2.4s ease-in-out infinite;
+  .waitRing {
+    border-color: var(--saivd-lime);
+    animation: none;
   }
 }
 
