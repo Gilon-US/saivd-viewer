@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {SaivdStamp} from "../SaivdStamp";
 import {pricingContent} from "./content";
 import styles from "./artist-pricing.module.css";
 
@@ -37,6 +38,9 @@ export function ArtistPricing() {
                 <div className={styles.levelBand}>
                   <h2 className={styles.tierName}>{tier.name}</h2>
                 </div>
+                <span className={styles.stamp} aria-hidden="true">
+                  <SaivdStamp size={72} />
+                </span>
                 <div className={styles.cardBody}>
                   <p className={styles.priceRow}>
                     <span className={styles.price}>{tier.price}</span>
@@ -51,13 +55,28 @@ export function ArtistPricing() {
                       <dt>{copy.minutesLabel}</dt>
                       <dd>{tier.minutes}</dd>
                     </div>
+                    {tier.licensing ? (
+                      <div>
+                        <dt>{copy.licensingLabel}</dt>
+                        <dd>{tier.licensing}</dd>
+                      </div>
+                    ) : null}
                   </dl>
-                  <Link
-                    href={copy.loginHref}
-                    className={tier.popular ? `${styles.btn} ${styles.btnPrimary}` : `${styles.btn} ${styles.btnOutline}`}
-                  >
-                    {tier.button}
-                  </Link>
+                  {tier.href.startsWith("mailto:") ? (
+                    <a
+                      href={tier.href}
+                      className={tier.popular ? `${styles.btn} ${styles.btnPrimary}` : `${styles.btn} ${styles.btnOutline}`}
+                    >
+                      {tier.button}
+                    </a>
+                  ) : (
+                    <Link
+                      href={tier.href}
+                      className={tier.popular ? `${styles.btn} ${styles.btnPrimary}` : `${styles.btn} ${styles.btnOutline}`}
+                    >
+                      {tier.button}
+                    </Link>
+                  )}
                 </div>
               </li>
             ))}
