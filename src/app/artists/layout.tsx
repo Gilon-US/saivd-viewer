@@ -19,8 +19,9 @@ export default function ArtistsLayout({children}: ArtistsLayoutProps) {
   const profilePage = pathname.startsWith("/artists/profile/");
   const workPage = pathname.startsWith("/artists/work/");
   const discoverPage = pathname === "/artists/discover";
-  const fullBleed = profilePage || workPage || discoverPage;
-  const iceGround = profilePage || workPage;
+  const pricingPage = pathname === "/artists/pricing";
+  const fullBleed = profilePage || workPage || discoverPage || pricingPage;
+  const iceGround = profilePage || workPage || pricingPage;
 
   return (
     <ArtistLook
