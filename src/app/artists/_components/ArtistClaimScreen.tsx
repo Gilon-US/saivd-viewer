@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import {LimeButton, OutlineButton} from "./ArtistButton";
 import {ArtistEyebrow} from "./ArtistEyebrow";
+import {claimContent, sealedByLine} from "./artist-claim-content";
 import styles from "./artist-claim.module.css";
 
 export type ArtistClaimKind = "video" | "image";
@@ -12,7 +14,8 @@ export type ArtistClaimScreenState =
   | "expired"
   | "error"
   | "working"
-  | "success";
+  | "success"
+  | "failed";
 
 export type ArtistClaimScreenProps = {
   state: ArtistClaimScreenState;
@@ -47,47 +50,42 @@ export function ArtistClaimScreen({
   sealedOn,
   workHref,
   errorMessage,
-  workingLabel,
   onAdd,
 }: ArtistClaimScreenProps) {
+  const copy = claimContent;
   const sealLine =
     artist && sealedOn
-      ? `Sealed by ${artist} on ${formatSealDate(sealedOn)}`
+      ? sealedByLine(artist, formatSealDate(sealedOn))
       : artist
-        ? `Sealed by ${artist}`
+        ? sealedByLine(artist, null)
         : null;
+  const showPiece = state === "ready" || state === "working" || state === "success" || state === "failed";
 
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <ArtistEyebrow>Library</ArtistEyebrow>
-        <h1 className={styles.title}>Add to Library</h1>
-        <p className={styles.intro}>
-          This piece comes over from Studio. The unwatermarked file stays in Studio.
-        </p>
+        <ArtistEyebrow>{copy.eyebrow}</ArtistEyebrow>
+        <h1 className={styles.title}>{copy.title}</h1>
+        <p className={styles.intro}>{copy.intro}</p>
       </div>
 
       <div className={styles.card}>
-        {state === "loading" ? <p className={styles.intro}>Loading…</p> : null}
+        {state === "loading" ? <p className={styles.intro}>{copy.loading}</p> : null}
 
-        {state === "expired" ? (
-          <p className={styles.error}>This link has expired. Make a new one in Studio.</p>
-        ) : null}
+        {state === "expired" ? <p className={styles.error}>{copy.expired}</p> : null}
 
-        {state === "error" ? (
-          <p className={styles.error}>{errorMessage || "This link could not be opened. Make a new one in Studio."}</p>
-        ) : null}
+        {state === "error" ? <p className={styles.error}>{errorMessage || copy.errorFallback}</p> : null}
 
-        {state === "ready" || state === "working" || state === "success" ? (
+        {showPiece ? (
           <>
             <div className={styles.preview}>
               {previewUrl && kind === "image" ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewUrl} alt={filename || "Piece preview"} />
+                <img src={previewUrl} alt={filename || copy.previewAlt} />
               ) : previewUrl && kind === "video" ? (
                 <video src={previewUrl} muted playsInline controls={false} />
               ) : (
-                <p className={styles.intro}>Preview</p>
+                <p className={styles.intro}>{copy.previewFallback}</p>
               )}
             </div>
             {filename ? <p className={styles.filename}>{filename}</p> : null}
@@ -97,25 +95,46 @@ export function ArtistClaimScreen({
 
         {state === "ready" ? (
           <LimeButton type="button" onClick={onAdd}>
-            Add to Library
+            {copy.add}
           </LimeButton>
         ) : null}
 
         {state === "working" ? (
-          <LimeButton type="button" disabled>
-            {workingLabel || "Adding to Library…"}
-          </LimeButton>
+          <div className={styles.working}>
+            <LimeButton type="button" disabled>
+              {copy.workingButton}
+            </LimeButton>
+            <div
+              className={styles.progress}
+              role="progressbar"
+              aria-label={copy.workingButton}
+              aria-valuetext={copy.workingButton}
+            >
+              <span className={styles.progressBar} />
+            </div>
+            <p className={styles.workingNote}>{copy.workingNote}</p>
+          </div>
         ) : null}
 
         {state === "success" ? (
           <>
-            <p className={styles.success}>This piece is in your Library.</p>
+            <p className={styles.success}>{copy.success}</p>
             {workHref ? (
-              <LimeButton href={workHref}>Open Work page</LimeButton>
+              <LimeButton href={workHref}>{copy.openWork}</LimeButton>
             ) : (
-              <OutlineButton href="/artists/videos">Back to Library</OutlineButton>
+              <OutlineButton href={copy.libraryHref}>{copy.backToLibrary}</OutlineButton>
             )}
           </>
+        ) : null}
+
+        {state === "failed" ? (
+          <p className={styles.error}>
+            {copy.failedBefore}
+            <Link href={copy.libraryHref} className={styles.failedLink}>
+              {copy.failedLink}
+            </Link>
+            {copy.failedAfter}
+          </p>
         ) : null}
       </div>
     </div>
