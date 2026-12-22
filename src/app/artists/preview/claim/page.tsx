@@ -14,7 +14,7 @@ import styles from "../../_components/artist-claim.module.css";
 const PREVIEW_IMAGE_ID = "daa2c885-164a-4023-aaba-14705a006d43";
 const FETCH_LIMIT = 100;
 
-const STATES: ArtistClaimScreenState[] = ["loading", "ready", "expired", "error", "working", "success"];
+const STATES: ArtistClaimScreenState[] = ["loading", "ready", "expired", "error", "working", "success", "failed"];
 
 function asState(value: string | null): ArtistClaimScreenState {
   return STATES.includes(value as ArtistClaimScreenState) ? (value as ArtistClaimScreenState) : "ready";
@@ -82,7 +82,6 @@ function ArtistClaimPreview() {
       sealedOn={image.created_at}
       workHref={`/artists/work/image/${image.id}`}
       errorMessage="This link could not be opened. Make a new one in Studio."
-      workingLabel="Adding to Library…"
     />
   );
 }
