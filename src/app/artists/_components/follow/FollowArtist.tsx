@@ -14,6 +14,7 @@ export type FollowArtistProps = {
   onSubmit?: (email: string) => Promise<void>;
   isFollowing?: boolean;
   tone?: FollowArtistTone;
+  className?: string;
   /** Preview only: start on a given view. */
   initialView?: FollowArtistView;
 };
@@ -24,6 +25,7 @@ export function FollowArtist({
   onSubmit,
   isFollowing = false,
   tone = "light",
+  className,
   initialView = "default",
 }: FollowArtistProps) {
   const copy = followContent;
@@ -34,7 +36,10 @@ export function FollowArtist({
 
   if (isFollowing) {
     return (
-      <div className={`${styles.wrap} ${dark ? styles.dark : styles.light}`} data-artist-id={artistId}>
+      <div
+        className={`${styles.wrap} ${dark ? styles.dark : styles.light}${className ? ` ${className}` : ""}`}
+        data-artist-id={artistId}
+      >
         <p className={styles.following}>
           <Check size={16} aria-hidden="true" />
           {copy.following}
@@ -62,7 +67,10 @@ export function FollowArtist({
   };
 
   return (
-    <div className={`${styles.wrap} ${dark ? styles.dark : styles.light}`} data-artist-id={artistId}>
+    <div
+      className={`${styles.wrap} ${dark ? styles.dark : styles.light}${className ? ` ${className}` : ""}`}
+      data-artist-id={artistId}
+    >
       {view === "default" ? (
         <button
           type="button"

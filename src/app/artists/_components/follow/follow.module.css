@@ -61,6 +61,10 @@
   min-width: 0;
 }
 
+.wrap button {
+  max-width: 100%;
+}
+
 .input {
   flex: 1 1 12rem;
   min-width: 0;
@@ -84,8 +88,10 @@
 .error,
 .following {
   margin: 0;
+  max-width: 100%;
   font-size: 13px;
   line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 .note {

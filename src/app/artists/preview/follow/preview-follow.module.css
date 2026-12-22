@@ -13,6 +13,33 @@
   color: var(--saivd-steel-deep);
 }
 
+.profileCases {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--saivd-font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--saivd-steel-deep);
+}
+
+.profileCase {
+  min-width: 0;
+}
+
+.profileCase .label {
+  color: var(--saivd-slate-600);
+}
+
+.profileCase header {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
 .dark,
 .light {
   padding: 24px;
