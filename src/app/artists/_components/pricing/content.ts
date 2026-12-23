@@ -1,36 +1,33 @@
 /** Prices, limits, and labels for /artists/pricing. Layout reads this file and nothing else. */
 
 export const pricingLoginHref = "/login";
-export const pricingContactHref = "mailto:jonathan@saivd.io";
+export const pricingContactHref = "mailto:info@saivd.io";
 
 export type ArtistTier = {
   id: string;
   name: string;
   price: string;
-  /** Shown beside the price, for example "/mo". Null when the price stands alone. */
   period: string | null;
   storage: string;
   minutes: string;
-  /** Null when this plan does not include licensing. */
   licensing: string | null;
   button: string;
   href: string;
   popular: boolean;
-  /** Paid panels show the Saivd circle badge. Intro stays plain. */
   paid: boolean;
 };
 
-const watermarkingMinutes = "TBD";
+const watermarkingMinutes = "Unlimited";
 
 export const pricingContent = {
   heading: "Pricing",
-  lede: "Everyone who posts on Saivd for Artists is an ID checked person.",
+  lede: "Storage plans for independent viewer accounts. Linked gallery storage is covered by the creator plan.",
   affirmations: [
     "Your work stays yours.",
     "Provenance stays with the original.",
   ],
   storageLabel: "Storage",
-  minutesLabel: "Watermarking minutes",
+  minutesLabel: "Watermarking",
   licensingLabel: "Licensing",
   popularLabel: "Most popular",
   memberLine: "Just here to watch and follow? Join free as a Member, with no ID check.",
@@ -45,11 +42,11 @@ export const pricingContent = {
   loginHref: pricingLoginHref,
   tiers: [
     {
-      id: "intro",
-      name: "Intro",
+      id: "free",
+      name: "Free",
       price: "Free",
       period: null,
-      storage: "1 GB",
+      storage: "500 MB",
       minutes: watermarkingMinutes,
       licensing: null,
       button: "Start free",
@@ -58,28 +55,28 @@ export const pricingContent = {
       paid: false,
     },
     {
-      id: "amateur",
-      name: "Amateur",
-      price: "$5",
+      id: "base",
+      name: "Base",
+      price: "$9.99",
       period: "/mo",
-      storage: "10 GB",
+      storage: "5 GB",
       minutes: watermarkingMinutes,
       licensing: null,
-      button: "Choose Amateur",
-      href: pricingLoginHref,
+      button: "Choose Base",
+      href: "/pricing",
       popular: false,
       paid: true,
     },
     {
-      id: "pro",
-      name: "Pro",
-      price: "$15",
+      id: "standard",
+      name: "Standard",
+      price: "$199",
       period: "/mo",
       storage: "100 GB",
       minutes: watermarkingMinutes,
       licensing: "Coming soon",
-      button: "Choose Pro",
-      href: pricingLoginHref,
+      button: "Choose Standard",
+      href: "/pricing",
       popular: true,
       paid: true,
     },
@@ -88,7 +85,7 @@ export const pricingContent = {
       name: "Enterprise",
       price: "Let's talk",
       period: null,
-      storage: "over 100 GB",
+      storage: "1 TB",
       minutes: watermarkingMinutes,
       licensing: "Coming soon",
       button: "Contact us",

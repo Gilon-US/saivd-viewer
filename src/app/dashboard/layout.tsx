@@ -38,6 +38,18 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
                   className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
                   Preferences
                 </Link>
+                {!linkedCreator ? (
+                  <Link
+                    href="/dashboard/billing"
+                    className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    Billing
+                  </Link>
+                ) : null}
+                <Link
+                  href="/pricing"
+                  className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                  Pricing
+                </Link>
                 {isStaff && (
                   <Link
                     href="/dashboard/settings"
