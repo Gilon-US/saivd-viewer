@@ -8,6 +8,7 @@ import {
 } from "@/lib/wasabi";
 import {getAllowedImageTypes, getMaxImageSizeBytes, getMinImageSizeBytes} from "@/lib/app-settings";
 import {v4 as uuidv4} from "uuid";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
 
 /** Presigned POST for claim pipeline (and future uploads). PNG preferred for watermarks. */
 export async function POST(request: NextRequest) {
@@ -77,6 +78,9 @@ export async function POST(request: NextRequest) {
         {status: 400},
       );
     }
+
+    const quotaError = await refuseIfOverQuota(user.id, Number(filesize) || 0);
+    if (quotaError) return quotaError;
 
     const ext = filename.split(".").pop() ?? "png";
     const key = `images/${user.id}/${Date.now()}-${uuidv4()}.${ext}`;

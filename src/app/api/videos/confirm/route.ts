@@ -1,8 +1,9 @@
 import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
-import {HeadObjectCommand} from "@aws-sdk/client-s3";
-import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
+import {WASABI_BUCKET} from "@/lib/wasabi";
 import {duplicateLibraryMessage, sameLibraryVideo} from "@/lib/library-duplicates";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
+import {deleteStoredObject, storedObjectBytes} from "@/lib/billing/stored-object";
 
 /**
  * POST /api/videos/confirm
@@ -38,13 +39,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse request body
-    const {key, filename, filesize, contentType, previewThumbnailData, sourceDisplayAspect, duration, title, description} =
+    const {key, filename, filesize: _filesize, contentType, previewThumbnailData, sourceDisplayAspect, duration, title, description} =
       await request.json();
     const parsedDuration =
       typeof duration === "number" && Number.isFinite(duration) && duration > 0 ? Math.round(duration) : null;
 
     // Validate input
-    if (!key || !filename || !filesize || !contentType) {
+    if (!key || !filename || !_filesize || !contentType) {
       return NextResponse.json(
         {success: false, error: {code: "validation_error", message: "Missing required fields"}},
         {status: 400}
@@ -56,19 +57,21 @@ export async function POST(request: NextRequest) {
         ? sourceDisplayAspect
         : null;
 
-    // Verify the file exists in Wasabi
-    try {
-      const headCommand = new HeadObjectCommand({
-        Bucket: WASABI_BUCKET,
-        Key: key,
-      });
-      await wasabiClient.send(headCommand);
-    } catch (error) {
-      console.error("Error verifying file in Wasabi:", error);
+    const storedBytes = await storedObjectBytes(key);
+    if (storedBytes == null) {
       return NextResponse.json(
         {success: false, error: {code: "not_found", message: "Uploaded file not found or inaccessible"}},
         {status: 404}
       );
+    }
+
+    if (userData.user) {
+      // The object is already in Wasabi, so usage already includes these bytes.
+      const quotaError = await refuseIfOverQuota(userData.user.id, 0);
+      if (quotaError) {
+        await deleteStoredObject(key);
+        return quotaError;
+      }
     }
 
     // We now treat the object key as the stable value to persist.
@@ -114,7 +117,7 @@ export async function POST(request: NextRequest) {
       .insert({
         user_id: userData.user.id, // We know user is authenticated here
         filename,
-        filesize,
+        filesize: storedBytes,
         content_type: contentType,
         original_url: key,
         original_thumbnail_url: thumbnailUrl,
