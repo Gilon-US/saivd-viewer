@@ -81,7 +81,6 @@ export async function updateSession(request: NextRequest) {
     !pathname.startsWith("/api/oembed") && // oEmbed discovery (WordPress, Notion, etc.)
     !pathname.startsWith("/api/presentation/") && // Proxied presentation QR mint
     !pathname.startsWith("/api/creator/") && // Proxied creator public profile metadata
-    !pathname.startsWith("/api/videos/upload") && // Allow upload endpoint (handles its own auth)
     !pathname.startsWith("/api/callbacks") &&
     !pathname.startsWith("/api/webhooks/") &&
     !pathname.startsWith("/api/billing/plans") &&
