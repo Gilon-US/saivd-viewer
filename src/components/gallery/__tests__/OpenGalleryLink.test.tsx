@@ -14,7 +14,7 @@ describe("OpenGalleryLink", () => {
 
   it("opens the public library in a new tab", async () => {
     render(<OpenGalleryLink />);
-    const link = await waitFor(() => screen.getByRole("link", {name: "Open gallery"}));
+    const link = await waitFor(() => screen.getByRole("link", {name: "Open public gallery"}));
     expect(link).toHaveAttribute("href", "/g/library-token");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");

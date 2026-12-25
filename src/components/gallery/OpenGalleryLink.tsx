@@ -37,7 +37,7 @@ export function OpenGalleryLink() {
   return (
     <Button asChild size="sm">
       <a href={galleryHref} target="_blank" rel="noopener noreferrer">
-        Open gallery
+        Open public gallery
       </a>
     </Button>
   );
