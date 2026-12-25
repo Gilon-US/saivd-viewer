@@ -49,7 +49,7 @@ export function LibraryVideo({
   preview,
   displayAspect,
 }: {
-  token: string;
+  token?: string;
   itemId: string;
   title: string;
   description: string;
@@ -82,8 +82,9 @@ export function LibraryVideo({
 
   async function openView() {
     setMessage(null);
-    const response = await fetch(`/api/public/library/${encodeURIComponent(token)}/open`, {
+    const response = await fetch(token ? `/api/public/library/${encodeURIComponent(token)}/open` : "/api/public/library/open", {
       method: "POST",
+      credentials: "include",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({itemId}),
     });
