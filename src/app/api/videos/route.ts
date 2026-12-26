@@ -10,7 +10,7 @@ import { presignWatermarkedPlaybackUrl } from '@/lib/video-playback-presign';
  * 
  * Query parameters:
  * - page: Page number (default: 1)
- * - limit: Number of items per page (default: 20)
+ * - limit: Number of items per page (default: 10000, max: 10000)
  * - sortBy: Field to sort by (default: 'upload_date')
  * - sortOrder: Sort order ('asc' or 'desc', default: 'desc')
  * - contentType: Filter by content type (optional)
@@ -36,13 +36,13 @@ export async function GET(request: NextRequest) {
     // Get query parameters
     const url = new URL(request.url);
     const page = parseInt(url.searchParams.get('page') || '1', 10);
-    const limit = parseInt(url.searchParams.get('limit') || '20', 10);
+    const limit = parseInt(url.searchParams.get('limit') || '10000', 10);
     const sortBy = url.searchParams.get('sortBy') || 'upload_date';
     const sortOrder = url.searchParams.get('sortOrder') || 'desc';
     const contentType = url.searchParams.get('contentType');
     
-    // Validate pagination parameters
-    if (page < 1 || limit < 1 || limit > 100) {
+    // Validate pagination parameters (high ceiling so library UIs can load a full set)
+    if (page < 1 || limit < 1 || limit > 10000) {
       return NextResponse.json(
         { success: false, error: { code: 'validation_error', message: 'Invalid pagination parameters' } },
         { status: 400 }
