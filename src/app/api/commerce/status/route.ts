@@ -10,7 +10,7 @@ export async function GET() {
     success: true,
     data: {
       enabled,
-      paidFloorCents: settings?.paid_floor_cents ?? 299,
+      paidFloorCents: settings?.paid_floor_cents ?? 99,
       buyerCountry: settings?.buyer_country ?? "US",
     },
   });

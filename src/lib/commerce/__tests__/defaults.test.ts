@@ -6,8 +6,10 @@ describe("license commerce defaults", () => {
     expect(FALLBACK_RATE_DEFAULTS.filter((row) => row.tier === "unlimited").every((row) => row.billing_interval === "year")).toBe(true);
   });
 
-  it("keeps paid default prices at or above the $2.99 floor", () => {
-    expect(FALLBACK_RATE_DEFAULTS.every((row) => row.price_cents === 0 || row.price_cents >= 299)).toBe(true);
+  it("keeps paid default prices at or above the $0.99 floor", () => {
+    expect(FALLBACK_RATE_DEFAULTS.every((row) => row.price_cents === 0 || row.price_cents >= 99)).toBe(true);
+    expect(FALLBACK_RATE_DEFAULTS.find((row) => row.tier === "single_view" && row.media_category === "image")?.price_cents).toBe(99);
+    expect(FALLBACK_RATE_DEFAULTS.find((row) => row.tier === "single_view" && row.media_category === "short_video")?.price_cents).toBe(199);
   });
 
   it("maps works onto image, short video, and film", () => {

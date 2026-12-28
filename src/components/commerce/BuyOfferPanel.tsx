@@ -3,6 +3,7 @@
 import {FormEvent, useEffect, useState} from "react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {formatGroupedNumber, formatUsd} from "@/lib/commerce/money";
 
 type Offer = {
   token: string;
@@ -72,14 +73,14 @@ export function BuyOfferPanel({token}: {token: string}) {
       <h1 className="text-2xl font-bold">{snap.workTitle}</h1>
       <p className="text-sm text-gray-600">
         {snap.label}
-        {snap.maxViews != null ? ` · ${snap.maxViews} views` : " · unlimited views"}
-        {snap.validityHours != null ? ` · ${snap.validityHours} hours` : ""}
+        {snap.maxViews != null ? ` · ${formatGroupedNumber(snap.maxViews)} views` : " · unlimited views"}
+        {snap.validityHours != null ? ` · ${formatGroupedNumber(snap.validityHours)} hours` : ""}
       </p>
-      <p className="text-xl font-semibold">${(offer.priceCents / 100).toFixed(2)} USD{snap.billingInterval === "year" ? " / year" : ""}</p>
+      <p className="text-xl font-semibold">{formatUsd(offer.priceCents)} USD{snap.billingInterval === "year" ? " / year" : ""}</p>
       {snap.billingInterval === "year" ? (
         <p className="text-sm">
           Unlimited is billed yearly with a two-year minimum
-          {snap.twoYearTotalCents != null ? ` ($${(snap.twoYearTotalCents / 100).toFixed(2)} over two years)` : ""}. Access lasts while the subscription stays paid.
+          {snap.twoYearTotalCents != null ? ` (${formatUsd(snap.twoYearTotalCents)} over two years)` : ""}. Access lasts while the subscription stays paid.
         </p>
       ) : null}
       {paid && !offer.commerceEnabled ? <p className="text-sm">Paid checkout is currently unavailable. Unpaid license links still work.</p> : null}
