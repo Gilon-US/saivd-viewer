@@ -1,4 +1,4 @@
-import {FALLBACK_RATE_DEFAULTS, mediaCategoryForWork} from "@/lib/commerce/defaults";
+import {FALLBACK_RATE_DEFAULTS, LICENSE_TIERS, compareLicenseTiers, mediaCategoryForWork} from "@/lib/commerce/defaults";
 
 describe("license commerce defaults", () => {
   it("seeds seven tiers for each media category", () => {
@@ -15,5 +15,19 @@ describe("license commerce defaults", () => {
     expect(mediaCategoryForWork("video", 120)).toBe("short_video");
     expect(mediaCategoryForWork("video", 1801)).toBe("film");
     expect(mediaCategoryForWork("video", null)).toBe("film");
+  });
+
+  it("orders tiers from the most limited view to Unlimited", () => {
+    const alphabetical = [...LICENSE_TIERS].sort((a, b) => a.localeCompare(b));
+    expect(alphabetical[0]).toBe("basic_distribution");
+    expect([...LICENSE_TIERS].sort(compareLicenseTiers)).toEqual([...LICENSE_TIERS]);
+    for (const category of ["image", "short_video", "film"] as const) {
+      const rows = FALLBACK_RATE_DEFAULTS.filter((row) => row.media_category === category)
+        .slice()
+        .sort((a, b) => compareLicenseTiers(a.tier, b.tier));
+      expect(rows.map((row) => row.tier)).toEqual([...LICENSE_TIERS]);
+      expect(rows[0]?.max_views).toBe(1);
+      expect(rows.at(-1)?.tier).toBe("unlimited");
+    }
   });
 });

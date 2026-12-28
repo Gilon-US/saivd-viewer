@@ -4,6 +4,7 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import {useSearchParams} from "next/navigation";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {compareLicenseTiers} from "@/lib/commerce/defaults";
 
 type RateItem = {
   tier: string;
@@ -66,7 +67,10 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
     load().catch((err) => setError(err instanceof Error ? err.message : "Could not load licenses"));
   }, [load]);
 
-  const shown = useMemo(() => items.filter((row) => row.mediaCategory === category), [items, category]);
+  const shown = useMemo(
+    () => items.filter((row) => row.mediaCategory === category).sort((a, b) => compareLicenseTiers(a.tier, b.tier)),
+    [items, category],
+  );
 
   async function saveRow(row: RateItem) {
     setError(null);

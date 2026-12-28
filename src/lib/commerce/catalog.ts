@@ -1,4 +1,4 @@
-import {isLicenseTier, mediaCategoryForWork, type LicenseTier, type MediaCategory} from "@/lib/commerce/defaults";
+import {compareLicenseTiers, isLicenseTier, mediaCategoryForWork, type LicenseTier, type MediaCategory} from "@/lib/commerce/defaults";
 import {commerceDb, loadRateDefaults, workForOwner} from "@/lib/commerce/store";
 
 export type RateItem = {
@@ -64,21 +64,25 @@ export async function listSellerCard(ownerId: string, videoId?: string | null, i
     const fallback = labels.get(key);
     return asItem(row as Record<string, unknown>, fallback?.label || String(row.tier));
   });
-  if (rows.length) return rows.sort((a, b) => a.tier.localeCompare(b.tier));
+  if (rows.length) {
+    return rows.sort((a, b) => compareLicenseTiers(a.tier, b.tier) || a.mediaCategory.localeCompare(b.mediaCategory));
+  }
   if (videoId || imageId) return listSellerCard(ownerId);
-  return defaults.map((row) => ({
-    tier: row.tier,
-    mediaCategory: row.media_category,
-    label: row.label,
-    maxViews: row.max_views,
-    validityHours: row.validity_hours,
-    priceCents: row.price_cents,
-    billingInterval: row.billing_interval,
-    countryMode: null,
-    countries: [],
-    videoId: null,
-    imageId: null,
-  }));
+  return defaults
+    .map((row) => ({
+      tier: row.tier,
+      mediaCategory: row.media_category,
+      label: row.label,
+      maxViews: row.max_views,
+      validityHours: row.validity_hours,
+      priceCents: row.price_cents,
+      billingInterval: row.billing_interval,
+      countryMode: null,
+      countries: [],
+      videoId: null,
+      imageId: null,
+    }))
+    .sort((a, b) => compareLicenseTiers(a.tier, b.tier) || a.mediaCategory.localeCompare(b.mediaCategory));
 }
 
 export async function saveSellerItem(ownerId: string, body: Record<string, unknown>) {
