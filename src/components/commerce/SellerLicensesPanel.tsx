@@ -34,10 +34,11 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
   const videoId = search.get("videoId");
   const imageId = search.get("imageId");
   const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [premium, setPremium] = useState(false);
+  const [premium, setPremium] = useState<boolean | null>(null);
   const [items, setItems] = useState<RateItem[]>([]);
   const [offers, setOffers] = useState<OfferRow[]>([]);
   const [category, setCategory] = useState("image");
+  const [workCategory, setWorkCategory] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [payout, setPayout] = useState({accountName: "", routingNumber: "", accountNumber: ""});
@@ -57,6 +58,12 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
     if (!card.success) throw new Error(card.error?.message || "Could not load rate card");
     setItems(card.data || []);
     setPremium(Boolean(card.premium));
+    if (card.workCategory === "image" || card.workCategory === "short_video" || card.workCategory === "film") {
+      setWorkCategory(card.workCategory);
+      setCategory(card.workCategory);
+    } else {
+      setWorkCategory(null);
+    }
     setOffers(offerRes.data || []);
     setPayoutView(pay.data || null);
     if (ledger.data?.sales) {
@@ -65,7 +72,11 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
   }, [videoId, imageId]);
 
   useEffect(() => {
-    load().catch((err) => setError(err instanceof Error ? err.message : "Could not load licenses"));
+    load().catch((err) => {
+      setError(err instanceof Error ? err.message : "Could not load licenses");
+      setEnabled((current) => current ?? false);
+      setPremium((current) => current ?? false);
+    });
   }, [load]);
 
   const shown = useMemo(
@@ -148,11 +159,49 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
     setNotice("Payout profile saved. Bank changes wait through the cooloff before the next wire.");
   }
 
+  const agreementButton = (
+    <a
+      className="inline-flex"
+      href="/api/public/legal/licensing-agreement"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <Button type="button" variant="outline">View licensing and billing agreement</Button>
+    </a>
+  );
+
+  if (enabled === null || (enabled && premium === null && !error)) {
+    return <p>Loading license pricing…</p>;
+  }
+
+  if (error && premium !== true) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-3">
+        <h1 className="text-3xl font-bold">Licenses</h1>
+        <p className="text-sm text-red-600">{error}</p>
+        {agreementButton}
+      </div>
+    );
+  }
+
   if (enabled === false) {
     return (
       <div className="mx-auto max-w-3xl space-y-3">
         <h1 className="text-3xl font-bold">License pricing</h1>
         <p className="text-gray-600 dark:text-gray-300">Paid licensing is off. Existing unpaid license links still work.</p>
+        {agreementButton}
+      </div>
+    );
+  }
+
+  if (enabled && premium === false) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-3">
+        <h1 className="text-3xl font-bold">Licenses</h1>
+        <p className="text-gray-600 dark:text-gray-300">
+          Pricing and billing services are for paying customers. You can still limit access to a work from Licenses, without a pricing model.
+        </p>
+        {agreementButton}
       </div>
     );
   }
@@ -165,6 +214,7 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
           Start from the SAIVD rate card, then edit prices, views, and validity. Paid offers must be Free or at least $0.99. Buyers pay in USD.
         </p>
         {videoId || imageId ? <p className="mt-2 text-sm">Editing prices for this work. Create an offer from a tier to get a buy link.</p> : <p className="mt-2 text-sm">Account default rate card. Open a work and use Licenses to create a buy link for that file.</p>}
+        <div className="mt-3">{agreementButton}</div>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {notice ? <p className="text-sm text-green-700">{notice}</p> : null}
@@ -172,7 +222,13 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
 
       <div className="flex flex-wrap gap-2">
         {["image", "short_video", "film"].map((value) => (
-          <Button key={value} type="button" variant={category === value ? "default" : "outline"} onClick={() => setCategory(value)}>
+          <Button
+            key={value}
+            type="button"
+            variant={category === value ? "default" : "outline"}
+            disabled={Boolean(workCategory) && workCategory !== value}
+            onClick={() => setCategory(value)}
+          >
             {value === "short_video" ? "Short video" : value === "film" ? "Film" : "Image"}
           </Button>
         ))}
