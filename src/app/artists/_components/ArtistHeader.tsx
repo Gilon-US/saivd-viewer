@@ -182,6 +182,16 @@ export function ArtistHeader() {
                       Billing
                     </Link>
                   ) : null}
+                  {signedIn ? (
+                    <Link
+                      href="/artists/licenses"
+                      className={styles.navAccountMenuItem}
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      Licenses
+                    </Link>
+                  ) : null}
                   <Link
                     href="/pricing"
                     className={styles.navAccountMenuItem}
@@ -286,6 +296,16 @@ export function ArtistHeader() {
                       onClick={() => setMenuOpen(false)}
                     >
                       {c.preferences}
+                    </Link>
+                  ) : null}
+                  {signedIn ? (
+                    <Link
+                      href="/artists/licenses"
+                      className={styles.navLink}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Licenses
                     </Link>
                   ) : null}
                   {isStaff ? (

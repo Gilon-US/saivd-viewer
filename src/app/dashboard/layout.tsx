@@ -46,6 +46,11 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
                   </Link>
                 ) : null}
                 <Link
+                  href="/dashboard/licenses"
+                  className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                  Licenses
+                </Link>
+                <Link
                   href="/pricing"
                   className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
                   Pricing
