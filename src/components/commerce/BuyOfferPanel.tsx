@@ -4,6 +4,7 @@ import {FormEvent, useEffect, useState} from "react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {formatGroupedNumber, formatUsd} from "@/lib/commerce/money";
+import {displayFileName} from "@/lib/display-file-name";
 
 type Offer = {
   token: string;
@@ -19,6 +20,14 @@ type Offer = {
     priceCents: number;
   };
 };
+
+function go(url: string) {
+  if (window.top && window.top !== window.self) {
+    window.top.location.href = url;
+    return;
+  }
+  window.location.href = url;
+}
 
 export function BuyOfferPanel({token}: {token: string}) {
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -50,11 +59,11 @@ export function BuyOfferPanel({token}: {token: string}) {
       const body = await res.json();
       if (!body.success) throw new Error(body.error?.message || "Checkout could not start");
       if (body.data.kind === "free" && body.data.licensePath) {
-        window.location.href = body.data.licensePath;
+        go(body.data.licensePath);
         return;
       }
       if (body.data.url) {
-        window.location.href = body.data.url;
+        go(body.data.url);
         return;
       }
       throw new Error("Checkout could not start");
@@ -70,7 +79,7 @@ export function BuyOfferPanel({token}: {token: string}) {
   const paid = offer.priceCents > 0;
   return (
     <main className="mx-auto max-w-lg space-y-4 p-6">
-      <h1 className="text-2xl font-bold">{snap.workTitle}</h1>
+      <h1 className="text-2xl font-bold">{displayFileName(snap.workTitle) || snap.workTitle}</h1>
       <p className="text-sm text-gray-600">
         {snap.label}
         {snap.maxViews != null ? ` · ${formatGroupedNumber(snap.maxViews)} views` : " · unlimited views"}

@@ -4,8 +4,11 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import {useSearchParams} from "next/navigation";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {BankDetailsFields} from "@/components/commerce/BankDetailsFields";
+import {bankFieldsReady} from "@/lib/commerce/bank-format";
 import {compareLicenseTiers} from "@/lib/commerce/defaults";
 import {formatGroupedNumber, formatUsd, parseGroupedNumber, parseUsdToCents} from "@/lib/commerce/money";
+import {displayFileName} from "@/lib/display-file-name";
 
 type RateItem = {
   tier: string;
@@ -145,6 +148,10 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
 
   async function savePayout() {
     setError(null);
+    if (!bankFieldsReady(payout)) {
+      setError("Complete the bank fields in the required format, then save the bank account.");
+      return;
+    }
     const res = await fetch("/api/commerce/payout", {
       method: "PUT",
       headers: {"Content-Type": "application/json"},
@@ -305,7 +312,7 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
             <li key={offer.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
               <div>
                 <div>
-                  {offer.snapshot?.workTitle || "Work"} — {offer.snapshot?.label || "License"} · ${dollars(offer.price_cents)} · {offer.status}
+                  {displayFileName(offer.snapshot?.workTitle) || "Work"} — {offer.snapshot?.label || "License"} · ${dollars(offer.price_cents)} · {offer.status}
                 </div>
                 <a className="break-all text-blue-700 underline" href={offer.link}>
                   {offer.link}
@@ -330,11 +337,7 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
             {payoutView.pendingEffectiveAt ? ` · change takes effect ${new Date(payoutView.pendingEffectiveAt).toUTCString()}` : ""}
           </p>
         ) : null}
-        <div className="grid gap-2 md:grid-cols-3">
-          <Input placeholder="Account name" value={payout.accountName} onChange={(e) => setPayout({...payout, accountName: e.target.value})} />
-          <Input placeholder="Routing number" value={payout.routingNumber} onChange={(e) => setPayout({...payout, routingNumber: e.target.value})} />
-          <Input placeholder="Account number" value={payout.accountNumber} onChange={(e) => setPayout({...payout, accountNumber: e.target.value})} />
-        </div>
+        <BankDetailsFields value={payout} onChange={setPayout} />
         <Button type="button" onClick={savePayout}>
           Save payout profile
         </Button>

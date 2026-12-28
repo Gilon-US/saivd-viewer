@@ -4,7 +4,9 @@ import {formatUsd, inversionWarning, paidOfferAllowed} from "@/lib/commerce/mone
 import {newId, offerToken, tokenHash} from "@/lib/commerce/crypto";
 import {resolveOfferTerms} from "@/lib/commerce/catalog";
 import {commerceDb, loadSettings} from "@/lib/commerce/store";
-import {premiumNow} from "@/lib/drm/manager";
+import {licenseBillingNow} from "@/lib/drm/manager";
+import {hasAcceptedLicensingAgreement} from "@/lib/commerce/agreement-acceptance";
+import {requirePayoutBank} from "@/lib/commerce/payout-ready";
 
 export type OfferSnapshot = {
   tier: string;
@@ -26,7 +28,13 @@ function appUrl() {
 
 export async function createOffer(ownerId: string, body: Record<string, unknown>) {
   if (!licenseCommerceEnabled()) throw new Error("License commerce is off");
-  if (!(await premiumNow(ownerId))) throw new Error("Premium is required to create or change a license");
+  if (!(await licenseBillingNow(ownerId))) throw new Error("Premium is required to create or change a license");
+  if (!(await hasAcceptedLicensingAgreement(ownerId))) {
+    const err = new Error("View and accept the licensing and billing agreement first") as Error & {code?: string};
+    err.code = "agreement_required";
+    throw err;
+  }
+  await requirePayoutBank(ownerId);
   if (!isLicenseTier(body.tier)) throw new Error("Unknown license tier");
   const videoId = typeof body.videoId === "string" ? body.videoId : null;
   const imageId = typeof body.imageId === "string" ? body.imageId : null;

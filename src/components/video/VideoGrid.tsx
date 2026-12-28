@@ -18,6 +18,7 @@ import {useVideoActions} from "@/hooks/useVideoActions";
 import {LicenseControls} from "@/components/license/LicenseButton";
 import {LibraryToggle} from "@/components/library/LibraryToggle";
 import {useLicenses} from "@/hooks/useLicenses";
+import {displayFileName} from "@/lib/display-file-name";
 
 export type Video = {
   id: string;
@@ -138,8 +139,8 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
             <CardContent className="p-4">
               <div className="mb-3 flex items-start justify-between">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-lg truncate max-w-[240px]" title={video.filename}>
-                    {video.filename}
+                  <h3 className="font-medium text-lg truncate max-w-[240px]" title={displayFileName(video.filename)}>
+                    {displayFileName(video.filename)}
                   </h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Uploaded {new Date(video.upload_date).toLocaleDateString()}
@@ -148,7 +149,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                   <LibraryToggle kind="video" workId={video.id} />
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <LicenseControls kind="video" workId={video.id} title={video.filename}>
+                  <LicenseControls kind="video" workId={video.id} title={displayFileName(video.filename)}>
                     {(licenseItem) => (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -156,7 +157,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                            title={`Share "${video.filename}"`}
+                            title={`Share "${displayFileName(video.filename)}"`}
                             aria-label="Share video">
                             <LinkIcon className="h-4 w-4" />
                           </Button>
@@ -177,7 +178,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                     size="icon"
                     className="h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
                     onClick={() => handleDeleteClick(video)}
-                    title={`Delete "${video.filename}"`}>
+                    title={`Delete "${displayFileName(video.filename)}"`}>
                     <TrashIcon className="h-4 w-4" />
                   </Button>
                 </div>
@@ -191,14 +192,14 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onOpenUploadModa
                 {video.preview_thumbnail_data ? (
                   <DisplayAspectThumbnail
                     src={video.preview_thumbnail_data}
-                    alt={`${video.filename} - Preview`}
+                    alt={`${displayFileName(video.filename)} - Preview`}
                     sourceDisplayAspect={video.source_display_aspect}
                   />
                 ) : video.original_thumbnail_url &&
                   !video.original_thumbnail_url.includes("placeholder-video-thumbnail") ? (
                   <Image
                     src={video.original_thumbnail_url}
-                    alt={`${video.filename} - Thumbnail`}
+                    alt={`${displayFileName(video.filename)} - Thumbnail`}
                     className="object-contain"
                     fill
                     sizes="240px"

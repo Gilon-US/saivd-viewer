@@ -8,6 +8,7 @@ import {Input} from '@/components/ui/input';
 import {ArrowLeftIcon, HardDriveUploadIcon, LinkIcon} from 'lucide-react';
 import {extractClaimToken} from '@/lib/claim-link';
 import {cn} from '@/lib/utils';
+import {displayFileName} from '@/lib/display-file-name';
 
 type Tab = 'disk' | 'link';
 
@@ -128,7 +129,7 @@ export default function UploadPage() {
                   {uploadResult.kind === 'image' ? 'Image details' : 'Video details'}
                 </h3>
                 <p className="text-sm text-gray-700 dark:text-gray-300">
-                  <span className="font-medium">Filename:</span> {uploadResult.filename}
+                  <span className="font-medium">Filename:</span> {displayFileName(uploadResult.filename)}
                 </p>
               </div>
             )}

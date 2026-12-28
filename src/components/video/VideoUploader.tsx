@@ -12,6 +12,7 @@ import { sameLibraryFilename, type LibraryName } from '@/lib/library-duplicates'
 import { DuplicateNamePrompt, fileWithName } from '@/components/media/DuplicateNamePrompt';
 import { MAX_VIDEO_BYTES } from '@/lib/library-file';
 import { isImageFile, isSaivdFile, openSaivdFile } from '@/lib/open-saivd-file';
+import { displayFileName } from '@/lib/display-file-name';
 
 type VideoUploaderProps = {
   onUploadComplete?: (result: UploadResult) => void;
@@ -199,7 +200,7 @@ export function VideoUploader({
               </video>
             </div>
             <div className="mt-2 text-sm text-gray-500">
-              {selectedVideo.name} ({(selectedVideo.size / (1024 * 1024)).toFixed(2)} MB)
+              {displayFileName(selectedVideo.name)} ({(selectedVideo.size / (1024 * 1024)).toFixed(2)} MB)
             </div>
           </CardContent>
         </Card>
@@ -245,7 +246,7 @@ export function VideoUploader({
                       <p className="font-medium">Uploading video...</p>
                       <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{currentUpload.progress}%</p>
                     </div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{currentUpload.file.name}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{displayFileName(currentUpload.file.name)}</p>
                   </div>
                 </div>
                 <Progress value={currentUpload.progress} className="h-2" />

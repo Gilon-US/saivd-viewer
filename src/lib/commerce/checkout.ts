@@ -5,6 +5,7 @@ import {newId} from "@/lib/commerce/crypto";
 import {commerceDb, loadSettings} from "@/lib/commerce/store";
 import {getStripe, stripeConfigured} from "@/lib/billing/stripe";
 import {SAIVD_APP_ID} from "@/lib/billing/constants";
+import {displayFileName} from "@/lib/display-file-name";
 
 function appUrl() {
   const base = (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_APP_URL || "").replace(/\/$/, "");
@@ -93,7 +94,7 @@ export async function startCheckout(opts: {token: string; email: string; acceptU
         price_data: {
           currency: "usd",
           unit_amount: offer.price_cents,
-          product_data: {name: `${snapshot.workTitle} — ${snapshot.label}`},
+          product_data: {name: `${displayFileName(snapshot.workTitle) || snapshot.workTitle} — ${snapshot.label}`},
           ...(recurring ? {recurring: {interval: "year" as const}} : {}),
         },
       },

@@ -13,6 +13,7 @@ import {sameLibraryFilename, type LibraryName} from "@/lib/library-duplicates";
 import {DuplicateNamePrompt, fileWithName} from "@/components/media/DuplicateNamePrompt";
 import {libraryFileError, libraryKindForFile, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, type LibraryKind, type LibrarySizeLimits} from "@/lib/library-file";
 import {isSaivdFile, openSaivdFile} from "@/lib/open-saivd-file";
+import {displayFileName} from "@/lib/display-file-name";
 
 export type LibraryUploadResult = {
   kind: LibraryKind;
@@ -211,10 +212,10 @@ export function LibraryUploader({onUploadComplete, className = ""}: LibraryUploa
             <p className="mb-2 text-sm text-gray-500">This will be saved in My Images.</p>
             <div className="relative overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previewUrl} alt={selected.name} className="max-h-80 w-full object-contain" />
+              <img src={previewUrl} alt={displayFileName(selected.name)} className="max-h-80 w-full object-contain" />
             </div>
             <div className="mt-2 text-sm text-gray-500">
-              {selected.name} ({(selected.size / (1024 * 1024)).toFixed(2)} MB)
+              {displayFileName(selected.name)} ({(selected.size / (1024 * 1024)).toFixed(2)} MB)
             </div>
           </CardContent>
         </Card>
@@ -231,7 +232,7 @@ export function LibraryUploader({onUploadComplete, className = ""}: LibraryUploa
               </video>
             </div>
             <div className="mt-2 text-sm text-gray-500">
-              {selected.name} ({(selected.size / (1024 * 1024)).toFixed(2)} MB)
+              {displayFileName(selected.name)} ({(selected.size / (1024 * 1024)).toFixed(2)} MB)
             </div>
           </CardContent>
         </Card>
@@ -267,7 +268,7 @@ export function LibraryUploader({onUploadComplete, className = ""}: LibraryUploa
                   <p className="font-medium">Uploading video...</p>
                   <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{currentUpload.progress}%</p>
                 </div>
-                <p className="text-sm text-gray-500 truncate">{currentUpload.file.name}</p>
+                <p className="text-sm text-gray-500 truncate">{displayFileName(currentUpload.file.name)}</p>
               </div>
             </div>
             <Progress value={currentUpload.progress} className="h-2" />

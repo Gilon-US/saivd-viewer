@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {createServiceRoleClient} from "@/utils/supabase/admin";
 import {isPremiumActive} from "@/lib/plan";
+import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 import {linkToken} from "@/lib/drm/link-token";
 import {requireLinkSecret} from "@/lib/drm/secret";
 import {readRules as readLicenseRules, type LicenseRules} from "@/lib/drm/rules";
@@ -134,6 +135,16 @@ export async function premiumNow(userId: string) {
   const {data, error} = await svc.from("profiles").select("plan, plan_ends_at").eq("id", userId).maybeSingle();
   if (error) return false;
   return isPremiumActive(data, new Date());
+}
+
+/** Paying license-billing access: active Premium, or the bootstrap superuser. */
+export async function licenseBillingNow(userId: string) {
+  if (await premiumNow(userId)) return true;
+  const svc = createServiceRoleClient();
+  const auth = await svc.auth.admin.getUserById(userId);
+  if (isBootstrapSuperuserEmail(auth.data.user?.email)) return true;
+  const {data} = await svc.from("profiles").select("role, email").eq("id", userId).maybeSingle();
+  return data?.role === "superuser" || isBootstrapSuperuserEmail(data?.email);
 }
 
 export {createServiceRoleClient, requireLinkSecret};

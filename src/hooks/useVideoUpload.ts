@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/useToast';
 import { generateVideoThumbnail } from '@/utils/videoThumbnail';
 import { probeDisplayAspectFromFile } from '@/lib/video-display-aspect';
 import { saivdFileMeta } from '@/lib/open-saivd-file';
+import { displayFileName } from '@/lib/display-file-name';
 
 export type UploadVideoOptions = {
   /** Prefer this over probing the file (e.g. claim transfers carry creator SAR). */
@@ -204,7 +205,7 @@ export function useVideoUpload() {
       // Show success toast with clear message
       toast({
         title: 'Video upload successful',
-        description: `"${file.name}" has been uploaded successfully and is now available in your video library.`,
+        description: `"${displayFileName(file.name)}" has been uploaded successfully and is now available in your video library.`,
         variant: 'success',
       });
       
@@ -273,7 +274,7 @@ export function useVideoUpload() {
       // Show toast
       toast({
         title: 'Upload cancelled',
-        description: `${upload.file.name} upload was cancelled.`,
+        description: `${displayFileName(upload.file.name)} upload was cancelled.`,
         variant: 'info',
       });
     }

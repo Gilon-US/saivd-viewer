@@ -6,6 +6,7 @@ import {ArtistEyebrow} from "./ArtistEyebrow";
 import {claimContent, sealedByLine} from "./artist-claim-content";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-claim.module.css";
+import {displayFileName} from "@/lib/utils";
 
 export type ArtistClaimKind = "video" | "image";
 
@@ -82,14 +83,14 @@ export function ArtistClaimScreen({
             <div className={styles.preview}>
               {previewUrl && kind === "image" ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewUrl} alt={filename || copy.previewAlt} />
+                <img src={previewUrl} alt={filename ? displayFileName(filename) : copy.previewAlt} />
               ) : previewUrl && kind === "video" ? (
                 <video src={previewUrl} muted playsInline controls={false} />
               ) : (
                 <p className={styles.intro}>{copy.previewFallback}</p>
               )}
             </div>
-            {filename ? <p className={styles.filename}>{filename}</p> : null}
+            {filename ? <p className={styles.filename}>{displayFileName(filename)}</p> : null}
             {sealLine ? <p className={styles.seal}>{sealLine}</p> : null}
           </>
         ) : null}

@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { XIcon, AlertTriangleIcon } from 'lucide-react';
+import { displayFileName } from '@/lib/display-file-name';
 
 type DeleteConfirmDialogProps = {
   isOpen: boolean;
@@ -46,7 +47,7 @@ export function DeleteConfirmDialog({
                 Are you sure you want to delete this {labelLower}?
               </h3>
               <p className="text-gray-600 dark:text-gray-300 mb-2">
-                <strong>&ldquo;{videoFilename}&rdquo;</strong>
+                <strong>&ldquo;{displayFileName(videoFilename)}&rdquo;</strong>
               </p>
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 This action cannot be undone. The {labelLower} file will be permanently deleted from storage and removed from your account.

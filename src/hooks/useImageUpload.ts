@@ -1,5 +1,6 @@
 import {useToast} from "@/hooks/useToast";
 import {saivdFileMeta} from "@/lib/open-saivd-file";
+import {displayFileName} from "@/lib/display-file-name";
 
 export type ImageUploadResult = {
   id: string;
@@ -63,7 +64,7 @@ export function useImageUpload() {
 
       toast({
         title: "Image added",
-        description: `"${file.name}" is now in your image library.`,
+        description: `"${displayFileName(file.name)}" is now in your image library.`,
         variant: "success",
       });
 

@@ -10,6 +10,7 @@ import {useAuth} from "@/contexts/AuthContext";
 import {useVideoUpload} from "@/hooks/useVideoUpload";
 import {useImageUpload} from "@/hooks/useImageUpload";
 import {isImageTransfer, isVideoTransfer} from "@/lib/transfer-media";
+import {displayFileName} from "@/lib/display-file-name";
 
 /**
  * Claim page for the cross-app transfer feature.
@@ -317,8 +318,8 @@ export default function ClaimPage({params}: {params: Promise<{token: string}>}) 
 
         {metadata && (
           <div className="rounded-md border border-gray-200 dark:border-gray-700 p-4 mb-6">
-            <p className="font-medium truncate" title={metadata.filename}>
-              {metadata.filename}
+            <p className="font-medium truncate" title={displayFileName(metadata.filename)}>
+              {displayFileName(metadata.filename)}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {sizeMb} MB · {metadata.content_type}

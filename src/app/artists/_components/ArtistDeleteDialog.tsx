@@ -1,6 +1,7 @@
 "use client";
 
 import {AlertTriangleIcon, XIcon} from "lucide-react";
+import {displayFileName} from "@/lib/utils";
 import {OutlineButton} from "./ArtistButton";
 
 type ArtistDeleteDialogProps = {
@@ -54,7 +55,7 @@ export function ArtistDeleteDialog({
           <AlertTriangleIcon className="mt-0.5 size-6 shrink-0 text-red-500" aria-hidden />
           <div className="min-w-0 space-y-2">
             <p className="font-medium text-(--saivd-steel-deep)">
-              Delete &ldquo;{filename}&rdquo; from your viewer?
+              Delete &ldquo;{displayFileName(filename)}&rdquo; from your viewer?
             </p>
             <p className="text-sm text-(--saivd-slate-600)">
               Every link to this {kindLabel} stops working. This cannot be undone.
