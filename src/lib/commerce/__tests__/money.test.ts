@@ -1,4 +1,4 @@
-import {inversionWarning, paidOfferAllowed, splitAfterStripe} from "@/lib/commerce/money";
+import {formatGroupedNumber, formatUsd, inversionWarning, paidOfferAllowed, parseGroupedNumber, parseUsdToCents, splitAfterStripe} from "@/lib/commerce/money";
 
 describe("license commerce money", () => {
   it("splits a $2.99 sale after a 39 cent Stripe fee at 20%", () => {
@@ -16,9 +16,16 @@ describe("license commerce money", () => {
   });
 
   it("allows Free and blocks paid prices under the floor", () => {
-    expect(paidOfferAllowed(0, 299)).toBe(true);
-    expect(paidOfferAllowed(99, 299)).toBe(false);
-    expect(paidOfferAllowed(299, 299)).toBe(true);
+    expect(paidOfferAllowed(0, 99)).toBe(true);
+    expect(paidOfferAllowed(98, 99)).toBe(false);
+    expect(paidOfferAllowed(99, 99)).toBe(true);
+  });
+
+  it("formats and parses thousand separators", () => {
+    expect(formatUsd(149900)).toBe("$1,499.00");
+    expect(formatGroupedNumber(100000)).toBe("100,000");
+    expect(parseGroupedNumber("1,000")).toBe(1000);
+    expect(parseUsdToCents("1,499.00")).toBe(149900);
   });
 
   it("warns when broader rights cost less", () => {

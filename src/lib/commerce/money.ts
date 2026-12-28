@@ -39,7 +39,23 @@ export function paidOfferAllowed(priceCents: number, paidFloorCents: number): bo
 }
 
 export function formatUsd(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return `$${(cents / 100).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+}
+
+export function formatGroupedNumber(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+export function parseGroupedNumber(raw: string): number | null {
+  const cleaned = raw.replace(/,/g, "").trim();
+  if (!cleaned) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) ? value : null;
+}
+
+export function parseUsdToCents(raw: string): number {
+  const dollars = parseGroupedNumber(raw);
+  return dollars == null ? 0 : Math.round(dollars * 100);
 }
 
 export function inversionWarning(opts: {

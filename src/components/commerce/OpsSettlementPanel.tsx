@@ -3,6 +3,7 @@
 import {useCallback, useEffect, useState} from "react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {formatUsd} from "@/lib/commerce/money";
 
 type Line = {
   id: string;
@@ -91,7 +92,7 @@ export function OpsSettlementPanel() {
             {lines.map((line) => (
               <tr key={line.id} className="border-b align-top">
                 <td className="p-2 font-mono text-xs">{line.owner_id}</td>
-                <td className="p-2">${(line.payable_cents / 100).toFixed(2)}</td>
+                <td className="p-2">{formatUsd(line.payable_cents)}</td>
                 <td className="p-2 text-xs">
                   {line.payout?.accountName || "No profile"}
                   <div>

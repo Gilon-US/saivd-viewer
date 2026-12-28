@@ -23,8 +23,8 @@ export type RateDefault = {
 };
 
 export const FALLBACK_RATE_DEFAULTS: RateDefault[] = [
-  {tier: "single_view", media_category: "image", label: "Single View", max_views: 1, validity_hours: 48, price_cents: 299, billing_interval: "one_time", sort_order: 1},
-  {tier: "single_view", media_category: "short_video", label: "Single View", max_views: 1, validity_hours: 48, price_cents: 299, billing_interval: "one_time", sort_order: 1},
+  {tier: "single_view", media_category: "image", label: "Single View", max_views: 1, validity_hours: 48, price_cents: 99, billing_interval: "one_time", sort_order: 1},
+  {tier: "single_view", media_category: "short_video", label: "Single View", max_views: 1, validity_hours: 48, price_cents: 199, billing_interval: "one_time", sort_order: 1},
   {tier: "single_view", media_category: "film", label: "Single View", max_views: 1, validity_hours: 48, price_cents: 399, billing_interval: "one_time", sort_order: 1},
   {tier: "personal", media_category: "image", label: "Personal", max_views: 10, validity_hours: 168, price_cents: 299, billing_interval: "one_time", sort_order: 2},
   {tier: "personal", media_category: "short_video", label: "Personal", max_views: 10, validity_hours: 168, price_cents: 499, billing_interval: "one_time", sort_order: 2},
@@ -47,7 +47,7 @@ export const FALLBACK_RATE_DEFAULTS: RateDefault[] = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  paid_floor_cents: 299,
+  paid_floor_cents: 99,
   delivery_allowance_cents: 10,
   free_video_max_views: 10,
   free_video_max_days: 7,

@@ -1,6 +1,6 @@
 import {licenseCommerceEnabled} from "@/lib/commerce/flag";
 import {isLicenseTier} from "@/lib/commerce/defaults";
-import {inversionWarning, paidOfferAllowed} from "@/lib/commerce/money";
+import {formatUsd, inversionWarning, paidOfferAllowed} from "@/lib/commerce/money";
 import {newId, offerToken, tokenHash} from "@/lib/commerce/crypto";
 import {resolveOfferTerms} from "@/lib/commerce/catalog";
 import {commerceDb, loadSettings} from "@/lib/commerce/store";
@@ -40,7 +40,7 @@ export async function createOffer(ownerId: string, body: Record<string, unknown>
     validityHours = Math.min(validityHours ?? settings.free_video_max_days * 24, settings.free_video_max_days * 24);
   }
   if (!paidOfferAllowed(priceCents, settings.paid_floor_cents)) {
-    throw new Error(`Paid offers must be at least $${(settings.paid_floor_cents / 100).toFixed(2)}, or Free`);
+    throw new Error(`Paid offers must be at least ${formatUsd(settings.paid_floor_cents)}, or Free`);
   }
   const warning = inversionWarning({
     priceCents,

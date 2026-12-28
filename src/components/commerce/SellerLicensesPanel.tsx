@@ -5,6 +5,7 @@ import {useSearchParams} from "next/navigation";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {compareLicenseTiers} from "@/lib/commerce/defaults";
+import {formatGroupedNumber, formatUsd, parseGroupedNumber, parseUsdToCents} from "@/lib/commerce/money";
 
 type RateItem = {
   tier: string;
@@ -25,7 +26,7 @@ type OfferRow = {
 };
 
 function dollars(cents: number) {
-  return (cents / 100).toFixed(2);
+  return formatUsd(cents).slice(1);
 }
 
 export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: string}) {
@@ -161,7 +162,7 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
       <div>
         <h1 className="text-3xl font-bold">License pricing</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-          Start from the SAIVD rate card, then edit prices, views, and validity. Paid offers must be Free or at least $2.99. Buyers pay in USD.
+          Start from the SAIVD rate card, then edit prices, views, and validity. Paid offers must be Free or at least $0.99. Buyers pay in USD.
         </p>
         {videoId || imageId ? <p className="mt-2 text-sm">Editing prices for this work. Create an offer from a tier to get a buy link.</p> : <p className="mt-2 text-sm">Account default rate card. Open a work and use Licenses to create a buy link for that file.</p>}
       </div>
@@ -199,27 +200,27 @@ export function SellerLicensesPanel({basePath = "/dashboard"}: {basePath?: strin
                   <Input
                     value={dollars(row.priceCents)}
                     onChange={(e) => {
-                      const cents = Math.round(Number(e.target.value) * 100);
-                      setItems((all) => all.map((item) => (item.tier === row.tier && item.mediaCategory === row.mediaCategory ? {...item, priceCents: Number.isFinite(cents) ? cents : 0} : item)));
+                      const cents = parseUsdToCents(e.target.value);
+                      setItems((all) => all.map((item) => (item.tier === row.tier && item.mediaCategory === row.mediaCategory ? {...item, priceCents: cents} : item)));
                     }}
                   />
                 </td>
                 <td className="p-2">
                   <Input
-                    value={row.maxViews ?? ""}
+                    value={row.maxViews == null ? "" : formatGroupedNumber(row.maxViews)}
                     placeholder="Unlimited"
                     onChange={(e) => {
-                      const value = e.target.value === "" ? null : Number(e.target.value);
+                      const value = e.target.value === "" ? null : parseGroupedNumber(e.target.value);
                       setItems((all) => all.map((item) => (item.tier === row.tier && item.mediaCategory === row.mediaCategory ? {...item, maxViews: value} : item)));
                     }}
                   />
                 </td>
                 <td className="p-2">
                   <Input
-                    value={row.validityHours ?? ""}
+                    value={row.validityHours == null ? "" : formatGroupedNumber(row.validityHours)}
                     placeholder="Unlimited"
                     onChange={(e) => {
-                      const value = e.target.value === "" ? null : Number(e.target.value);
+                      const value = e.target.value === "" ? null : parseGroupedNumber(e.target.value);
                       setItems((all) => all.map((item) => (item.tier === row.tier && item.mediaCategory === row.mediaCategory ? {...item, validityHours: value} : item)));
                     }}
                   />
