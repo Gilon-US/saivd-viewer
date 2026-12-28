@@ -1,243 +1,268 @@
 /**
  * useVideoUpload Hook Tests
- * 
+ *
  * This file contains tests for the useVideoUpload hook.
  * Run these tests with: npm test useVideoUpload
- * 
- * Note: These tests require Jest and React Testing Library to be installed:
- * npm install --save-dev jest @testing-library/react @testing-library/jest-dom jest-environment-jsdom
  */
 
-import { renderHook, act } from '@testing-library/react-hooks';
-import { useVideoUpload } from '../useVideoUpload';
-import { useToast } from '../useToast';
+import {renderHook, act} from "@testing-library/react";
+import {useVideoUpload, type UploadResult} from "../useVideoUpload";
+import {useToast} from "../useToast";
 
-// Mock dependencies
-jest.mock('../useToast', () => ({
+jest.mock("../useToast", () => ({
   useToast: jest.fn(),
 }));
 
-// Mock fetch
+jest.mock("@/utils/videoThumbnail", () => ({
+  generateVideoThumbnail: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock("@/lib/video-display-aspect", () => ({
+  probeDisplayAspectFromFile: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock("@/lib/open-saivd-file", () => ({
+  saivdFileMeta: jest.fn(() => undefined),
+}));
+
 global.fetch = jest.fn();
 
-// Mock XMLHttpRequest
-const xhrMock = {
+const xhrMock: {
+  open: jest.Mock;
+  send: jest.Mock;
+  setRequestHeader: jest.Mock;
+  abort: jest.Mock;
+  status: number;
+  upload: {addEventListener: jest.Mock};
+  addEventListener: jest.Mock;
+} = {
   open: jest.fn(),
   send: jest.fn(),
   setRequestHeader: jest.fn(),
+  abort: jest.fn(),
+  status: 200,
   upload: {
     addEventListener: jest.fn(),
   },
   addEventListener: jest.fn(),
 };
 
-// @ts-expect-error - Mocking XMLHttpRequest for testing
-window.XMLHttpRequest = jest.fn(() => xhrMock);
+window.XMLHttpRequest = jest.fn(() => xhrMock) as unknown as typeof XMLHttpRequest;
 
-// Mock URL methods
-URL.createObjectURL = jest.fn();
+URL.createObjectURL = jest.fn(() => "blob:mock-url");
 URL.revokeObjectURL = jest.fn();
 
-describe('useVideoUpload Hook', () => {
-  const mockToast = { toast: jest.fn() };
-  const mockFile = new File(['test'], 'test-video.mp4', { type: 'video/mp4' });
-  
+describe("useVideoUpload Hook", () => {
+  const mockToast = {toast: jest.fn()};
+  const mockFile = new File(["test"], "test-video.mp4", {type: "video/mp4"});
+  const originalCreateElement = document.createElement.bind(document);
+
   beforeEach(() => {
     jest.clearAllMocks();
-    
-    // Mock useToast
+    xhrMock.status = 200;
+
     (useToast as jest.Mock).mockReturnValue(mockToast);
-    
-    // Mock successful fetch responses
-    (global.fetch as jest.Mock).mockImplementation((url) => {
-      if (url === '/api/videos/upload') {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            success: true,
-            data: {
-              uploadUrl: 'https://test-bucket.wasabisys.com',
-              fields: { key: 'test-key' },
-              key: 'uploads/user-id/test-key',
-            },
-          }),
-        });
-      } else if (url === '/api/videos/confirm') {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            success: true,
-            data: {
-              key: 'uploads/user-id/test-key',
-              filename: 'test-video.mp4',
-              originalUrl: 'https://test-bucket.wasabisys.com/uploads/user-id/test-key',
-              thumbnailUrl: '/placeholder-thumbnail.jpg',
-            },
-          }),
+
+    jest.spyOn(document, "createElement").mockImplementation((tagName: string, options?: ElementCreationOptions) => {
+      const element = originalCreateElement(tagName, options);
+      if (tagName === "video") {
+        Object.defineProperty(element, "duration", {configurable: true, value: 1});
+        Object.defineProperty(element, "src", {
+          configurable: true,
+          set() {
+            queueMicrotask(() => {
+              (element as HTMLVideoElement).onloadedmetadata?.(new Event("loadedmetadata"));
+            });
+          },
+          get() {
+            return "blob:mock-url";
+          },
         });
       }
-      return Promise.reject(new Error('Unknown URL'));
+      return element;
     });
-    
-    // Mock XMLHttpRequest events
-    xhrMock.addEventListener.mockImplementation((event, callback) => {
-      if (event === 'load') {
-        // Simulate successful upload
+
+    (global.fetch as jest.Mock).mockImplementation((url: string) => {
+      if (url === "/api/videos/upload") {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              success: true,
+              data: {
+                uploadUrl: "https://test-bucket.wasabisys.com",
+                fields: {key: "test-key"},
+                key: "uploads/user-id/test-key",
+              },
+            }),
+        });
+      } else if (url === "/api/videos/confirm") {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              success: true,
+              data: {
+                key: "uploads/user-id/test-key",
+                filename: "test-video.mp4",
+                originalUrl: "https://test-bucket.wasabisys.com/uploads/user-id/test-key",
+                thumbnailUrl: "/placeholder-thumbnail.jpg",
+              },
+            }),
+        });
+      }
+      return Promise.reject(new Error("Unknown URL"));
+    });
+
+    xhrMock.addEventListener.mockImplementation((event: string, callback: () => void) => {
+      if (event === "load") {
         setTimeout(() => {
-          Object.defineProperty(xhrMock, 'status', { value: 200 });
+          xhrMock.status = 200;
           callback();
         }, 10);
       }
     });
-    
-    // Mock upload progress events
-    xhrMock.upload.addEventListener.mockImplementation((event, callback) => {
-      if (event === 'progress') {
-        // Simulate progress events
+
+    xhrMock.upload.addEventListener.mockImplementation((event: string, callback: (ev: {lengthComputable: boolean; loaded: number; total: number}) => void) => {
+      if (event === "progress") {
         setTimeout(() => {
-          callback({ lengthComputable: true, loaded: 50, total: 100 });
+          callback({lengthComputable: true, loaded: 50, total: 100});
         }, 5);
         setTimeout(() => {
-          callback({ lengthComputable: true, loaded: 100, total: 100 });
+          callback({lengthComputable: true, loaded: 100, total: 100});
         }, 10);
       }
     });
   });
-  
-  it('should initialize with empty uploads state', () => {
-    const { result } = renderHook(() => useVideoUpload());
-    
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("should initialize with empty uploads state", () => {
+    const {result} = renderHook(() => useVideoUpload());
+
     expect(result.current.uploads).toEqual({});
   });
-  
-  it('should upload a video successfully', async () => {
-    const { result } = renderHook(() => useVideoUpload());
-    
-    let uploadResult;
+
+  it("should upload a video successfully", async () => {
+    const {result} = renderHook(() => useVideoUpload());
+
+    let uploadResult: UploadResult | undefined;
     await act(async () => {
       uploadResult = await result.current.uploadVideo(mockFile);
     });
-    
-    // Check that the API calls were made
-    expect(global.fetch).toHaveBeenCalledWith('/api/videos/upload', expect.anything());
-    expect(global.fetch).toHaveBeenCalledWith('/api/videos/confirm', expect.anything());
-    
-    // Check that XHR was used for the upload
-    expect(xhrMock.open).toHaveBeenCalledWith('POST', 'https://test-bucket.wasabisys.com');
+
+    expect(global.fetch).toHaveBeenCalledWith("/api/videos/upload", expect.anything());
+    expect(global.fetch).toHaveBeenCalledWith("/api/videos/confirm", expect.anything());
+
+    expect(xhrMock.open).toHaveBeenCalledWith("POST", "https://test-bucket.wasabisys.com");
     expect(xhrMock.send).toHaveBeenCalled();
-    
-    // Check that the upload state was updated
+
     const uploadId = Object.keys(result.current.uploads)[0];
     expect(result.current.uploads[uploadId]).toBeDefined();
     expect(result.current.uploads[uploadId].progress).toBe(100);
     expect(result.current.uploads[uploadId].uploading).toBe(false);
-    
-    // Check that a success toast was shown
-    expect(mockToast.toast).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Upload complete',
-      variant: 'success',
-    }));
-    
-    // Check the returned result
+
+    expect(mockToast.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Video upload successful",
+        variant: "success",
+      }),
+    );
+
     expect(uploadResult).toEqual({
-      key: 'uploads/user-id/test-key',
-      filename: 'test-video.mp4',
-      originalUrl: 'https://test-bucket.wasabisys.com/uploads/user-id/test-key',
-      thumbnailUrl: '/placeholder-thumbnail.jpg',
+      key: "uploads/user-id/test-key",
+      filename: "test-video.mp4",
+      originalUrl: "https://test-bucket.wasabisys.com/uploads/user-id/test-key",
+      thumbnailUrl: "/placeholder-thumbnail.jpg",
     });
   });
-  
-  it('should handle upload errors', async () => {
-    // Mock a failed upload URL request
-    (global.fetch as jest.Mock).mockImplementationOnce(() => 
+
+  it("should handle upload errors", async () => {
+    (global.fetch as jest.Mock).mockImplementationOnce(() =>
       Promise.resolve({
         ok: false,
         status: 400,
-        statusText: 'Bad Request',
-        json: () => Promise.resolve({
-          success: false,
-          error: { message: 'Invalid file type. Supported types: video/mp4' },
-        }),
-      })
+        statusText: "Bad Request",
+        json: () =>
+          Promise.resolve({
+            success: false,
+            error: {message: "Invalid file type. Supported types: video/mp4"},
+          }),
+      }),
     );
-    
-    const { result } = renderHook(() => useVideoUpload());
-    
-    let error;
+
+    const {result} = renderHook(() => useVideoUpload());
+
+    let error: unknown;
     await act(async () => {
       try {
         await result.current.uploadVideo(mockFile);
-      } catch (err) {
+      } catch (err: unknown) {
         error = err;
       }
     });
-    
-    // Check that the error was caught with the API message (not a bare status code)
+
     expect(error).toBeDefined();
-    expect((error as Error).message).toBe(
-      'Invalid file type. Supported types: video/mp4 (400)',
+    expect((error as unknown as Error).message).toBe("Invalid file type. Supported types: video/mp4 (400)");
+
+    expect(mockToast.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Upload failed",
+        variant: "error",
+        description: "Invalid file type. Supported types: video/mp4 (400)",
+      }),
     );
-    
-    // Check that an error toast was shown
-    expect(mockToast.toast).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Upload failed',
-      variant: 'error',
-      description: 'Invalid file type. Supported types: video/mp4 (400)',
-    }));
   });
-  
-  it('should cancel an upload', async () => {
-    const { result } = renderHook(() => useVideoUpload());
-    
-    // Start an upload
-    await act(async () => {
-      result.current.uploadVideo(mockFile);
+
+  it("should cancel an upload", async () => {
+    xhrMock.addEventListener.mockImplementation(() => {
+      // Leave the Wasabi upload pending so cancel can abort it.
     });
-    
-    // Get the upload ID
+
+    const {result} = renderHook(() => useVideoUpload());
+
+    await act(async () => {
+      void result.current.uploadVideo(mockFile);
+      await Promise.resolve();
+    });
+
     const uploadId = Object.keys(result.current.uploads)[0];
     expect(uploadId).toBeDefined();
-    
-    // Mock abort controller
-    const abortSpy = jest.spyOn(AbortController.prototype, 'abort');
-    
-    // Cancel the upload
+
+    const abortSpy = jest.spyOn(AbortController.prototype, "abort");
+
     await act(async () => {
       result.current.cancelUpload(uploadId);
     });
-    
-    // Check that abort was called
+
     expect(abortSpy).toHaveBeenCalled();
-    
-    // Check that the upload state was updated
     expect(result.current.uploads[uploadId].uploading).toBe(false);
     expect(result.current.uploads[uploadId].error).toBeDefined();
-    
-    // Check that a toast was shown
-    expect(mockToast.toast).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Upload cancelled',
-      variant: 'info',
-    }));
+
+    expect(mockToast.toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Upload cancelled",
+        variant: "info",
+      }),
+    );
   });
-  
-  it('should clear an upload from state', async () => {
-    const { result } = renderHook(() => useVideoUpload());
-    
-    // Start an upload
+
+  it("should clear an upload from state", async () => {
+    const {result} = renderHook(() => useVideoUpload());
+
     await act(async () => {
-      result.current.uploadVideo(mockFile);
+      await result.current.uploadVideo(mockFile);
     });
-    
-    // Get the upload ID
+
     const uploadId = Object.keys(result.current.uploads)[0];
     expect(uploadId).toBeDefined();
-    
-    // Clear the upload
+
     await act(async () => {
       result.current.clearUpload(uploadId);
     });
-    
-    // Check that the upload was removed from state
+
     expect(result.current.uploads[uploadId]).toBeUndefined();
   });
 });

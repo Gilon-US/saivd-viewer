@@ -2,6 +2,24 @@
  * Tests for client-side watermark verification (decode + RSA verify).
  */
 
+import {TextDecoder as NodeTextDecoder, TextEncoder as NodeTextEncoder} from "util";
+import {
+  PATCH_SIZE,
+  MAX_MESSAGE_LENGTH,
+  SIGNATURE_LENGTH,
+  USER_ID_DIGITS,
+  REPS,
+  V2_CALIBRATION_MARKER,
+  cropToMultipleOf16,
+  buildPatchMatrix,
+  getRightEndIndex,
+  getRightSideRowSums,
+  decodeNumericUserIdFromRightSide,
+  decodeNumericUserIdDiagnosticsFromRightSide,
+  getLeftSideSignature,
+  buildMessageBytes,
+} from "../watermark-verification";
+
 if (typeof ImageData === "undefined") {
   (global as unknown as { ImageData: typeof ImageData }).ImageData = class ImageData {
     data: Uint8ClampedArray;
@@ -20,39 +38,9 @@ if (typeof ImageData === "undefined") {
     }
   } as unknown as typeof ImageData;
 }
-if (typeof TextEncoder === "undefined") {
-  (global as unknown as { TextEncoder: typeof TextEncoder }).TextEncoder = class {
-    encode(s: string): Uint8Array {
-      const u8 = new Uint8Array(s.length);
-      for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
-      return u8;
-    }
-  };
-}
-if (typeof TextDecoder === "undefined") {
-  (global as unknown as { TextDecoder: typeof TextDecoder }).TextDecoder = class {
-    decode(b: Uint8Array): string {
-      return String.fromCharCode(...b);
-    }
-  };
-}
-
-import {
-  PATCH_SIZE,
-  MAX_MESSAGE_LENGTH,
-  SIGNATURE_LENGTH,
-  USER_ID_DIGITS,
-  REPS,
-  V2_CALIBRATION_MARKER,
-  cropToMultipleOf16,
-  buildPatchMatrix,
-  getRightEndIndex,
-  getRightSideRowSums,
-  decodeNumericUserIdFromRightSide,
-  decodeNumericUserIdDiagnosticsFromRightSide,
-  getLeftSideSignature,
-  buildMessageBytes,
-} from "../watermark-verification";
+const textCodecGlobals = globalThis as unknown as {TextEncoder?: unknown; TextDecoder?: unknown};
+if (typeof textCodecGlobals.TextEncoder === "undefined") textCodecGlobals.TextEncoder = NodeTextEncoder;
+if (typeof textCodecGlobals.TextDecoder === "undefined") textCodecGlobals.TextDecoder = NodeTextDecoder;
 
 describe("watermark-verification", () => {
   describe("constants", () => {
