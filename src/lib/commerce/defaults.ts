@@ -63,6 +63,16 @@ export function isLicenseTier(value: unknown): value is LicenseTier {
   return typeof value === "string" && (LICENSE_TIERS as readonly string[]).includes(value);
 }
 
+/** Limited single-view first, Unlimited last. Matches the default rate-card ladder. */
+export function licenseTierSortOrder(tier: string): number {
+  const index = (LICENSE_TIERS as readonly string[]).indexOf(tier);
+  return index === -1 ? LICENSE_TIERS.length : index;
+}
+
+export function compareLicenseTiers(a: string, b: string): number {
+  return licenseTierSortOrder(a) - licenseTierSortOrder(b);
+}
+
 export function mediaCategoryForWork(kind: "video" | "image", durationSeconds: number | null | undefined): MediaCategory {
   if (kind === "image") return "image";
   if (durationSeconds == null || !Number.isFinite(durationSeconds) || durationSeconds > 1800) return "film";
