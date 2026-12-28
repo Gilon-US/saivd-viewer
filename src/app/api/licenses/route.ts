@@ -5,7 +5,6 @@ import {
   dbMessage,
   jsonError,
   ownedWork,
-  premiumNow,
   licenseDisplayAspect,
   presentLicense,
   presentLicenses,
@@ -46,7 +45,6 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await signedInUser();
   if (!user) return jsonError(401, "unauthorized", "Authentication required");
-  if (!(await premiumNow(user.id))) return jsonError(403, "premium_required", "Premium is required to create or change a license");
   try {
     requireLinkSecret();
   } catch {

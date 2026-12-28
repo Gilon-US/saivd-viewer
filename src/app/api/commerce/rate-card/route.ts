@@ -3,6 +3,8 @@ import {listSellerCard, resetSellerCard, saveSellerItem} from "@/lib/commerce/ca
 import {staleOffersAfterPriceChange} from "@/lib/commerce/offers";
 import {commerceError, requireSeller} from "@/lib/commerce/gate";
 import {premiumNow} from "@/lib/drm/manager";
+import {mediaCategoryForWork} from "@/lib/commerce/defaults";
+import {workForOwner} from "@/lib/commerce/store";
 
 export async function GET(request: NextRequest) {
   const gate = await requireSeller();
@@ -11,7 +13,13 @@ export async function GET(request: NextRequest) {
     const videoId = request.nextUrl.searchParams.get("videoId");
     const imageId = request.nextUrl.searchParams.get("imageId");
     const items = await listSellerCard(gate.user!.id, videoId, imageId);
-    return NextResponse.json({success: true, data: items, premium: await premiumNow(gate.user!.id)});
+    const work = videoId || imageId ? await workForOwner(gate.user!.id, videoId, imageId) : null;
+    return NextResponse.json({
+      success: true,
+      data: items,
+      premium: await premiumNow(gate.user!.id),
+      workCategory: work ? mediaCategoryForWork(work.kind, work.duration) : null,
+    });
   } catch (err) {
     return commerceError(err);
   }

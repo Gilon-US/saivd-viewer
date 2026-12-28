@@ -58,6 +58,7 @@ export function ArtistHeader() {
   const {profile} = useProfile();
   const pathname = usePathname() ?? "/artists";
   const isStaff = isStaffProfile(profile, user?.email);
+  const linkedCreator = user?.email === "Linked creator account" || profile?.email === "Linked creator account";
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const menuId = useId();
@@ -172,7 +173,7 @@ export function ArtistHeader() {
                       {c.preferences}
                     </Link>
                   ) : null}
-                  {signedIn ? (
+                  {signedIn && !linkedCreator ? (
                     <Link
                       href="/artists/billing"
                       className={styles.navAccountMenuItem}
@@ -192,14 +193,16 @@ export function ArtistHeader() {
                       Licenses
                     </Link>
                   ) : null}
-                  <Link
-                    href="/pricing"
-                    className={styles.navAccountMenuItem}
-                    role="menuitem"
-                    onClick={() => setAccountOpen(false)}
-                  >
-                    Pricing
-                  </Link>
+                  {!linkedCreator ? (
+                    <Link
+                      href="/pricing"
+                      className={styles.navAccountMenuItem}
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      Pricing
+                    </Link>
+                  ) : null}
                   {isStaff ? (
                     <Link
                       href={settingsHref}

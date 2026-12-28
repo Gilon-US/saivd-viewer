@@ -11,6 +11,7 @@ const tabs = [
   {suffix: "/activity", label: "Activity"},
   {suffix: "/billing", label: "Billing"},
   {suffix: "/settlement", label: "Settlements"},
+  {suffix: "/licensing-agreement", label: "License agreement"},
 ];
 
 export function SettingsNav({basePath = "/dashboard/settings"}: {basePath?: string}) {

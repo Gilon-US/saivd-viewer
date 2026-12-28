@@ -1,6 +1,6 @@
 "use client";
 
-import {useContext, useState, type ReactNode} from "react";
+import {useContext, useEffect, useState, type ReactNode} from "react";
 import {ProfileContext} from "@/contexts/ProfileContext";
 import {isPremiumActive} from "@/lib/plan";
 import {useLicenses} from "@/hooks/useLicenses";
@@ -20,20 +20,26 @@ export function LicenseControls({
 }) {
   const profileState = useContext(ProfileContext);
   const premium = isPremiumActive(profileState?.profile ?? null);
-  const ended = profileState?.profile?.plan === "premium" && !premium;
   const {licenses, reload, licensed} = useLicenses(kind, workId);
   const [open, setOpen] = useState(false);
-  if (!premium && !ended && !licensed) return <>{children(null)}</>;
-  const reason = premium ? null : "Premium has ended. You can list and revoke licenses, but you cannot create or edit them.";
+  const [commerceOn, setCommerceOn] = useState(false);
+  useEffect(() => {
+    fetch("/api/commerce/status")
+      .then((res) => res.json())
+      .then((body) => setCommerceOn(Boolean(body?.data?.enabled)))
+      .catch(() => setCommerceOn(false));
+  }, []);
   return (
     <>
       {children(
         <>
           {licensed ? <DropdownMenuItem disabled>This work is shared by license.</DropdownMenuItem> : null}
           <DropdownMenuItem onSelect={() => setOpen(true)}>Licenses</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => {window.location.href = `${window.location.pathname.startsWith("/artists") ? "/artists" : "/dashboard"}/licenses?${kind === "video" ? "videoId" : "imageId"}=${workId}`;}}>
-            License pricing
-          </DropdownMenuItem>
+          {premium && commerceOn ? (
+            <DropdownMenuItem onSelect={() => {window.location.href = `${window.location.pathname.startsWith("/artists") ? "/artists" : "/dashboard"}/licenses?${kind === "video" ? "videoId" : "imageId"}=${workId}`;}}>
+              License pricing
+            </DropdownMenuItem>
+          ) : null}
         </>,
       )}
       <LicenseDialog
@@ -42,8 +48,8 @@ export function LicenseControls({
         kind={kind}
         workId={workId}
         licenses={licenses}
-        canEdit={premium}
-        reason={reason}
+        canEdit={true}
+        reason={null}
         onClose={() => setOpen(false)}
         onChanged={reload}
       />
