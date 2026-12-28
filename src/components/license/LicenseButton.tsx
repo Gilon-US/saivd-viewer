@@ -31,6 +31,9 @@ export function LicenseControls({
         <>
           {licensed ? <DropdownMenuItem disabled>This work is shared by license.</DropdownMenuItem> : null}
           <DropdownMenuItem onSelect={() => setOpen(true)}>Licenses</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => {window.location.href = `${window.location.pathname.startsWith("/artists") ? "/artists" : "/dashboard"}/licenses?${kind === "video" ? "videoId" : "imageId"}=${workId}`;}}>
+            License pricing
+          </DropdownMenuItem>
         </>,
       )}
       <LicenseDialog

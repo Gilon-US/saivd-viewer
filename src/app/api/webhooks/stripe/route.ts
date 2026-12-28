@@ -1,6 +1,7 @@
 import {NextRequest, NextResponse} from "next/server";
 import {getStripe} from "@/lib/billing/stripe";
 import {handleStripeEvent} from "@/lib/billing/apply";
+import {handleLicenseStripeEvent} from "@/lib/commerce/webhook";
 
 export const runtime = "nodejs";
 
@@ -22,7 +23,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({success: false, error: {code: "validation_error", message}}, {status: 400});
   }
   try {
-    await handleStripeEvent(event);
+    const license = await handleLicenseStripeEvent(event);
+    if (!license.handled) await handleStripeEvent(event);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Webhook handling failed";
     return NextResponse.json({success: false, error: {code: "server_error", message}}, {status: 500});
