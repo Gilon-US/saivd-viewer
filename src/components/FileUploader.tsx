@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { UploadIcon, XIcon, FileIcon } from 'lucide-react';
 import { MAX_VIDEO_BYTES } from '@/lib/library-file';
+import { displayFileName } from '@/lib/display-file-name';
 // Import statements
 
 type FileUploaderProps = {
@@ -115,7 +116,7 @@ export default function FileUploader({
                     <FileIcon className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <p className="font-medium">{file.name}</p>
+                    <p className="font-medium">{displayFileName(file.name)}</p>
                     <p className="text-sm text-gray-500">
                       {formatFileSize(file.size)} • {file.type}
                     </p>

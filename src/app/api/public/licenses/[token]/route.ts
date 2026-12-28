@@ -3,6 +3,7 @@ import {createServiceRoleClient} from "@/utils/supabase/admin";
 import {tokenHash} from "@/lib/drm/link-token";
 import {requireLinkSecret} from "@/lib/drm/secret";
 import {publicJson, publicOptions, publicRefusal} from "@/lib/drm/public-response";
+import {displayFileName} from "@/lib/display-file-name";
 
 export async function OPTIONS() {
   return publicOptions();
@@ -23,7 +24,7 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
     if (!video) return publicRefusal("not_found");
     return publicJson({
       kind: "video",
-      title: video.title || video.filename || "",
+      title: displayFileName(video.title || video.filename),
       description: video.description || "",
       displayAspect: video.source_display_aspect ?? null,
     });
@@ -32,7 +33,7 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
   if (!image) return publicRefusal("not_found");
   return publicJson({
     kind: "image",
-    title: image.title || image.filename || "",
+    title: displayFileName(image.title || image.filename),
     description: image.description || "",
     displayAspect: null,
   });

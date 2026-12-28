@@ -2,6 +2,7 @@ import {createServiceRoleClient} from "@/utils/supabase/admin";
 import {mediaLifetimeSeconds} from "@/lib/drm/service";
 import {generatePresignedVideoUrl} from "@/lib/wasabi-urls";
 import {resolveWatermarkedStorageKey} from "@/lib/video-playback-url";
+import {displayFileName} from "@/lib/display-file-name";
 
 type PublicLibrary = {id: string; title: string | null; is_public: boolean; link_version: number};
 
@@ -15,7 +16,7 @@ export async function listPublicLibrary(library: PublicLibrary) {
       const displayAspect = typeof video.data?.source_display_aspect === "number" && video.data.source_display_aspect > 0 ? video.data.source_display_aspect : null;
       listed.push({
         id: item.id,
-        title: video.data?.title || video.data?.filename || "",
+        title: displayFileName(video.data?.title || video.data?.filename || ""),
         description: video.data?.description || "",
         type: "video",
         preview: video.data?.preview_thumbnail_data || video.data?.original_thumbnail_url || null,
@@ -34,7 +35,7 @@ export async function listPublicLibrary(library: PublicLibrary) {
       }
       listed.push({
         id: item.id,
-        title: image.data?.title || image.data?.filename || "",
+        title: displayFileName(image.data?.title || image.data?.filename || ""),
         description: image.data?.description || "",
         type: "image",
         preview,

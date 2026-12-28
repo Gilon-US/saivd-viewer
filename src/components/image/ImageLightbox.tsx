@@ -5,6 +5,7 @@ import {LoadingSpinner} from "@/components/ui/loading-spinner";
 import {PresentationQrFlipButton} from "@/components/presentation/PresentationQrFlipButton";
 import {useCreatorQrOverlayPosition} from "@/hooks/useCreatorQrOverlayPosition";
 import {useImageWatermarkVerification} from "@/hooks/useImageWatermarkVerification";
+import {displayFileName} from "@/lib/display-file-name";
 import {imageViewProxyUrl} from "@/lib/image-verification-url";
 import {verificationBlockMessage} from "@/lib/verification-messages";
 
@@ -56,7 +57,7 @@ export function ImageLightbox({isOpen, imageId, filename, previewUrl, onClose}: 
         <img
           ref={imgRef}
           src={displayUrl}
-          alt={filename}
+          alt={displayFileName(filename)}
           crossOrigin="anonymous"
           fetchPriority="high"
           onLoad={() => setImgReady(true)}

@@ -1,5 +1,6 @@
 import {createServiceRoleClient} from "@/utils/supabase/admin";
 import {tokenHash} from "@/lib/drm/link-token";
+import {displayFileName} from "@/lib/display-file-name";
 
 export async function licensePageInfo(token: string) {
   const svc = createServiceRoleClient();
@@ -15,7 +16,7 @@ export async function licensePageInfo(token: string) {
     return {
       kind: "video" as const,
       videoId: license.video_id as string,
-      title: video.title || video.filename || "Video",
+      title: displayFileName(video.title || video.filename) || "Video",
       description: video.description || "",
       displayAspect: typeof video.source_display_aspect === "number" ? video.source_display_aspect : null,
     };
@@ -24,7 +25,7 @@ export async function licensePageInfo(token: string) {
   if (!image) return null;
   return {
     kind: "image" as const,
-    title: image.title || image.filename || "Image",
+    title: displayFileName(image.title || image.filename) || "Image",
     description: image.description || "",
     displayAspect: null,
   };

@@ -11,6 +11,7 @@ import {ArtistPhoto} from "./ArtistPhoto";
 import {ProfileHeadActions} from "./ProfileHeadActions";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-profile.module.css";
+import {displayFileName} from "@/lib/utils";
 
 const PAGE_SIZES = [10, 20, 50] as const;
 type PageSize = (typeof PAGE_SIZES)[number];
@@ -84,11 +85,8 @@ function restOfBio(bio: string, lead: string): string {
 
 function displayTitle(item: {filename: string; title?: string | null}): string {
   const fromField = item.title?.trim();
-  if (fromField) return fromField;
-  const trimmed = item.filename.trim();
-  const lastDot = trimmed.lastIndexOf(".");
-  if (lastDot > 0 && lastDot < trimmed.length - 1) return trimmed.slice(0, lastDot);
-  return trimmed;
+  if (fromField) return displayFileName(fromField);
+  return displayFileName(item.filename);
 }
 
 function titleSortKey(title: string): string {

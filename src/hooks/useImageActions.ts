@@ -4,6 +4,7 @@ import {useCallback, useState} from "react";
 import type {ImageRecord} from "@/hooks/useImages";
 import {useToast} from "@/hooks/useToast";
 import {workIsLicensed} from "@/hooks/useLicenses";
+import {displayFileName} from "@/lib/display-file-name";
 
 /**
  * Everything an image library does besides rendering: lightbox, share link, embed code, delete.
@@ -84,7 +85,7 @@ export function useImageActions({
     setDeleteDialog((prev) => ({...prev, isDeleting: true}));
     try {
       await onDelete(deleteDialog.image.id);
-      toast({title: "Image deleted", description: `"${deleteDialog.image.filename}" has been deleted.`});
+      toast({title: "Image deleted", description: `"${displayFileName(deleteDialog.image.filename)}" has been deleted.`});
       setDeleteDialog({isOpen: false, image: null, isDeleting: false});
       onRefresh();
     } catch (e) {

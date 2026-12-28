@@ -18,6 +18,7 @@ import {ArtistEyebrow} from "./ArtistEyebrow";
 import {PreviewLine} from "./PreviewLine";
 import {SaivdStamp} from "./SaivdStamp";
 import styles from "./artist-work.module.css";
+import {displayFileName} from "@/lib/utils";
 
 const FETCH_LIMIT = 100;
 
@@ -161,7 +162,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
     profile?.display_name?.trim() || profile?.email?.trim() || user?.email?.trim() || "Artist";
   const validationPath = kind === "image" ? `/i/${id}` : `/v/${id}`;
 
-  const title = kind === "video" ? videoState.video?.filename : imageState.image?.filename;
+  const title = displayFileName(kind === "video" ? videoState.video?.filename : imageState.image?.filename);
   const sealedAt = kind === "video" ? videoState.video?.upload_date : imageState.image?.created_at;
   const loading =
     !initialized ||

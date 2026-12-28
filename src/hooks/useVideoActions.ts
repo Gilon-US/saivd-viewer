@@ -8,6 +8,7 @@ import {isPrewarmEnabled} from "@/lib/video-perf-flags";
 import {prewarmWasmVerificationSession} from "@/lib/wasm-watermark-verification-client";
 import {probeDisplayAspectFromUrl} from "@/lib/video-display-aspect";
 import {workIsLicensed} from "@/hooks/useLicenses";
+import {displayFileName} from "@/lib/display-file-name";
 
 /**
  * Everything a video library does besides rendering: play, hover prewarm, share link, embed code, delete.
@@ -260,7 +261,7 @@ export function useVideoActions({onRefresh}: {onRefresh: () => void}) {
       if (data.success) {
         toast({
           title: "Video deleted",
-          description: `"${deleteDialog.video.filename}" has been deleted successfully.`,
+          description: `"${displayFileName(deleteDialog.video.filename)}" has been deleted successfully.`,
         });
 
         // Close dialog and refresh the grid

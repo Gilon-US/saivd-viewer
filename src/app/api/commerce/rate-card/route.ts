@@ -2,7 +2,7 @@ import {NextRequest, NextResponse} from "next/server";
 import {listSellerCard, resetSellerCard, saveSellerItem} from "@/lib/commerce/catalog";
 import {staleOffersAfterPriceChange} from "@/lib/commerce/offers";
 import {commerceError, requireSeller} from "@/lib/commerce/gate";
-import {premiumNow} from "@/lib/drm/manager";
+import {licenseBillingNow} from "@/lib/drm/manager";
 import {mediaCategoryForWork} from "@/lib/commerce/defaults";
 import {workForOwner} from "@/lib/commerce/store";
 
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: items,
-      premium: await premiumNow(gate.user!.id),
+      premium: await licenseBillingNow(gate.user!.id),
       workCategory: work ? mediaCategoryForWork(work.kind, work.duration) : null,
     });
   } catch (err) {
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const gate = await requireSeller();
   if (gate.error) return gate.error;
-  if (!(await premiumNow(gate.user!.id))) {
+  if (!(await licenseBillingNow(gate.user!.id))) {
     return NextResponse.json({success: false, error: {code: "premium_required", message: "Premium is required to create or change a license"}}, {status: 403});
   }
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

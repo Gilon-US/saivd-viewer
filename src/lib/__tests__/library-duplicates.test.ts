@@ -17,7 +17,8 @@ describe("library duplicates", () => {
   });
 
   it("names the library in the upload alert", () => {
-    expect(duplicateLibraryMessage("image", "hbv.png")).toContain("hbv.png");
+    expect(duplicateLibraryMessage("image", "hbv.png")).toContain("hbv");
+    expect(duplicateLibraryMessage("image", "hbv.png")).not.toContain("hbv.png");
     expect(duplicateLibraryMessage("image", "hbv.png")).toContain("My Images");
     expect(duplicateLibraryMessage("image", "hbv.png")).toContain("cancel");
     expect(duplicateLibraryMessage("video", "clip.mp4")).toContain("My Videos");

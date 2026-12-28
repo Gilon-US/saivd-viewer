@@ -37,6 +37,19 @@
     X-Robots-Tag = "noindex"
 
 [[headers]]
+  for = "/embed/buy/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/buy/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Robots-Tag = "noindex"
+
+[[headers]]
   for = "/l/*"
   [headers.values]
     X-Frame-Options = "DENY"

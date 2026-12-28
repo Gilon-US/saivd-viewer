@@ -7,6 +7,7 @@ import {extractClaimToken} from "@/lib/claim-link";
 import {LimeButton, OutlineButton} from "../_components/ArtistButton";
 import {ArtistEyebrow} from "../_components/ArtistEyebrow";
 import styles from "../_components/artist-claim.module.css";
+import {displayFileName} from "@/lib/utils";
 
 export default function ArtistUploadPage() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export default function ArtistUploadPage() {
         <div className={styles.card}>
           <p className={styles.success}>
             {uploadResult?.filename
-              ? `${uploadResult.filename} is in your Library.`
+              ? `${displayFileName(uploadResult.filename)} is in your Library.`
               : "This piece is in your Library."}
           </p>
           <div className={styles.actions}>

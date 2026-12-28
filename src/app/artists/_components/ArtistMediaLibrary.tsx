@@ -12,7 +12,7 @@ import type {ImageRecord} from "@/hooks/useImages";
 import {useMediaLibrary, type MediaTab} from "@/hooks/useMediaLibrary";
 import {useVideoActions} from "@/hooks/useVideoActions";
 import {useImageActions} from "@/hooks/useImageActions";
-import {cn} from "@/lib/utils";
+import {cn, displayFileName} from "@/lib/utils";
 import {OutlineButton} from "./ArtistButton";
 import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
 import {ArtistEyebrow} from "./ArtistEyebrow";
@@ -636,6 +636,7 @@ function MediaListRow({
   onDelete: () => void;
 }) {
   const thumb = useThumbAspect(thumbAspect);
+  const shownName = displayFileName(filename);
   return (
     <article
       className={cn(
@@ -646,7 +647,7 @@ function MediaListRow({
     >
       {selectMode ? (
         <label className="flex shrink-0 items-center">
-          <span className="sr-only">Select {filename}</span>
+          <span className="sr-only">Select {shownName}</span>
           <input
             type="checkbox"
             checked={selected}
@@ -663,7 +664,7 @@ function MediaListRow({
         )}
         style={thumb.style}
         onClick={onOpen}
-        aria-label={`Open ${filename}`}
+        aria-label={`Open ${shownName}`}
       >
         {thumbSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -677,9 +678,9 @@ function MediaListRow({
       <div className="min-w-0 flex-1">
         <p
           className="truncate font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-steel-deep)"
-          title={filename}
+          title={shownName}
         >
-          {filename}
+          {shownName}
         </p>
         <p className="mt-0.5 truncate text-xs text-(--saivd-slate-600)">{dateLabel}</p>
       </div>
@@ -707,7 +708,7 @@ function MediaListRow({
       <button
         type="button"
         className="inline-flex size-9 shrink-0 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-        aria-label={`Delete ${filename}`}
+        aria-label={`Delete ${shownName}`}
         onClick={onDelete}
       >
         <TrashIcon className="size-4" aria-hidden />
@@ -736,6 +737,7 @@ function CompactTile({
   watermarked: boolean;
 }) {
   const thumb = useThumbAspect(thumbAspect);
+  const shownName = displayFileName(filename);
   return (
     <article
       className={cn(
@@ -750,7 +752,7 @@ function CompactTile({
             className="absolute top-1.5 left-1.5 z-10 inline-flex size-7 items-center justify-center rounded-(--saivd-radius-sm) bg-white/90 shadow-sm"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="sr-only">Select {filename}</span>
+            <span className="sr-only">Select {shownName}</span>
             <input
               type="checkbox"
               checked={selected}
@@ -763,7 +765,7 @@ function CompactTile({
           type="button"
           className="absolute inset-0"
           onClick={onExpand}
-          aria-label={`Expand ${filename}`}
+          aria-label={`Expand ${shownName}`}
         >
           {thumbSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -778,8 +780,8 @@ function CompactTile({
           <span className={cn("absolute top-1.5 right-1.5", watermarkedChipClass)}>watermarked</span>
         ) : null}
       </div>
-      <p className="truncate px-1.5 py-1.5 text-xs text-(--saivd-steel-deep)" title={filename}>
-        {filename}
+      <p className="truncate px-1.5 py-1.5 text-xs text-(--saivd-steel-deep)" title={shownName}>
+        {shownName}
       </p>
     </article>
   );
@@ -829,15 +831,15 @@ function VideoCard({
               checked={selected}
               onChange={(e) => onSelectedChange(e.target.checked)}
               className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
-              aria-label={`Select ${video.filename}`}
+              aria-label={`Select ${displayFileName(video.filename)}`}
             />
           ) : null}
           <div className="min-w-0">
             <h2
               className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
-              title={video.filename}
+              title={displayFileName(video.filename)}
             >
-              {video.filename}
+              {displayFileName(video.filename)}
             </h2>
             <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(video.upload_date)}
@@ -858,7 +860,7 @@ function VideoCard({
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-            aria-label={`Delete ${video.filename}`}
+            aria-label={`Delete ${displayFileName(video.filename)}`}
             onClick={onDelete}
           >
             <TrashIcon className="size-4" aria-hidden />
@@ -875,7 +877,7 @@ function VideoCard({
         style={thumb.style}
         onClick={onPlay}
         onMouseEnter={onHover}
-        aria-label={`Play ${video.filename}`}
+        aria-label={`Play ${displayFileName(video.filename)}`}
       >
         {video.preview_thumbnail_data ? (
           <DisplayAspectThumbnail
@@ -951,15 +953,15 @@ function ImageCard({
               checked={selected}
               onChange={(e) => onSelectedChange(e.target.checked)}
               className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
-              aria-label={`Select ${image.filename}`}
+              aria-label={`Select ${displayFileName(image.filename)}`}
             />
           ) : null}
           <div className="min-w-0">
             <h2
               className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
-              title={image.filename}
+              title={displayFileName(image.filename)}
             >
-              {image.filename}
+              {displayFileName(image.filename)}
             </h2>
             <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(image.created_at)}
@@ -980,7 +982,7 @@ function ImageCard({
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-            aria-label={`Delete ${image.filename}`}
+            aria-label={`Delete ${displayFileName(image.filename)}`}
             onClick={onDelete}
           >
             <TrashIcon className="size-4" aria-hidden />
@@ -996,7 +998,7 @@ function ImageCard({
         )}
         style={thumb.style}
         onClick={onOpen}
-        aria-label={`Open ${image.filename}`}
+        aria-label={`Open ${displayFileName(image.filename)}`}
       >
         {image.original_url ? (
           // eslint-disable-next-line @next/next/no-img-element

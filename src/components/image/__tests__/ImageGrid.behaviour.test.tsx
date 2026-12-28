@@ -53,7 +53,7 @@ describe("ImageGrid behaviour", () => {
 
   it("opens the lightbox for the clicked image", async () => {
     setup();
-    fireEvent.click(screen.getByAltText("photo.png"));
+    fireEvent.click(screen.getByAltText("photo"));
     expect(await screen.findByTestId("lightbox")).toHaveTextContent("i1");
   });
 
@@ -69,7 +69,7 @@ describe("ImageGrid behaviour", () => {
 
   it("deletes after confirmation and refreshes", async () => {
     setup();
-    fireEvent.click(screen.getByTitle('Delete "photo.png"'));
+    fireEvent.click(screen.getByTitle('Delete "photo"'));
     fireEvent.click(await screen.findByRole("button", {name: "Delete Image"}));
     await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
     expect(onDelete).toHaveBeenCalledWith("i1");
@@ -78,7 +78,7 @@ describe("ImageGrid behaviour", () => {
   it("reports a failed delete and does not refresh", async () => {
     onDelete.mockRejectedValue(new Error("nope"));
     setup();
-    fireEvent.click(screen.getByTitle('Delete "photo.png"'));
+    fireEvent.click(screen.getByTitle('Delete "photo"'));
     fireEvent.click(await screen.findByRole("button", {name: "Delete Image"}));
     await waitFor(() =>
       expect(toastFn).toHaveBeenCalledWith(expect.objectContaining({title: "Delete failed", description: "nope"})),

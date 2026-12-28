@@ -84,6 +84,21 @@ const nextConfig: NextConfig = {
           {key: "X-Robots-Tag", value: "noindex"},
         ],
       },
+      {
+        source: "/embed/buy/:path*",
+        headers: [
+          {key: "Content-Security-Policy", value: "frame-ancestors *"},
+          {key: "X-Robots-Tag", value: "noindex"},
+        ],
+      },
+      {
+        source: "/buy/:path*",
+        headers: [
+          {key: "X-Frame-Options", value: "DENY"},
+          {key: "Content-Security-Policy", value: "frame-ancestors 'none'"},
+          {key: "X-Robots-Tag", value: "noindex"},
+        ],
+      },
     ];
   },
   experimental: {
