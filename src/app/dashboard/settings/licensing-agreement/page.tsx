@@ -48,9 +48,14 @@ export default function LicensingAgreementSettingsPage() {
         Sellers open this PDF from License pricing. Until a replacement is uploaded, the draft agreement is used.
       </p>
       <p className="text-sm">Current file: {source === "custom" ? "Admin replacement" : "Draft agreement"}</p>
-      <a className="text-sm text-blue-700 underline" href="/api/public/legal/licensing-agreement" target="_blank" rel="noreferrer">
-        View current agreement
-      </a>
+      <div className="flex flex-wrap gap-4">
+        <a className="text-sm text-blue-700 underline" href="/api/public/legal/licensing-agreement" target="_blank" rel="noreferrer">
+          View current agreement
+        </a>
+        <a className="text-sm text-blue-700 underline" href="/api/public/legal/licensing-agreement?download=1">
+          Download current agreement
+        </a>
+      </div>
       <form className="space-y-3" onSubmit={onSubmit}>
         <Input name="file" type="file" accept="application/pdf" required />
         <Button type="submit" disabled={busy}>
