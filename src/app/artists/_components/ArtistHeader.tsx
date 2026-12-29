@@ -21,6 +21,8 @@ export const ARTISTS_HEADER_FONTS =
   "https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap";
 
 const STUDIO_URL = "https://creator.saivd.io/artists/dashboard";
+/** Creator bind flow, same origin as the Studio nav link. */
+const START_BINDING_URL = new URL("/artists/upload", STUDIO_URL).href;
 const LIBRARY_HREF = "/artists/videos";
 
 /** Creator content.nav labels (unchanged). */
@@ -142,10 +144,10 @@ export function ArtistHeader() {
 
           <div className={styles.navLinksDesktop}>
             {primaryNav}
-            <Link href="/artists/upload" className={styles.navUploadBtn}>
+            <a href={START_BINDING_URL} className={styles.navUploadBtn}>
               <UploadIcon className="h-4 w-4" aria-hidden="true" />
               {c.startBinding}
-            </Link>
+            </a>
             <div className={styles.navAccount} ref={accountWrapRef}>
               <div className={styles.navAccountText}>
                 <span className={styles.navAccountName}>{accountName}</span>
@@ -277,15 +279,15 @@ export function ArtistHeader() {
                 >
                   {c.discover}
                 </Link>
-                <Link
-                  href="/artists/upload"
+                <a
+                  href={START_BINDING_URL}
                   className={styles.navUploadBtn}
                   role="menuitem"
                   onClick={() => setMenuOpen(false)}
                 >
                   <UploadIcon className="h-4 w-4" aria-hidden="true" />
                   {c.startBinding}
-                </Link>
+                </a>
                 <div className={styles.navMobileMenuAccount}>
                   {accountName ? <span className={styles.navAccountName}>{accountName}</span> : null}
                   {accountEmail ? (
