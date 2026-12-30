@@ -33,7 +33,6 @@ import {
 import {SaivdStamp} from "./SaivdStamp";
 import {SaivdMark} from "./SaivdWordmark";
 
-const STUDIO_URL = "https://creator.saivd.io/artists";
 const VIEW_MODE_KEY = "saivd.artists.dashboard.viewMode";
 const PAGE_SIZE = 20;
 
@@ -272,16 +271,13 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
         </div>
         <div className={layoutStyles.heroSide}>
           <div className={layoutStyles.heroActions}>
-            <a href={STUDIO_URL} className={layoutStyles.heroBtn}>
-              Add from Studio
-            </a>
             <Link href="/artists/upload" className={layoutStyles.heroBtn}>
-              Paste a claim link
+              Add from Studio
             </Link>
           </div>
           <div className={layoutStyles.search}>
             <label htmlFor="artist-dashboard-search" className="sr-only">
-              Search your registered work
+              Search your work
             </label>
             <span className={layoutStyles.searchIcon} aria-hidden>
               <SaivdMark size={16} />
@@ -291,7 +287,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search your registered work"
+              placeholder="Search your work"
               className={layoutStyles.searchInput}
             />
             {search ? (
@@ -427,7 +423,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           <p className="max-w-md text-(--saivd-slate-600)">
             Nothing here yet. Add work from your Binding Studio.
           </p>
-          <OutlineButton href={STUDIO_URL} className="mt-6">
+          <OutlineButton href="/artists/upload" className="mt-6">
             Add from Studio
           </OutlineButton>
         </div>
