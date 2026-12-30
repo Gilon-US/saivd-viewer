@@ -74,14 +74,20 @@ function matchesSearch(name: string, query: string) {
   return name.toLowerCase().includes(q);
 }
 
-function sortByNameThenDate<T extends {filename: string; date: string}>(
+function workLabel(item: {filename: string; title?: string | null}): string {
+  const fromField = item.title?.trim();
+  if (fromField) return displayFileName(fromField);
+  return displayFileName(item.filename);
+}
+
+function sortByNameThenDate<T extends {filename: string; title?: string | null; date: string}>(
   items: T[],
   sort: SortOption,
 ): T[] {
   const copy = [...items];
   copy.sort((a, b) => {
     if (sort === "name-asc" || sort === "name-desc") {
-      const cmp = a.filename.localeCompare(b.filename, undefined, {sensitivity: "base"});
+      const cmp = workLabel(a).localeCompare(workLabel(b), undefined, {sensitivity: "base"});
       return sort === "name-asc" ? cmp : -cmp;
     }
     const ta = new Date(a.date).getTime();
@@ -102,7 +108,13 @@ function videoThumb(video: Video): string | null {
   return null;
 }
 
-type SizedImage = ImageRecord & {width?: number | null; height?: number | null};
+type SizedImage = ImageRecord & {
+  width?: number | null;
+  height?: number | null;
+  title?: string | null;
+};
+
+type TitledVideo = Video & {title?: string | null};
 
 /** Card / tile shell on white: dark text, lime only as a thin accent when selected. */
 const mediaCardClass =
@@ -181,14 +193,14 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
 
   const filteredVideos = useMemo(() => {
     const rows = videos
-      .filter((v) => matchesSearch(v.filename, search) && inDateRange(v.upload_date, dateFilter))
+      .filter((v) => matchesSearch(workLabel(v as TitledVideo), search) && inDateRange(v.upload_date, dateFilter))
       .map((v) => ({...v, date: v.upload_date}));
     return sortByNameThenDate(rows, sort);
   }, [videos, search, dateFilter, sort]);
 
   const filteredImages = useMemo(() => {
     const rows = (images as SizedImage[])
-      .filter((img) => matchesSearch(img.filename, search) && inDateRange(img.created_at, dateFilter))
+      .filter((img) => matchesSearch(workLabel(img), search) && inDateRange(img.created_at, dateFilter))
       .map((img) => ({...img, date: img.created_at}));
     return sortByNameThenDate(rows, sort);
   }, [images, search, dateFilter, sort]);
@@ -457,7 +469,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <MediaListRow
                   key={video.id}
-                  filename={video.filename}
+                  name={workLabel(video as TitledVideo)}
                   dateLabel={formatRegisteredDate(video.upload_date)}
                   thumbSrc={videoThumb(video)}
                   thumbAspect={knownAspect(video.source_display_aspect)}
@@ -478,7 +490,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <CompactTile
                   key={video.id}
-                  filename={video.filename}
+                  name={workLabel(video as TitledVideo)}
                   thumbSrc={videoThumb(video)}
                   thumbAspect={knownAspect(video.source_display_aspect)}
                   selectMode={selectMode}
@@ -524,7 +536,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <MediaListRow
                   key={image.id}
-                  filename={image.filename}
+                  name={workLabel(image)}
                   dateLabel={formatRegisteredDate(image.created_at)}
                   thumbSrc={image.original_url}
                   thumbAspect={knownAspectFromDimensions(image.width, image.height)}
@@ -545,7 +557,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <CompactTile
                   key={image.id}
-                  filename={image.filename}
+                  name={workLabel(image)}
                   thumbSrc={image.original_url}
                   thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                   selectMode={selectMode}
@@ -620,7 +632,7 @@ function TabButton({
 }
 
 function MediaListRow({
-  filename,
+  name,
   dateLabel,
   thumbSrc,
   thumbAspect,
@@ -634,7 +646,7 @@ function MediaListRow({
   libraryKind,
   workId,
 }: {
-  filename: string;
+  name: string;
   dateLabel: string;
   thumbSrc: string | null;
   thumbAspect?: number | null;
@@ -649,7 +661,7 @@ function MediaListRow({
   workId: string;
 }) {
   const thumb = useThumbAspect(thumbAspect);
-  const shownName = displayFileName(filename);
+  const shownName = name;
   return (
     <article
       className={cn(
@@ -728,7 +740,7 @@ function MediaListRow({
 }
 
 function CompactTile({
-  filename,
+  name,
   thumbSrc,
   thumbAspect,
   selectMode,
@@ -739,7 +751,7 @@ function CompactTile({
   libraryKind,
   workId,
 }: {
-  filename: string;
+  name: string;
   thumbSrc: string | null;
   thumbAspect?: number | null;
   selectMode: boolean;
@@ -751,7 +763,7 @@ function CompactTile({
   workId: string;
 }) {
   const thumb = useThumbAspect(thumbAspect);
-  const shownName = displayFileName(filename);
+  const shownName = name;
   return (
     <article
       className={cn(
@@ -831,6 +843,7 @@ function VideoCard({
 }) {
   const canShare = Boolean(video.processed_url);
   const thumb = useThumbAspect(knownAspect(video.source_display_aspect));
+  const shownName = workLabel(video as TitledVideo);
 
   return (
     <article
@@ -848,15 +861,15 @@ function VideoCard({
               checked={selected}
               onChange={(e) => onSelectedChange(e.target.checked)}
               className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
-              aria-label={`Select ${displayFileName(video.filename)}`}
+              aria-label={`Select ${shownName}`}
             />
           ) : null}
           <div className="min-w-0">
             <h2
               className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
-              title={displayFileName(video.filename)}
+              title={shownName}
             >
-              {displayFileName(video.filename)}
+              {shownName}
             </h2>
             <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(video.upload_date)}
@@ -877,7 +890,7 @@ function VideoCard({
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-            aria-label={`Delete ${displayFileName(video.filename)}`}
+            aria-label={`Delete ${shownName}`}
             onClick={onDelete}
           >
             <TrashIcon className="size-4" aria-hidden />
@@ -894,7 +907,7 @@ function VideoCard({
         style={thumb.style}
         onClick={onPlay}
         onMouseEnter={onHover}
-        aria-label={`Play ${displayFileName(video.filename)}`}
+        aria-label={`Play ${shownName}`}
       >
         {video.preview_thumbnail_data ? (
           <DisplayAspectThumbnail
@@ -954,6 +967,7 @@ function ImageCard({
 }) {
   const canShare = Boolean(image.processed_url);
   const thumb = useThumbAspect(knownAspectFromDimensions(image.width, image.height));
+  const shownName = workLabel(image);
 
   return (
     <article
@@ -971,15 +985,15 @@ function ImageCard({
               checked={selected}
               onChange={(e) => onSelectedChange(e.target.checked)}
               className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
-              aria-label={`Select ${displayFileName(image.filename)}`}
+              aria-label={`Select ${shownName}`}
             />
           ) : null}
           <div className="min-w-0">
             <h2
               className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
-              title={displayFileName(image.filename)}
+              title={shownName}
             >
-              {displayFileName(image.filename)}
+              {shownName}
             </h2>
             <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(image.created_at)}
@@ -1000,7 +1014,7 @@ function ImageCard({
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-            aria-label={`Delete ${displayFileName(image.filename)}`}
+            aria-label={`Delete ${shownName}`}
             onClick={onDelete}
           >
             <TrashIcon className="size-4" aria-hidden />
@@ -1016,7 +1030,7 @@ function ImageCard({
         )}
         style={thumb.style}
         onClick={onOpen}
-        aria-label={`Open ${displayFileName(image.filename)}`}
+        aria-label={`Open ${shownName}`}
       >
         {image.original_url ? (
           // eslint-disable-next-line @next/next/no-img-element

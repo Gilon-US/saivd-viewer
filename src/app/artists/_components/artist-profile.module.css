@@ -618,6 +618,7 @@ a.btnGhost:focus {
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
   gap: 18px 14px;
 }
 
@@ -658,6 +659,14 @@ a.btnGhost:focus {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.thumbNatural {
+  aspect-ratio: var(--library-thumb-ar, 16 / 9);
+}
+
+.thumbNatural img {
+  object-fit: contain;
 }
 
 .tile:hover .thumb {
