@@ -7,7 +7,7 @@ import {CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, TrashIcon, XIcon} fr
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
-import {LibraryToggle} from "@/components/library/LibraryToggle";
+import {ArtistLibraryToggle} from "./ArtistLibraryToggle";
 import type {Video} from "@/components/video/VideoGrid";
 import type {ImageRecord} from "@/hooks/useImages";
 import {useMediaLibrary, type MediaTab} from "@/hooks/useMediaLibrary";
@@ -695,8 +695,7 @@ function MediaListRow({
         >
           {shownName}
         </p>
-        <p className="mt-0.5 truncate text-xs text-(--saivd-slate-600)">{dateLabel}</p>
-        <LibraryToggle kind={libraryKind} workId={workId} />
+        <ArtistLibraryToggle kind={libraryKind} workId={workId} labelClassName="hidden sm:inline" />
       </div>
       {canShare ? (
         <span className={cn("hidden shrink-0 sm:inline", watermarkedChipClass)}>watermarked</span>
@@ -714,11 +713,8 @@ function MediaListRow({
         >
           Copy link
         </button>
-      ) : (
-        <span className="hidden shrink-0 text-xs text-(--saivd-slate-600) sm:inline">
-          Watermark to share
-        </span>
-      )}
+      ) : null}
+      <p className="shrink-0 text-xs text-(--saivd-slate-600)">{dateLabel}</p>
       <button
         type="button"
         className="inline-flex size-9 shrink-0 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
@@ -802,7 +798,7 @@ function CompactTile({
         {shownName}
       </p>
       <div className="px-1.5 pb-1.5">
-        <LibraryToggle kind={libraryKind} workId={workId} />
+        <ArtistLibraryToggle kind={libraryKind} workId={workId} />
       </div>
     </article>
   );
@@ -928,7 +924,7 @@ function VideoCard({
         onCopy={onCopy}
         onCopyEmbed={onCopyEmbed}
       />
-      <LibraryToggle kind="video" workId={video.id} />
+      <ArtistLibraryToggle kind="video" workId={video.id} />
     </article>
   );
 }
@@ -1043,7 +1039,7 @@ function ImageCard({
         onCopy={onCopy}
         onCopyEmbed={onCopyEmbed}
       />
-      <LibraryToggle kind="image" workId={image.id} />
+      <ArtistLibraryToggle kind="image" workId={image.id} />
     </article>
   );
 }
@@ -1076,7 +1072,7 @@ function MediaShareControls({
   onCopyEmbed: () => void;
 }) {
   if (!canShare) {
-    return <p className="text-sm text-(--saivd-slate-600)">Watermark this first to share it.</p>;
+    return null;
   }
 
   const postTo = (network: "linkedin" | "x" | "facebook" | "reddit") => {
