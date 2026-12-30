@@ -7,6 +7,7 @@ import {useProfile} from "@/contexts/ProfileContext";
 import {useImages, type ImageRecord} from "@/hooks/useImages";
 import {useVideos} from "@/hooks/useVideos";
 import type {Video} from "@/components/video/VideoGrid";
+import {useLibraryData} from "@/components/library/LibraryData";
 import {ArtistPhoto} from "./ArtistPhoto";
 import {ProfileHeadActions} from "./ProfileHeadActions";
 import {SaivdMark} from "./SaivdWordmark";
@@ -324,8 +325,23 @@ function ProfilePagination({
 export function ArtistProfile({handle}: {handle: string}) {
   const {user} = useAuth();
   const {profile, loading: profileLoading, initialized} = useProfile();
+  const libraryData = useLibraryData();
   const ownerId = profile?.id ?? user?.id ?? null;
   const isOwner = Boolean(ownerId && (handle === ownerId || handle === "me"));
+  const libraryVideoIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of libraryData?.items ?? []) {
+      if (item.videoId) ids.add(item.videoId);
+    }
+    return ids;
+  }, [libraryData?.items]);
+  const libraryImageIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of libraryData?.items ?? []) {
+      if (item.imageId) ids.add(item.imageId);
+    }
+    return ids;
+  }, [libraryData?.items]);
 
   const [tab, setTab] = useState<ProfileTab>("videos");
   const [pageSize, setPageSize] = useState<PageSize>(20);
@@ -343,10 +359,9 @@ export function ArtistProfile({handle}: {handle: string}) {
     videos,
     isLoading: videosLoading,
     error: videosError,
-    pagination: videosPagination,
   } = useVideos({
-    page: videoPage,
-    limit: pageSize,
+    page: 1,
+    limit: 100,
     sortBy: "upload_date",
     sortOrder: videoSortOrder,
   });
@@ -354,8 +369,7 @@ export function ArtistProfile({handle}: {handle: string}) {
     images,
     isLoading: imagesLoading,
     error: imagesError,
-    pagination: imagesPagination,
-  } = useImages({page: imagePage, limit: pageSize});
+  } = useImages({page: 1, limit: 100});
 
   const displayName = profile?.display_name?.trim() || profile?.email?.trim() || "Artist";
   const first = firstNameFrom(displayName);
@@ -383,32 +397,36 @@ export function ArtistProfile({handle}: {handle: string}) {
   }, [profile, website]);
 
   const videoTiles = useMemo((): WorkTile[] => {
-    const mapped = videos.map((video) => {
-      const extras = video as VideoExtras;
-      return {
-        id: video.id,
-        kind: "video" as const,
-        title: displayTitle(extras),
-        thumbSrc: videoThumb(video),
-        durationLabel: formatDurationSeconds(extras.duration),
-        sortDate: video.upload_date || "",
-      };
-    });
+    const mapped = videos
+      .filter((video) => libraryVideoIds.has(video.id))
+      .map((video) => {
+        const extras = video as VideoExtras;
+        return {
+          id: video.id,
+          kind: "video" as const,
+          title: displayTitle(extras),
+          thumbSrc: videoThumb(video),
+          durationLabel: formatDurationSeconds(extras.duration),
+          sortDate: video.upload_date || "",
+        };
+      });
     if (sort === "title") {
       return [...mapped].sort((a, b) => titleSortKey(a.title).localeCompare(titleSortKey(b.title)));
     }
     return mapped;
-  }, [videos, sort]);
+  }, [videos, sort, libraryVideoIds]);
 
   const imageTiles = useMemo((): WorkTile[] => {
-    let mapped = images.map((image) => ({
-      id: image.id,
-      kind: "image" as const,
-      title: displayTitle(image as ImageExtras),
-      thumbSrc: imageThumb(image),
-      durationLabel: null,
-      sortDate: image.created_at || "",
-    }));
+    let mapped = images
+      .filter((image) => libraryImageIds.has(image.id))
+      .map((image) => ({
+        id: image.id,
+        kind: "image" as const,
+        title: displayTitle(image as ImageExtras),
+        thumbSrc: imageThumb(image),
+        durationLabel: null,
+        sortDate: image.created_at || "",
+      }));
     if (sort === "title") {
       mapped = [...mapped].sort((a, b) => titleSortKey(a.title).localeCompare(titleSortKey(b.title)));
     } else if (sort === "oldest") {
@@ -417,10 +435,10 @@ export function ArtistProfile({handle}: {handle: string}) {
       mapped = [...mapped].sort((a, b) => b.sortDate.localeCompare(a.sortDate));
     }
     return mapped;
-  }, [images, sort]);
+  }, [images, sort, libraryImageIds]);
 
-  const videoTotal = videosPagination.total ?? 0;
-  const imageTotal = imagesPagination.total ?? 0;
+  const videoTotal = videoTiles.length;
+  const imageTotal = imageTiles.length;
 
   const availableTabs = useMemo(() => {
     const next: ProfileTab[] = [];
@@ -442,8 +460,15 @@ export function ArtistProfile({handle}: {handle: string}) {
     manualTab.current = false;
   }, [handle]);
 
+  const libraryReady = Boolean(libraryData?.loaded);
   const mediaSettled =
-    initialized && !profileLoading && !videosLoading && !imagesLoading && sawVideosLoad && sawImagesLoad;
+    initialized &&
+    !profileLoading &&
+    !videosLoading &&
+    !imagesLoading &&
+    libraryReady &&
+    sawVideosLoad &&
+    sawImagesLoad;
 
   useEffect(() => {
     if (!mediaSettled) return;
@@ -454,27 +479,31 @@ export function ArtistProfile({handle}: {handle: string}) {
     setTab(availableTabs[0] ?? "videos");
   }, [mediaSettled, availableTabs, tab]);
 
-  useEffect(() => {
-    const maxVideoPage = Math.max(1, videosPagination.totalPages || 1);
-    if (videoPage > maxVideoPage) setVideoPage(maxVideoPage);
-  }, [videoPage, videosPagination.totalPages]);
-  useEffect(() => {
-    const maxImagePage = Math.max(1, imagesPagination.totalPages || 1);
-    if (imagePage > maxImagePage) setImagePage(maxImagePage);
-  }, [imagePage, imagesPagination.totalPages]);
-
   const activeTiles = tab === "images" ? imageTiles : videoTiles;
-  const filteredTiles = useMemo(() => {
+  const searchedTiles = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     if (!q) return activeTiles;
     return activeTiles.filter((tile) => tile.title.toLocaleLowerCase().includes(q));
   }, [activeTiles, query]);
-
-  const activeTotal = tab === "images" ? imageTotal : videoTotal;
+  const activeTotal = searchedTiles.length;
   const activePage = tab === "images" ? imagePage : videoPage;
-  const activeTotalPages = tab === "images" ? imagesPagination.totalPages : videosPagination.totalPages;
-  const mediaLoading = tab === "images" ? imagesLoading : videosLoading;
-  const mediaError = tab === "images" ? imagesError : videosError;
+  const activeTotalPages = Math.max(1, Math.ceil(activeTotal / pageSize));
+  const filteredTiles = useMemo(() => {
+    const start = (activePage - 1) * pageSize;
+    return searchedTiles.slice(start, start + pageSize);
+  }, [searchedTiles, activePage, pageSize]);
+
+  useEffect(() => {
+    const maxVideoPage = Math.max(1, Math.ceil(videoTotal / pageSize));
+    if (videoPage > maxVideoPage) setVideoPage(maxVideoPage);
+  }, [videoPage, videoTotal, pageSize]);
+  useEffect(() => {
+    const maxImagePage = Math.max(1, Math.ceil(imageTotal / pageSize));
+    if (imagePage > maxImagePage) setImagePage(maxImagePage);
+  }, [imagePage, imageTotal, pageSize]);
+
+  const mediaLoading = (tab === "images" ? imagesLoading : videosLoading) || !libraryReady;
+  const mediaError = (tab === "images" ? imagesError : videosError) || libraryData?.error || null;
 
   const selectTab = (next: ProfileTab) => {
     manualTab.current = true;
@@ -587,7 +616,11 @@ export function ArtistProfile({handle}: {handle: string}) {
                     <input
                       type="search"
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setVideoPage(1);
+                        setImagePage(1);
+                      }}
                       placeholder={`Search ${first}'s work`}
                       autoComplete="off"
                     />
