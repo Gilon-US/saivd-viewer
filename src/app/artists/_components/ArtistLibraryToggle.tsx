@@ -18,22 +18,33 @@ export function ArtistLibraryToggle({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const shared = useLibraryData();
+  const libraryReady = Boolean(shared?.loaded && !shared.error);
+  const loadFailed = Boolean(shared?.loaded && shared.error);
   const found = Boolean(
-    shared?.items.find((item) => (kind === "video" ? item.videoId === workId : item.imageId === workId)),
+    libraryReady &&
+      shared?.items.find((item) => (kind === "video" ? item.videoId === workId : item.imageId === workId)),
   );
   const [pending, setPending] = useState(false);
   const [available, setAvailable] = useState(false);
+  const switchDisabled = pending || !libraryReady;
 
   useEffect(() => {
     const root = wrapRef.current;
-    const button = root?.querySelector<HTMLButtonElement>("div > button");
-    setAvailable(Boolean(button));
-    if (button) {
-      button.tabIndex = -1;
-      button.setAttribute("aria-hidden", "true");
-    }
-    const status = root?.querySelector("div > p:first-child");
-    status?.setAttribute("aria-hidden", "true");
+    if (!root) return;
+    const sync = () => {
+      const button = root.querySelector<HTMLButtonElement>("div > button");
+      setAvailable(Boolean(button));
+      if (button) {
+        button.tabIndex = -1;
+        button.setAttribute("aria-hidden", "true");
+      }
+      const status = root.querySelector("div > p:first-child");
+      status?.setAttribute("aria-hidden", "true");
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, {childList: true, subtree: true});
+    return () => observer.disconnect();
   }, [found, shared?.loaded, workId]);
 
   useEffect(() => {
@@ -54,29 +65,36 @@ export function ArtistLibraryToggle({
 
   const onToggle = () => {
     const button = wrapRef.current?.querySelector<HTMLButtonElement>("div > button");
-    if (!button || pending) return;
+    if (!button || pending || !libraryReady) return;
     setPending(true);
     button.click();
   };
 
   return (
-    <div ref={wrapRef} className={cn(styles.wrap, found && styles.inLibrary)}>
+    <div
+      ref={wrapRef}
+      className={cn(styles.wrap, found && styles.inLibrary, !libraryReady && styles.unknown)}
+    >
       <LibraryToggle kind={kind} workId={workId} />
       {available ? (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={found}
-          aria-label="Show on profile"
-          disabled={pending}
-          className={styles.switch}
-          onClick={onToggle}
-        >
-          <span className={styles.track} aria-hidden="true">
-            <span className={styles.thumb} />
-          </span>
-          <span className={cn(styles.label, labelClassName)}>Show on profile</span>
-        </button>
+        <>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={libraryReady ? found : false}
+            aria-busy={!shared?.loaded}
+            aria-label="Show on profile"
+            disabled={switchDisabled}
+            className={styles.switch}
+            onClick={onToggle}
+          >
+            <span className={styles.track} aria-hidden="true">
+              <span className={styles.thumb} />
+            </span>
+            <span className={cn(styles.label, labelClassName)}>Show on profile</span>
+          </button>
+          {loadFailed ? <p className={styles.loadNote}>Couldn&apos;t load</p> : null}
+        </>
       ) : null}
     </div>
   );

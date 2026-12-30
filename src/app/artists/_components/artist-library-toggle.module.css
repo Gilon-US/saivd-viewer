@@ -35,8 +35,12 @@
 }
 
 .switch:disabled {
-  cursor: wait;
+  cursor: default;
   opacity: 0.7;
+}
+
+.switch:disabled[aria-busy="true"] {
+  cursor: wait;
 }
 
 .switch:focus-visible {
@@ -77,6 +81,25 @@
 .inLibrary .thumb {
   transform: translateX(1rem);
   box-shadow: 0 0 0 1px var(--saivd-steel-deep);
+}
+
+.unknown .track {
+  border-style: dashed;
+  background: var(--saivd-gray-100);
+}
+
+.unknown .thumb {
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.55;
+}
+
+.loadNote {
+  margin: 0.25rem 0 0;
+  font-family: var(--saivd-font-text);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--saivd-slate-600);
 }
 
 .label {
