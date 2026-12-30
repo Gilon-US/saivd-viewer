@@ -1,0 +1,124 @@
+/* Hide the shared LibraryToggle chrome and show an artist on-profile switch. */
+
+.wrap {
+  position: relative;
+}
+
+.wrap:not(:has(button)) {
+  display: none;
+}
+
+.wrap :global(div) {
+  margin-top: 0;
+}
+
+.wrap :global(div > p:first-child),
+.wrap :global(div > button) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--saivd-steel-deep);
+}
+
+.switch:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.switch:disabled[aria-busy="true"] {
+  cursor: wait;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--saivd-focus);
+  outline-offset: 2px;
+}
+
+.track {
+  position: relative;
+  display: inline-flex;
+  width: 2.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--saivd-steel-500);
+  background: var(--saivd-gray-100);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background: var(--saivd-white);
+  box-shadow: 0 0 0 1px var(--saivd-steel-500);
+  transition: transform 150ms ease;
+}
+
+.inLibrary .track {
+  border-color: var(--saivd-steel-deep);
+  background: var(--saivd-lime);
+}
+
+.inLibrary .thumb {
+  transform: translateX(1rem);
+  box-shadow: 0 0 0 1px var(--saivd-steel-deep);
+}
+
+.unknown .track {
+  border-style: dashed;
+  background: var(--saivd-gray-100);
+}
+
+.unknown .thumb {
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.55;
+}
+
+.loadNote {
+  margin: 0.25rem 0 0;
+  font-family: var(--saivd-font-text);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--saivd-slate-600);
+}
+
+.label {
+  font-family: var(--saivd-font-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--saivd-steel-deep);
+}
+
+.wrap :global(div > p:last-child:not(:first-child)) {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--saivd-slate-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .thumb {
+    transition: none;
+  }
+}

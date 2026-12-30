@@ -7,6 +7,7 @@ import {CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, TrashIcon, XIcon} fr
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
+import {ArtistLibraryToggle} from "./ArtistLibraryToggle";
 import type {Video} from "@/components/video/VideoGrid";
 import type {ImageRecord} from "@/hooks/useImages";
 import {useMediaLibrary, type MediaTab} from "@/hooks/useMediaLibrary";
@@ -467,6 +468,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onOpen={() => router.push(`/artists/work/video/${video.id}`)}
                   onCopy={() => void videoActions.handleCopyLink(video)}
                   onDelete={() => videoActions.handleDeleteClick(video)}
+                  libraryKind="video"
+                  workId={video.id}
                 />
               );
             }
@@ -483,6 +486,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onSelectedChange={(next) => toggleSelected(video.id, next)}
                   onExpand={() => router.push(`/artists/work/video/${video.id}`)}
                   watermarked={Boolean(video.processed_url)}
+                  libraryKind="video"
+                  workId={video.id}
                 />
               );
             }
@@ -530,6 +535,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onOpen={() => router.push(`/artists/work/image/${image.id}`)}
                   onCopy={() => void imageActions.handleCopyLink(image)}
                   onDelete={() => imageActions.handleDeleteClick(image)}
+                  libraryKind="image"
+                  workId={image.id}
                 />
               );
             }
@@ -546,6 +553,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onSelectedChange={(next) => toggleSelected(image.id, next)}
                   onExpand={() => router.push(`/artists/work/image/${image.id}`)}
                   watermarked={Boolean(image.processed_url)}
+                  libraryKind="image"
+                  workId={image.id}
                 />
               );
             }
@@ -622,6 +631,8 @@ function MediaListRow({
   onOpen,
   onCopy,
   onDelete,
+  libraryKind,
+  workId,
 }: {
   filename: string;
   dateLabel: string;
@@ -634,6 +645,8 @@ function MediaListRow({
   onOpen: () => void;
   onCopy: () => void;
   onDelete: () => void;
+  libraryKind: "video" | "image";
+  workId: string;
 }) {
   const thumb = useThumbAspect(thumbAspect);
   const shownName = displayFileName(filename);
@@ -682,7 +695,7 @@ function MediaListRow({
         >
           {shownName}
         </p>
-        <p className="mt-0.5 truncate text-xs text-(--saivd-slate-600)">{dateLabel}</p>
+        <ArtistLibraryToggle kind={libraryKind} workId={workId} labelClassName="hidden sm:inline" />
       </div>
       {canShare ? (
         <span className={cn("hidden shrink-0 sm:inline", watermarkedChipClass)}>watermarked</span>
@@ -700,11 +713,8 @@ function MediaListRow({
         >
           Copy link
         </button>
-      ) : (
-        <span className="hidden shrink-0 text-xs text-(--saivd-slate-600) sm:inline">
-          Watermark to share
-        </span>
-      )}
+      ) : null}
+      <p className="shrink-0 text-xs text-(--saivd-slate-600)">{dateLabel}</p>
       <button
         type="button"
         className="inline-flex size-9 shrink-0 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
@@ -726,6 +736,8 @@ function CompactTile({
   onSelectedChange,
   onExpand,
   watermarked,
+  libraryKind,
+  workId,
 }: {
   filename: string;
   thumbSrc: string | null;
@@ -735,6 +747,8 @@ function CompactTile({
   onSelectedChange: (next: boolean) => void;
   onExpand: () => void;
   watermarked: boolean;
+  libraryKind: "video" | "image";
+  workId: string;
 }) {
   const thumb = useThumbAspect(thumbAspect);
   const shownName = displayFileName(filename);
@@ -783,6 +797,9 @@ function CompactTile({
       <p className="truncate px-1.5 py-1.5 text-xs text-(--saivd-steel-deep)" title={shownName}>
         {shownName}
       </p>
+      <div className="px-1.5 pb-1.5">
+        <ArtistLibraryToggle kind={libraryKind} workId={workId} />
+      </div>
     </article>
   );
 }
@@ -907,6 +924,7 @@ function VideoCard({
         onCopy={onCopy}
         onCopyEmbed={onCopyEmbed}
       />
+      <ArtistLibraryToggle kind="video" workId={video.id} />
     </article>
   );
 }
@@ -1021,6 +1039,7 @@ function ImageCard({
         onCopy={onCopy}
         onCopyEmbed={onCopyEmbed}
       />
+      <ArtistLibraryToggle kind="image" workId={image.id} />
     </article>
   );
 }
@@ -1053,7 +1072,7 @@ function MediaShareControls({
   onCopyEmbed: () => void;
 }) {
   if (!canShare) {
-    return <p className="text-sm text-(--saivd-slate-600)">Watermark this first to share it.</p>;
+    return null;
   }
 
   const postTo = (network: "linkedin" | "x" | "facebook" | "reddit") => {
