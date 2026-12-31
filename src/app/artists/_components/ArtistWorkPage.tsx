@@ -25,6 +25,43 @@ const FETCH_LIMIT = 100;
 
 type WorkKind = "video" | "image";
 type SizedImage = ImageRecord & {width?: number | null; height?: number | null};
+type TitledVideo = Video & {title?: string | null};
+
+function workTitle(item: {filename?: string | null; title?: string | null} | null | undefined) {
+  const fromField = item?.title?.trim();
+  if (fromField) return displayFileName(fromField);
+  return displayFileName(item?.filename);
+}
+
+function escapeAttr(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function embedAspectRatio(value: number | null | undefined) {
+  const known = knownAspect(value);
+  return known == null ? "16/9" : String(known);
+}
+
+function videoEmbedSnippet(opts: {
+  id: string;
+  title: string;
+  artist: string;
+  aspect: number | null | undefined;
+}) {
+  const ratio = embedAspectRatio(opts.aspect);
+  const iframeTitle = escapeAttr(`${opts.title} by ${opts.artist} on Saivd`);
+  return (
+    `<div style="position:relative;width:100%;aspect-ratio:${ratio};overflow:hidden;">\n` +
+    `  <iframe src="https://viewer.saivd.io/embed/${opts.id}"\n` +
+    `          title="${iframeTitle}"\n` +
+    `          style="position:absolute;inset:0;width:100%;height:100%;border:0;"\n` +
+    `          scrolling="no"\n` +
+    `          allow="autoplay; fullscreen; picture-in-picture"\n` +
+    `          allowfullscreen\n` +
+    `          referrerpolicy="strict-origin-when-cross-origin"></iframe>\n` +
+    `</div>`
+  );
+}
 
 function formatSealDate(iso: string) {
   const date = new Date(iso);
@@ -153,6 +190,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
 
   const [qrSrc, setQrSrc] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [embedCopied, setEmbedCopied] = useState(false);
   const [copiedLicenseId, setCopiedLicenseId] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkPreview, setLinkPreview] = useState(false);
@@ -163,7 +201,10 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
     profile?.display_name?.trim() || profile?.email?.trim() || user?.email?.trim() || "Artist";
   const validationPath = kind === "image" ? `/i/${id}` : `/v/${id}`;
 
+  const titledVideo = videoState.video as TitledVideo | null;
   const title = displayFileName(kind === "video" ? videoState.video?.filename : imageState.image?.filename);
+  const snippetTitle =
+    kind === "video" ? workTitle(titledVideo) : workTitle(imageState.image);
   const sealedAt = kind === "video" ? videoState.video?.upload_date : imageState.image?.created_at;
   const loading =
     !initialized ||
@@ -200,6 +241,28 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
       setCopied(false);
     }
   };
+
+  const copyEmbed = async () => {
+    if (kind !== "video" || !titledVideo) return;
+    const snippet = videoEmbedSnippet({
+      id,
+      title: snippetTitle,
+      artist,
+      aspect: titledVideo.source_display_aspect,
+    });
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setEmbedCopied(true);
+    } catch {
+      setEmbedCopied(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!embedCopied) return;
+    const timer = window.setTimeout(() => setEmbedCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [embedCopied]);
 
   const onMakeLink = (event: FormEvent) => {
     event.preventDefault();
@@ -350,9 +413,16 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
             <div className={styles.qr} aria-hidden="true" />
           )}
           <div className={styles.shareCopy}>
-            <OutlineButton type="button" onClick={() => void copyShare()}>
-              {copied ? "Link copied" : "Share"}
-            </OutlineButton>
+            <div className={styles.shareActions}>
+              <OutlineButton type="button" onClick={() => void copyShare()}>
+                {copied ? "Link copied" : "Share"}
+              </OutlineButton>
+              {kind === "video" ? (
+                <OutlineButton type="button" onClick={() => void copyEmbed()}>
+                  {embedCopied ? "Copied" : "Copy embed"}
+                </OutlineButton>
+              ) : null}
+            </div>
             <p className={styles.shareUrl}>{validationUrl}</p>
           </div>
         </section>
