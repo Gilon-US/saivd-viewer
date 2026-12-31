@@ -10,6 +10,7 @@ import {UploadIcon, RefreshCwIcon} from "lucide-react";
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {PublicLibraryPanel} from "@/components/library/PublicLibraryPanel";
 import {LibraryDataProvider} from "@/components/library/LibraryData";
+import {IncomingGalleryBanner} from "@/components/gallery/IncomingGalleryBanner";
 
 export type {MediaTab};
 
@@ -43,6 +44,12 @@ export function MediaDashboard({initialTab = "videos"}: MediaDashboardProps) {
     <LibraryDataProvider>
     <div className="space-y-6">
       <FfmpegWorkerPrewarm />
+      <IncomingGalleryBanner
+        onCopied={() => {
+          refresh();
+          refreshImages();
+        }}
+      />
       <PublicLibraryPanel />
       <div className="flex items-center justify-between gap-4">
         <div>
