@@ -82,15 +82,33 @@
   overflow: hidden;
 }
 
+.playerBlock {
+  width: min(100%, 720px, calc(50vh * var(--work-video-ar, 16 / 9)));
+  margin-inline: auto;
+}
+
+.playerBlockExpanded {
+  width: min(100%, calc(85vh * var(--work-video-ar, 16 / 9)));
+}
+
 .stageVideo {
   aspect-ratio: var(--work-video-ar, 16 / 9);
-  width: min(100%, calc(80vh * var(--work-video-ar, 16 / 9)));
-  max-height: 80vh;
-  margin-inline: auto;
+  width: 100%;
+  max-height: 50vh;
+}
+
+.stageVideoExpanded {
+  max-height: 85vh;
 }
 
 .stageVideo video {
   object-fit: contain !important;
+}
+
+.playerExpandRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 
 .stageImage {

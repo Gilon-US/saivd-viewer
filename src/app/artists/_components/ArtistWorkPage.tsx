@@ -196,6 +196,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
   const [linkPreview, setLinkPreview] = useState(false);
   const [revokePreviewId, setRevokePreviewId] = useState<string | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const [playerExpanded, setPlayerExpanded] = useState(false);
 
   const artist =
     profile?.display_name?.trim() || profile?.email?.trim() || user?.email?.trim() || "Artist";
@@ -362,7 +363,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
         <section>
           {kind === "video" ? (
             <div
-              className={`${styles.stage} ${styles.stageVideo}`}
+              className={`${styles.playerBlock} ${playerExpanded ? styles.playerBlockExpanded : ""}`}
               style={{
                 ["--work-video-ar" as string]: String(
                   positiveAspect(
@@ -372,23 +373,32 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
                 ),
               }}
             >
-              {videoActions.videoPlayer.videoUrl ? (
-                <VideoPlayer
-                  videoUrl={videoActions.videoPlayer.videoUrl}
-                  videoId={videoActions.videoPlayer.videoId}
-                  onClose={videoActions.handleClosePlayer}
-                  isOpen={videoActions.videoPlayer.isOpen}
-                  enableFrameAnalysis={videoActions.videoPlayer.enableFrameAnalysis}
-                  verificationStatus={videoActions.videoPlayer.verificationStatus}
-                  verifiedUserId={videoActions.videoPlayer.verifiedUserId}
-                  onVerificationComplete={videoActions.handleVerificationComplete}
-                  displayAspectRatio={videoActions.videoPlayer.displayAspectRatio}
-                  playbackContext="dashboard"
-                  embedded
-                />
-              ) : (
-                <p className={styles.empty}>Loading…</p>
-              )}
+              <div
+                className={`${styles.stage} ${styles.stageVideo} ${playerExpanded ? styles.stageVideoExpanded : ""}`}
+              >
+                {videoActions.videoPlayer.videoUrl ? (
+                  <VideoPlayer
+                    videoUrl={videoActions.videoPlayer.videoUrl}
+                    videoId={videoActions.videoPlayer.videoId}
+                    onClose={videoActions.handleClosePlayer}
+                    isOpen={videoActions.videoPlayer.isOpen}
+                    enableFrameAnalysis={videoActions.videoPlayer.enableFrameAnalysis}
+                    verificationStatus={videoActions.videoPlayer.verificationStatus}
+                    verifiedUserId={videoActions.videoPlayer.verifiedUserId}
+                    onVerificationComplete={videoActions.handleVerificationComplete}
+                    displayAspectRatio={videoActions.videoPlayer.displayAspectRatio}
+                    playbackContext="dashboard"
+                    embedded
+                  />
+                ) : (
+                  <p className={styles.empty}>Loading…</p>
+                )}
+              </div>
+              <div className={styles.playerExpandRow}>
+                <OutlineButton type="button" onClick={() => setPlayerExpanded((open) => !open)}>
+                  {playerExpanded ? "Shrink" : "Expand"}
+                </OutlineButton>
+              </div>
             </div>
           ) : (
             <div className={`${styles.stage} ${styles.stageImage}`}>
