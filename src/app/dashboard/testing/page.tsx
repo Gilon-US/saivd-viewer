@@ -12,6 +12,7 @@ import type {VerificationDebugEvent} from "@/hooks/useWatermarkVerification";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {BACKEND_TEST_PUBLIC_KEY_PEM} from "./test-public-key";
+import {displayFileName} from "@/lib/display-file-name";
 
 type KeyMode = "api" | "test" | "custom";
 type LoggedEvent = {atMs: number; event: VerificationDebugEvent | {type: "run_started"; source: string}};
@@ -71,7 +72,7 @@ export default function VerificationTestingPage() {
       if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
       url = URL.createObjectURL(file);
       blobUrlRef.current = url;
-      source = `file ${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)`;
+      source = `file ${displayFileName(file.name)} (${(file.size / 1024 / 1024).toFixed(1)} MB)`;
     } else {
       url = urlInput.trim();
       source = `url ${url.split("?")[0]}`;

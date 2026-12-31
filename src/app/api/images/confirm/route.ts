@@ -1,8 +1,8 @@
 import {NextRequest, NextResponse} from "next/server";
-import {HeadObjectCommand} from "@aws-sdk/client-s3";
 import {createClient} from "@/utils/supabase/server";
-import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
 import {duplicateLibraryMessage, sameLibraryImage} from "@/lib/library-duplicates";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
+import {deleteStoredObject, storedObjectBytes} from "@/lib/billing/stored-object";
 
 /** Confirm image in Wasabi — stores watermarked file key in original_url (same as videos). */
 export async function POST(request: NextRequest) {
@@ -19,21 +19,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const {key, filename, filesize, contentType, title, description} = await request.json();
-    if (!key || !filename || !filesize || !contentType) {
+    const {key, filename, filesize: _filesize, contentType, title, description} = await request.json();
+    if (!key || !filename || !_filesize || !contentType) {
       return NextResponse.json(
         {success: false, error: {code: "validation_error", message: "Missing required fields"}},
         {status: 400},
       );
     }
 
-    try {
-      await wasabiClient.send(new HeadObjectCommand({Bucket: WASABI_BUCKET, Key: key}));
-    } catch {
+    const storedBytes = await storedObjectBytes(key);
+    if (storedBytes == null) {
       return NextResponse.json(
         {success: false, error: {code: "not_found", message: "Uploaded file not found in storage"}},
         {status: 404},
       );
+    }
+
+    // The object is already in Wasabi, so usage already includes these bytes.
+    const quotaError = await refuseIfOverQuota(user.id, 0);
+    if (quotaError) {
+      await deleteStoredObject(key);
+      return quotaError;
     }
 
     const {data: existing, error: lookupError} = await supabase
@@ -62,7 +68,7 @@ export async function POST(request: NextRequest) {
       .insert({
         user_id: user.id,
         filename,
-        file_size: filesize,
+        file_size: storedBytes,
         content_type: contentType,
         original_url: key,
         title: typeof title === "string" ? title : null,

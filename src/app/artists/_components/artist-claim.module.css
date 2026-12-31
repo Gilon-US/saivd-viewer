@@ -146,6 +146,69 @@
   color: var(--saivd-steel-deep);
 }
 
+.working {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.waitMark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 4px auto 0;
+  color: var(--saivd-steel-deep);
+}
+
+.waitRing {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--saivd-gray-100);
+  border-top-color: var(--saivd-lime);
+  border-radius: 50%;
+  animation: claimSpin 1s linear infinite;
+}
+
+.waitShield {
+  position: relative;
+  z-index: 1;
+}
+
+.workingNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--saivd-slate-600);
+}
+
+.failedLink {
+  color: var(--saivd-steel-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.failedLink:focus-visible {
+  outline: 2px solid var(--saivd-focus);
+  outline-offset: 2px;
+}
+
+@keyframes claimSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waitRing {
+    border-color: var(--saivd-lime);
+    animation: none;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,12 +1,13 @@
 "use client";
 
-import {FormEvent, useState} from "react";
+import {ClipboardEvent, FormEvent, useState} from "react";
 import {useRouter} from "next/navigation";
 import {LibraryUploader, type LibraryUploadResult} from "@/components/media/LibraryUploader";
 import {extractClaimToken} from "@/lib/claim-link";
 import {LimeButton, OutlineButton} from "../_components/ArtistButton";
 import {ArtistEyebrow} from "../_components/ArtistEyebrow";
 import styles from "../_components/artist-claim.module.css";
+import {displayFileName} from "@/lib/utils";
 
 export default function ArtistUploadPage() {
   const router = useRouter();
@@ -16,15 +17,28 @@ export default function ArtistUploadPage() {
   const [uploadComplete, setUploadComplete] = useState(false);
   const [uploadResult, setUploadResult] = useState<LibraryUploadResult | null>(null);
 
-  const handleClaimSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    setClaimError(null);
-    const token = extractClaimToken(claimLink);
+  const openClaim = (value: string) => {
+    const token = extractClaimToken(value);
     if (!token) {
       setClaimError("Paste your link from Studio.");
-      return;
+      return false;
     }
+    setClaimError(null);
     router.push(`/claim/${token}`);
+    return true;
+  };
+
+  const handleClaimSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    openClaim(claimLink);
+  };
+
+  const handleClaimPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = event.clipboardData.getData("text");
+    if (!extractClaimToken(pasted)) return;
+    event.preventDefault();
+    setClaimLink(pasted.trim());
+    openClaim(pasted);
   };
 
   if (uploadComplete) {
@@ -38,7 +52,7 @@ export default function ArtistUploadPage() {
         <div className={styles.card}>
           <p className={styles.success}>
             {uploadResult?.filename
-              ? `${uploadResult.filename} is in your Library.`
+              ? `${displayFileName(uploadResult.filename)} is in your Library.`
               : "This piece is in your Library."}
           </p>
           <div className={styles.actions}>
@@ -80,6 +94,7 @@ export default function ArtistUploadPage() {
                 setClaimLink(event.target.value);
                 setClaimError(null);
               }}
+              onPaste={handleClaimPaste}
               placeholder="https://viewer.saivd.io/claim/…"
               autoFocus
             />

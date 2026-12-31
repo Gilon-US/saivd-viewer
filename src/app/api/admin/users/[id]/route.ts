@@ -98,7 +98,14 @@ export async function GET(_req: NextRequest, ctx: {params: Promise<{id: string}>
     login_email: shown(authUser.data.user?.email ?? row.email),
   });
   const full = await svc.from("profiles").select(COLUMNS).eq("id", id).single();
-  if (!full.error && full.data) return NextResponse.json({success: true, data: withLogin(asProfileDetail(full.data))});
+  if (!full.error && full.data) {
+    const storage = await svc
+      .from("profiles")
+      .select("storage_plan, storage_plan_source, storage_cap_bytes, pending_storage_plan")
+      .eq("id", id)
+      .maybeSingle();
+    return NextResponse.json({success: true, data: {...withLogin(asProfileDetail(full.data)), ...(storage.data ?? {})}});
+  }
 
   if (isMissingPlanColumn(full.error)) {
     const withoutPlan = await svc.from("profiles").select(COLUMNS_NO_PLAN).eq("id", id).single();
@@ -289,6 +296,13 @@ export async function DELETE(request: NextRequest, ctx: {params: Promise<{id: st
   if (!target) return NextResponse.json({success: false, error: "User not found"}, {status: 404});
   if (isBootstrapSuperuserEmail(target.email)) {
     return NextResponse.json({success: false, error: "Cannot delete the platform superuser"}, {status: 403});
+  }
+
+  try {
+    const {cancelStripeForUser} = await import("@/lib/billing/change-plan");
+    await cancelStripeForUser(id);
+  } catch (stripeErr) {
+    console.error("Stripe cancel failed before user deletion:", stripeErr);
   }
 
   const {error: delErr} = await svc.auth.admin.deleteUser(id);

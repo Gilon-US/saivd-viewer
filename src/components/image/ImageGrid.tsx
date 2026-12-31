@@ -18,6 +18,7 @@ import type {ReactNode} from "react";
 import {LicenseControls} from "@/components/license/LicenseButton";
 import {LibraryToggle} from "@/components/library/LibraryToggle";
 import {useLicenses} from "@/hooks/useLicenses";
+import {displayFileName} from "@/lib/display-file-name";
 
 type ImageGridProps = {
   images: ImageRecord[];
@@ -120,8 +121,8 @@ export function ImageGrid({
             <CardContent className="p-4">
               <div className="mb-3 flex items-start justify-between">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-lg truncate max-w-[240px]" title={image.filename}>
-                    {image.filename}
+                  <h3 className="font-medium text-lg truncate max-w-[240px]" title={displayFileName(image.filename)}>
+                    {displayFileName(image.filename)}
                   </h3>
                   {image.description ? <p className="text-sm text-gray-600">{image.description}</p> : null}
                   <LibraryToggle kind="image" workId={image.id} />
@@ -130,7 +131,7 @@ export function ImageGrid({
                   </p>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <LicenseControls kind="image" workId={image.id} title={image.filename}>
+                  <LicenseControls kind="image" workId={image.id} title={displayFileName(image.filename)}>
                     {(licenseItem) => (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -138,7 +139,7 @@ export function ImageGrid({
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                            title={`Share "${image.filename}"`}
+                            title={`Share "${displayFileName(image.filename)}"`}
                             aria-label="Share image">
                             <LinkIcon className="h-4 w-4" />
                           </Button>
@@ -159,7 +160,7 @@ export function ImageGrid({
                     size="icon"
                     className="h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
                     onClick={() => handleDeleteClick(image)}
-                    title={`Delete "${image.filename}"`}>
+                    title={`Delete "${displayFileName(image.filename)}"`}>
                     <TrashIcon className="h-4 w-4" />
                   </Button>
                 </div>
@@ -172,7 +173,7 @@ export function ImageGrid({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={image.original_url}
-                    alt={image.filename}
+                    alt={displayFileName(image.filename)}
                     crossOrigin="anonymous"
                     className="object-contain w-full h-full"
                     loading="lazy"

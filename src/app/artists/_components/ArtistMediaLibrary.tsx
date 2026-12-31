@@ -7,12 +7,13 @@ import {CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, TrashIcon, XIcon} fr
 import {FfmpegWorkerPrewarm} from "@/components/video/FfmpegWorkerPrewarm";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
+import {ArtistLibraryToggle} from "./ArtistLibraryToggle";
 import type {Video} from "@/components/video/VideoGrid";
 import type {ImageRecord} from "@/hooks/useImages";
 import {useMediaLibrary, type MediaTab} from "@/hooks/useMediaLibrary";
 import {useVideoActions} from "@/hooks/useVideoActions";
 import {useImageActions} from "@/hooks/useImageActions";
-import {cn} from "@/lib/utils";
+import {cn, displayFileName} from "@/lib/utils";
 import {OutlineButton} from "./ArtistButton";
 import {ArtistDeleteDialog} from "./ArtistDeleteDialog";
 import {ArtistEyebrow} from "./ArtistEyebrow";
@@ -32,7 +33,6 @@ import {
 import {SaivdStamp} from "./SaivdStamp";
 import {SaivdMark} from "./SaivdWordmark";
 
-const STUDIO_URL = "https://creator.saivd.io/artists";
 const VIEW_MODE_KEY = "saivd.artists.dashboard.viewMode";
 const PAGE_SIZE = 20;
 
@@ -73,14 +73,20 @@ function matchesSearch(name: string, query: string) {
   return name.toLowerCase().includes(q);
 }
 
-function sortByNameThenDate<T extends {filename: string; date: string}>(
+function workLabel(item: {filename: string; title?: string | null}): string {
+  const fromField = item.title?.trim();
+  if (fromField) return displayFileName(fromField);
+  return displayFileName(item.filename);
+}
+
+function sortByNameThenDate<T extends {filename: string; title?: string | null; date: string}>(
   items: T[],
   sort: SortOption,
 ): T[] {
   const copy = [...items];
   copy.sort((a, b) => {
     if (sort === "name-asc" || sort === "name-desc") {
-      const cmp = a.filename.localeCompare(b.filename, undefined, {sensitivity: "base"});
+      const cmp = workLabel(a).localeCompare(workLabel(b), undefined, {sensitivity: "base"});
       return sort === "name-asc" ? cmp : -cmp;
     }
     const ta = new Date(a.date).getTime();
@@ -101,7 +107,13 @@ function videoThumb(video: Video): string | null {
   return null;
 }
 
-type SizedImage = ImageRecord & {width?: number | null; height?: number | null};
+type SizedImage = ImageRecord & {
+  width?: number | null;
+  height?: number | null;
+  title?: string | null;
+};
+
+type TitledVideo = Video & {title?: string | null};
 
 /** Card / tile shell on white: dark text, lime only as a thin accent when selected. */
 const mediaCardClass =
@@ -180,14 +192,14 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
 
   const filteredVideos = useMemo(() => {
     const rows = videos
-      .filter((v) => matchesSearch(v.filename, search) && inDateRange(v.upload_date, dateFilter))
+      .filter((v) => matchesSearch(workLabel(v as TitledVideo), search) && inDateRange(v.upload_date, dateFilter))
       .map((v) => ({...v, date: v.upload_date}));
     return sortByNameThenDate(rows, sort);
   }, [videos, search, dateFilter, sort]);
 
   const filteredImages = useMemo(() => {
     const rows = (images as SizedImage[])
-      .filter((img) => matchesSearch(img.filename, search) && inDateRange(img.created_at, dateFilter))
+      .filter((img) => matchesSearch(workLabel(img), search) && inDateRange(img.created_at, dateFilter))
       .map((img) => ({...img, date: img.created_at}));
     return sortByNameThenDate(rows, sort);
   }, [images, search, dateFilter, sort]);
@@ -271,16 +283,13 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
         </div>
         <div className={layoutStyles.heroSide}>
           <div className={layoutStyles.heroActions}>
-            <a href={STUDIO_URL} className={layoutStyles.heroBtn}>
-              Add from Studio
-            </a>
             <Link href="/artists/upload" className={layoutStyles.heroBtn}>
-              Paste a claim link
+              Add from Studio
             </Link>
           </div>
           <div className={layoutStyles.search}>
             <label htmlFor="artist-dashboard-search" className="sr-only">
-              Search your registered work
+              Search your work
             </label>
             <span className={layoutStyles.searchIcon} aria-hidden>
               <SaivdMark size={16} />
@@ -290,7 +299,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search your registered work"
+              placeholder="Search your work"
               className={layoutStyles.searchInput}
             />
             {search ? (
@@ -426,7 +435,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
           <p className="max-w-md text-(--saivd-slate-600)">
             Nothing here yet. Add work from your Binding Studio.
           </p>
-          <OutlineButton href={STUDIO_URL} className="mt-6">
+          <OutlineButton href="/artists/upload" className="mt-6">
             Add from Studio
           </OutlineButton>
         </div>
@@ -456,7 +465,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <MediaListRow
                   key={video.id}
-                  filename={video.filename}
+                  name={workLabel(video as TitledVideo)}
                   dateLabel={formatRegisteredDate(video.upload_date)}
                   thumbSrc={videoThumb(video)}
                   thumbAspect={knownAspect(video.source_display_aspect)}
@@ -467,6 +476,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onOpen={() => router.push(`/artists/work/video/${video.id}`)}
                   onCopy={() => void videoActions.handleCopyLink(video)}
                   onDelete={() => videoActions.handleDeleteClick(video)}
+                  libraryKind="video"
+                  workId={video.id}
                 />
               );
             }
@@ -475,7 +486,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <CompactTile
                   key={video.id}
-                  filename={video.filename}
+                  name={workLabel(video as TitledVideo)}
                   thumbSrc={videoThumb(video)}
                   thumbAspect={knownAspect(video.source_display_aspect)}
                   selectMode={selectMode}
@@ -483,6 +494,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onSelectedChange={(next) => toggleSelected(video.id, next)}
                   onExpand={() => router.push(`/artists/work/video/${video.id}`)}
                   watermarked={Boolean(video.processed_url)}
+                  libraryKind="video"
+                  workId={video.id}
                 />
               );
             }
@@ -519,7 +532,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <MediaListRow
                   key={image.id}
-                  filename={image.filename}
+                  name={workLabel(image)}
                   dateLabel={formatRegisteredDate(image.created_at)}
                   thumbSrc={image.original_url}
                   thumbAspect={knownAspectFromDimensions(image.width, image.height)}
@@ -530,6 +543,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onOpen={() => router.push(`/artists/work/image/${image.id}`)}
                   onCopy={() => void imageActions.handleCopyLink(image)}
                   onDelete={() => imageActions.handleDeleteClick(image)}
+                  libraryKind="image"
+                  workId={image.id}
                 />
               );
             }
@@ -538,7 +553,7 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
               return (
                 <CompactTile
                   key={image.id}
-                  filename={image.filename}
+                  name={workLabel(image)}
                   thumbSrc={image.original_url}
                   thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                   selectMode={selectMode}
@@ -546,6 +561,8 @@ export function ArtistMediaLibrary({initialTab = "videos"}: ArtistMediaLibraryPr
                   onSelectedChange={(next) => toggleSelected(image.id, next)}
                   onExpand={() => router.push(`/artists/work/image/${image.id}`)}
                   watermarked={Boolean(image.processed_url)}
+                  libraryKind="image"
+                  workId={image.id}
                 />
               );
             }
@@ -611,7 +628,7 @@ function TabButton({
 }
 
 function MediaListRow({
-  filename,
+  name,
   dateLabel,
   thumbSrc,
   thumbAspect,
@@ -622,8 +639,10 @@ function MediaListRow({
   onOpen,
   onCopy,
   onDelete,
+  libraryKind,
+  workId,
 }: {
-  filename: string;
+  name: string;
   dateLabel: string;
   thumbSrc: string | null;
   thumbAspect?: number | null;
@@ -634,8 +653,11 @@ function MediaListRow({
   onOpen: () => void;
   onCopy: () => void;
   onDelete: () => void;
+  libraryKind: "video" | "image";
+  workId: string;
 }) {
   const thumb = useThumbAspect(thumbAspect);
+  const shownName = name;
   return (
     <article
       className={cn(
@@ -646,7 +668,7 @@ function MediaListRow({
     >
       {selectMode ? (
         <label className="flex shrink-0 items-center">
-          <span className="sr-only">Select {filename}</span>
+          <span className="sr-only">Select {shownName}</span>
           <input
             type="checkbox"
             checked={selected}
@@ -663,7 +685,7 @@ function MediaListRow({
         )}
         style={thumb.style}
         onClick={onOpen}
-        aria-label={`Open ${filename}`}
+        aria-label={`Open ${shownName}`}
       >
         {thumbSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -677,11 +699,11 @@ function MediaListRow({
       <div className="min-w-0 flex-1">
         <p
           className="truncate font-(family-name:--saivd-font-text) text-sm font-semibold text-(--saivd-steel-deep)"
-          title={filename}
+          title={shownName}
         >
-          {filename}
+          {shownName}
         </p>
-        <p className="mt-0.5 truncate text-xs text-(--saivd-slate-600)">{dateLabel}</p>
+        <ArtistLibraryToggle kind={libraryKind} workId={workId} labelClassName="hidden sm:inline" />
       </div>
       {canShare ? (
         <span className={cn("hidden shrink-0 sm:inline", watermarkedChipClass)}>watermarked</span>
@@ -699,15 +721,12 @@ function MediaListRow({
         >
           Copy link
         </button>
-      ) : (
-        <span className="hidden shrink-0 text-xs text-(--saivd-slate-600) sm:inline">
-          Watermark to share
-        </span>
-      )}
+      ) : null}
+      <p className="shrink-0 text-xs text-(--saivd-slate-600)">{dateLabel}</p>
       <button
         type="button"
         className="inline-flex size-9 shrink-0 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-        aria-label={`Delete ${filename}`}
+        aria-label={`Delete ${shownName}`}
         onClick={onDelete}
       >
         <TrashIcon className="size-4" aria-hidden />
@@ -717,7 +736,7 @@ function MediaListRow({
 }
 
 function CompactTile({
-  filename,
+  name,
   thumbSrc,
   thumbAspect,
   selectMode,
@@ -725,8 +744,10 @@ function CompactTile({
   onSelectedChange,
   onExpand,
   watermarked,
+  libraryKind,
+  workId,
 }: {
-  filename: string;
+  name: string;
   thumbSrc: string | null;
   thumbAspect?: number | null;
   selectMode: boolean;
@@ -734,8 +755,11 @@ function CompactTile({
   onSelectedChange: (next: boolean) => void;
   onExpand: () => void;
   watermarked: boolean;
+  libraryKind: "video" | "image";
+  workId: string;
 }) {
   const thumb = useThumbAspect(thumbAspect);
+  const shownName = name;
   return (
     <article
       className={cn(
@@ -750,7 +774,7 @@ function CompactTile({
             className="absolute top-1.5 left-1.5 z-10 inline-flex size-7 items-center justify-center rounded-(--saivd-radius-sm) bg-white/90 shadow-sm"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="sr-only">Select {filename}</span>
+            <span className="sr-only">Select {shownName}</span>
             <input
               type="checkbox"
               checked={selected}
@@ -763,7 +787,7 @@ function CompactTile({
           type="button"
           className="absolute inset-0"
           onClick={onExpand}
-          aria-label={`Expand ${filename}`}
+          aria-label={`Expand ${shownName}`}
         >
           {thumbSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -778,9 +802,12 @@ function CompactTile({
           <span className={cn("absolute top-1.5 right-1.5", watermarkedChipClass)}>watermarked</span>
         ) : null}
       </div>
-      <p className="truncate px-1.5 py-1.5 text-xs text-(--saivd-steel-deep)" title={filename}>
-        {filename}
+      <p className="truncate px-1.5 py-1.5 text-xs text-(--saivd-steel-deep)" title={shownName}>
+        {shownName}
       </p>
+      <div className="px-1.5 pb-1.5">
+        <ArtistLibraryToggle kind={libraryKind} workId={workId} />
+      </div>
     </article>
   );
 }
@@ -812,6 +839,7 @@ function VideoCard({
 }) {
   const canShare = Boolean(video.processed_url);
   const thumb = useThumbAspect(knownAspect(video.source_display_aspect));
+  const shownName = workLabel(video as TitledVideo);
 
   return (
     <article
@@ -829,15 +857,15 @@ function VideoCard({
               checked={selected}
               onChange={(e) => onSelectedChange(e.target.checked)}
               className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
-              aria-label={`Select ${video.filename}`}
+              aria-label={`Select ${shownName}`}
             />
           ) : null}
           <div className="min-w-0">
             <h2
               className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
-              title={video.filename}
+              title={shownName}
             >
-              {video.filename}
+              {shownName}
             </h2>
             <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(video.upload_date)}
@@ -858,7 +886,7 @@ function VideoCard({
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-            aria-label={`Delete ${video.filename}`}
+            aria-label={`Delete ${shownName}`}
             onClick={onDelete}
           >
             <TrashIcon className="size-4" aria-hidden />
@@ -875,7 +903,7 @@ function VideoCard({
         style={thumb.style}
         onClick={onPlay}
         onMouseEnter={onHover}
-        aria-label={`Play ${video.filename}`}
+        aria-label={`Play ${shownName}`}
       >
         {video.preview_thumbnail_data ? (
           <DisplayAspectThumbnail
@@ -905,6 +933,7 @@ function VideoCard({
         onCopy={onCopy}
         onCopyEmbed={onCopyEmbed}
       />
+      <ArtistLibraryToggle kind="video" workId={video.id} />
     </article>
   );
 }
@@ -934,6 +963,7 @@ function ImageCard({
 }) {
   const canShare = Boolean(image.processed_url);
   const thumb = useThumbAspect(knownAspectFromDimensions(image.width, image.height));
+  const shownName = workLabel(image);
 
   return (
     <article
@@ -951,15 +981,15 @@ function ImageCard({
               checked={selected}
               onChange={(e) => onSelectedChange(e.target.checked)}
               className="mt-1 size-4 shrink-0 accent-(--saivd-lime)"
-              aria-label={`Select ${image.filename}`}
+              aria-label={`Select ${shownName}`}
             />
           ) : null}
           <div className="min-w-0">
             <h2
               className="truncate font-(family-name:--saivd-font-text) text-base font-semibold text-(--saivd-steel-deep)"
-              title={image.filename}
+              title={shownName}
             >
-              {image.filename}
+              {shownName}
             </h2>
             <p className="mt-1 text-sm text-(--saivd-slate-600)">
               {formatRegisteredDate(image.created_at)}
@@ -980,7 +1010,7 @@ function ImageCard({
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-(--saivd-radius-sm) text-(--saivd-slate-600) hover:bg-(--saivd-ice) hover:text-red-600"
-            aria-label={`Delete ${image.filename}`}
+            aria-label={`Delete ${shownName}`}
             onClick={onDelete}
           >
             <TrashIcon className="size-4" aria-hidden />
@@ -996,7 +1026,7 @@ function ImageCard({
         )}
         style={thumb.style}
         onClick={onOpen}
-        aria-label={`Open ${image.filename}`}
+        aria-label={`Open ${shownName}`}
       >
         {image.original_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -1019,6 +1049,7 @@ function ImageCard({
         onCopy={onCopy}
         onCopyEmbed={onCopyEmbed}
       />
+      <ArtistLibraryToggle kind="image" workId={image.id} />
     </article>
   );
 }
@@ -1051,7 +1082,7 @@ function MediaShareControls({
   onCopyEmbed: () => void;
 }) {
   if (!canShare) {
-    return <p className="text-sm text-(--saivd-slate-600)">Watermark this first to share it.</p>;
+    return null;
   }
 
   const postTo = (network: "linkedin" | "x" | "facebook" | "reddit") => {

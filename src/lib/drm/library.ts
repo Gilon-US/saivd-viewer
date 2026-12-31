@@ -1,5 +1,34 @@
 import {createServiceRoleClient} from "@/utils/supabase/admin";
-import {libraryLink, libraryTokenHash} from "@/lib/drm/library-token";
+import {
+  libraryLink,
+  libraryMacMatches,
+  libraryTokenHash,
+  parseLibraryPublicToken,
+} from "@/lib/drm/library-token";
+import {tokenHash} from "@/lib/drm/link-token";
+
+type LibraryRow = {id: string; title: string | null; is_public: boolean; link_version: number};
+
+const LIBRARY_SELECT = "id, title, is_public, link_version";
+
+export async function findLibraryById(libraryId: string): Promise<LibraryRow | null> {
+  const svc = createServiceRoleClient();
+  const found = await svc.from("drm_libraries").select(LIBRARY_SELECT).eq("id", libraryId).maybeSingle();
+  return found.data ?? null;
+}
+
+/** Find a library by the presented public token. Legacy hash lookup stays for existing links. */
+export async function findLibraryByToken(token: string): Promise<LibraryRow | null> {
+  const svc = createServiceRoleClient();
+  const presented = parseLibraryPublicToken(token);
+  if (presented) {
+    const byId = await svc.from("drm_libraries").select(LIBRARY_SELECT).eq("id", presented.libraryId).maybeSingle();
+    if (!byId.data) return null;
+    return libraryMacMatches(byId.data.id, byId.data.link_version, presented.mac) ? byId.data : null;
+  }
+  const byHash = await svc.from("drm_libraries").select(LIBRARY_SELECT).eq("token_hash", tokenHash(token)).maybeSingle();
+  return byHash.data ?? null;
+}
 
 export async function ensureLibrary(ownerId: string) {
   const svc = createServiceRoleClient();

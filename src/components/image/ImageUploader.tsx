@@ -11,6 +11,7 @@ import {sameLibraryFilename, type LibraryName} from "@/lib/library-duplicates";
 import {DuplicateNamePrompt, fileWithName} from "@/components/media/DuplicateNamePrompt";
 import {MAX_IMAGE_BYTES} from "@/lib/library-file";
 import {isImageFile, isSaivdFile, openSaivdFile} from "@/lib/open-saivd-file";
+import {displayFileName} from "@/lib/display-file-name";
 
 type ImageUploaderProps = {
   onUploadComplete?: () => void;
@@ -155,10 +156,10 @@ export function ImageUploader({onUploadComplete, className = ""}: ImageUploaderP
             <h3 className="font-medium mb-2">Image preview</h3>
             <div className="relative overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previewUrl} alt={selectedImage.name} className="max-h-80 w-full object-contain" />
+              <img src={previewUrl} alt={displayFileName(selectedImage.name)} className="max-h-80 w-full object-contain" />
             </div>
             <div className="mt-2 text-sm text-gray-500">
-              {selectedImage.name} ({(selectedImage.size / (1024 * 1024)).toFixed(2)} MB)
+              {displayFileName(selectedImage.name)} ({(selectedImage.size / (1024 * 1024)).toFixed(2)} MB)
             </div>
           </CardContent>
         </Card>

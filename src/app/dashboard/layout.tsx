@@ -6,6 +6,7 @@ import {LogoutButton} from "@/components/auth/LogoutButton";
 import {useAuth} from "@/contexts/AuthContext";
 import {useProfile} from "@/contexts/ProfileContext";
 import {isStaffProfile} from "@/lib/app-role";
+import {OpenGalleryLink} from "@/components/gallery/OpenGalleryLink";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -15,6 +16,7 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
   const {user} = useAuth();
   const {profile} = useProfile();
   const isStaff = isStaffProfile(profile, user?.email);
+  const linkedCreator = user?.email === "Linked creator account" || profile?.email === "Linked creator account";
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -36,6 +38,25 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
                   className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
                   Preferences
                 </Link>
+                {!linkedCreator ? (
+                  <Link
+                    href="/dashboard/billing"
+                    className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    Billing
+                  </Link>
+                ) : null}
+                <Link
+                  href="/dashboard/licenses"
+                  className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                  Licenses
+                </Link>
+                {!linkedCreator ? (
+                  <Link
+                    href="/pricing"
+                    className="px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    Pricing
+                  </Link>
+                ) : null}
                 {isStaff && (
                   <Link
                     href="/dashboard/settings"
@@ -46,6 +67,7 @@ export default function DashboardLayout({children}: DashboardLayoutProps) {
               </nav>
             </div>
             <div className="flex items-center gap-3">
+              {linkedCreator ? <OpenGalleryLink /> : null}
               {user?.email && (
                 <div className="flex flex-col items-end">
                   {profile?.display_name && (

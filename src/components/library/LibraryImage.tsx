@@ -9,7 +9,7 @@ import {visitorMessage} from "@/lib/drm/messages";
 import {PresentationQrFlipButton} from "@/components/presentation/PresentationQrFlipButton";
 import {useCreatorQrOverlayPosition} from "@/hooks/useCreatorQrOverlayPosition";
 
-export function LibraryImage({token, itemId, title, description, preview}: {token: string; itemId: string; title: string; description: string; preview?: string | null}) {
+export function LibraryImage({token, itemId, title, description, preview}: {token?: string; itemId: string; title: string; description: string; preview?: string | null}) {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [imageId, setImageId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -25,8 +25,9 @@ export function LibraryImage({token, itemId, title, description, preview}: {toke
     setMessage(null);
     setVerifiedUserId(null);
     setImgReady(false);
-    const response = await fetch(`/api/public/library/${encodeURIComponent(token)}/open`, {
+    const response = await fetch(token ? `/api/public/library/${encodeURIComponent(token)}/open` : "/api/public/library/open", {
       method: "POST",
+      credentials: "include",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({itemId}),
     });

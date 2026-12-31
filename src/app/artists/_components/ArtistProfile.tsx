@@ -7,12 +7,13 @@ import {useProfile} from "@/contexts/ProfileContext";
 import {useImages, type ImageRecord} from "@/hooks/useImages";
 import {useVideos} from "@/hooks/useVideos";
 import type {Video} from "@/components/video/VideoGrid";
+import {useLibraryData} from "@/components/library/LibraryData";
 import {ArtistPhoto} from "./ArtistPhoto";
+import {ProfileHeadActions} from "./ProfileHeadActions";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-profile.module.css";
-
-const STUDIO_URL = "https://creator.saivd.io/artists/dashboard";
-const CREATOR_EDIT_PROFILE_HREF = `${new URL(STUDIO_URL).origin}/artists/profile/edit`;
+import {displayFileName} from "@/lib/utils";
+import {knownAspectFromDimensions, useThumbAspect} from "./libraryThumbAspect";
 
 const PAGE_SIZES = [10, 20, 50] as const;
 type PageSize = (typeof PAGE_SIZES)[number];
@@ -31,6 +32,7 @@ type WorkTile = {
   kind: "video" | "image";
   title: string;
   thumbSrc: string | null;
+  thumbAspect: number | null;
   durationLabel: string | null;
   sortDate: string;
 };
@@ -42,6 +44,8 @@ type VideoExtras = Video & {
 
 type ImageExtras = ImageRecord & {
   title?: string | null;
+  width?: number | null;
+  height?: number | null;
 };
 
 function trimUrl(value: string | null | undefined): string | null {
@@ -86,11 +90,8 @@ function restOfBio(bio: string, lead: string): string {
 
 function displayTitle(item: {filename: string; title?: string | null}): string {
   const fromField = item.title?.trim();
-  if (fromField) return fromField;
-  const trimmed = item.filename.trim();
-  const lastDot = trimmed.lastIndexOf(".");
-  if (lastDot > 0 && lastDot < trimmed.length - 1) return trimmed.slice(0, lastDot);
-  return trimmed;
+  if (fromField) return displayFileName(fromField);
+  return displayFileName(item.filename);
 }
 
 function titleSortKey(title: string): string {
@@ -124,6 +125,33 @@ function videoThumb(video: Video): string | null {
 
 function imageThumb(image: ImageRecord): string | null {
   return image.processed_url || image.original_url || null;
+}
+
+function ProfileWorkTile({tile}: {tile: WorkTile}) {
+  const imageTile = tile.kind === "image";
+  const thumb = useThumbAspect(imageTile ? tile.thumbAspect : null);
+  return (
+    <Link
+      href={imageTile ? `/i/${tile.id}` : `/v/${tile.id}`}
+      className={styles.tile}
+      aria-label={imageTile ? `Open image ${tile.title}` : `Open video ${tile.title}`}
+    >
+      <span
+        className={imageTile ? `${styles.thumb} ${styles.thumbNatural}` : styles.thumb}
+        style={imageTile ? thumb.style : undefined}
+      >
+        {tile.thumbSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={tile.thumbSrc} alt="" onLoad={imageTile ? thumb.onImgLoad : undefined} />
+        ) : null}
+        <span className={styles.kind} aria-hidden="true">
+          {tile.kind === "video" ? <PlayKindIcon /> : <ImageKindIcon />}
+        </span>
+        {tile.durationLabel ? <span className={styles.dur}>{tile.durationLabel}</span> : null}
+      </span>
+      <span className={styles.tileTitle}>{tile.title}</span>
+    </Link>
+  );
 }
 
 function IdCheckMark() {
@@ -328,8 +356,23 @@ function ProfilePagination({
 export function ArtistProfile({handle}: {handle: string}) {
   const {user} = useAuth();
   const {profile, loading: profileLoading, initialized} = useProfile();
+  const libraryData = useLibraryData();
   const ownerId = profile?.id ?? user?.id ?? null;
   const isOwner = Boolean(ownerId && (handle === ownerId || handle === "me"));
+  const libraryVideoIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of libraryData?.items ?? []) {
+      if (item.videoId) ids.add(item.videoId);
+    }
+    return ids;
+  }, [libraryData?.items]);
+  const libraryImageIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const item of libraryData?.items ?? []) {
+      if (item.imageId) ids.add(item.imageId);
+    }
+    return ids;
+  }, [libraryData?.items]);
 
   const [tab, setTab] = useState<ProfileTab>("videos");
   const [pageSize, setPageSize] = useState<PageSize>(20);
@@ -347,10 +390,9 @@ export function ArtistProfile({handle}: {handle: string}) {
     videos,
     isLoading: videosLoading,
     error: videosError,
-    pagination: videosPagination,
   } = useVideos({
-    page: videoPage,
-    limit: pageSize,
+    page: 1,
+    limit: 100,
     sortBy: "upload_date",
     sortOrder: videoSortOrder,
   });
@@ -358,8 +400,7 @@ export function ArtistProfile({handle}: {handle: string}) {
     images,
     isLoading: imagesLoading,
     error: imagesError,
-    pagination: imagesPagination,
-  } = useImages({page: imagePage, limit: pageSize});
+  } = useImages({page: 1, limit: 100});
 
   const displayName = profile?.display_name?.trim() || profile?.email?.trim() || "Artist";
   const first = firstNameFrom(displayName);
@@ -387,32 +428,41 @@ export function ArtistProfile({handle}: {handle: string}) {
   }, [profile, website]);
 
   const videoTiles = useMemo((): WorkTile[] => {
-    const mapped = videos.map((video) => {
-      const extras = video as VideoExtras;
-      return {
-        id: video.id,
-        kind: "video" as const,
-        title: displayTitle(extras),
-        thumbSrc: videoThumb(video),
-        durationLabel: formatDurationSeconds(extras.duration),
-        sortDate: video.upload_date || "",
-      };
-    });
+    const mapped = videos
+      .filter((video) => libraryVideoIds.has(video.id))
+      .map((video) => {
+        const extras = video as VideoExtras;
+        return {
+          id: video.id,
+          kind: "video" as const,
+          title: displayTitle(extras),
+          thumbSrc: videoThumb(video),
+          thumbAspect: null,
+          durationLabel: formatDurationSeconds(extras.duration),
+          sortDate: video.upload_date || "",
+        };
+      });
     if (sort === "title") {
       return [...mapped].sort((a, b) => titleSortKey(a.title).localeCompare(titleSortKey(b.title)));
     }
     return mapped;
-  }, [videos, sort]);
+  }, [videos, sort, libraryVideoIds]);
 
   const imageTiles = useMemo((): WorkTile[] => {
-    let mapped = images.map((image) => ({
-      id: image.id,
-      kind: "image" as const,
-      title: displayTitle(image as ImageExtras),
-      thumbSrc: imageThumb(image),
-      durationLabel: null,
-      sortDate: image.created_at || "",
-    }));
+    let mapped = images
+      .filter((image) => libraryImageIds.has(image.id))
+      .map((image) => {
+        const extras = image as ImageExtras;
+        return {
+          id: image.id,
+          kind: "image" as const,
+          title: displayTitle(extras),
+          thumbSrc: imageThumb(image),
+          thumbAspect: knownAspectFromDimensions(extras.width, extras.height),
+          durationLabel: null,
+          sortDate: image.created_at || "",
+        };
+      });
     if (sort === "title") {
       mapped = [...mapped].sort((a, b) => titleSortKey(a.title).localeCompare(titleSortKey(b.title)));
     } else if (sort === "oldest") {
@@ -421,10 +471,10 @@ export function ArtistProfile({handle}: {handle: string}) {
       mapped = [...mapped].sort((a, b) => b.sortDate.localeCompare(a.sortDate));
     }
     return mapped;
-  }, [images, sort]);
+  }, [images, sort, libraryImageIds]);
 
-  const videoTotal = videosPagination.total ?? 0;
-  const imageTotal = imagesPagination.total ?? 0;
+  const videoTotal = videoTiles.length;
+  const imageTotal = imageTiles.length;
 
   const availableTabs = useMemo(() => {
     const next: ProfileTab[] = [];
@@ -446,8 +496,15 @@ export function ArtistProfile({handle}: {handle: string}) {
     manualTab.current = false;
   }, [handle]);
 
+  const libraryReady = Boolean(libraryData?.loaded);
   const mediaSettled =
-    initialized && !profileLoading && !videosLoading && !imagesLoading && sawVideosLoad && sawImagesLoad;
+    initialized &&
+    !profileLoading &&
+    !videosLoading &&
+    !imagesLoading &&
+    libraryReady &&
+    sawVideosLoad &&
+    sawImagesLoad;
 
   useEffect(() => {
     if (!mediaSettled) return;
@@ -458,27 +515,31 @@ export function ArtistProfile({handle}: {handle: string}) {
     setTab(availableTabs[0] ?? "videos");
   }, [mediaSettled, availableTabs, tab]);
 
-  useEffect(() => {
-    const maxVideoPage = Math.max(1, videosPagination.totalPages || 1);
-    if (videoPage > maxVideoPage) setVideoPage(maxVideoPage);
-  }, [videoPage, videosPagination.totalPages]);
-  useEffect(() => {
-    const maxImagePage = Math.max(1, imagesPagination.totalPages || 1);
-    if (imagePage > maxImagePage) setImagePage(maxImagePage);
-  }, [imagePage, imagesPagination.totalPages]);
-
   const activeTiles = tab === "images" ? imageTiles : videoTiles;
-  const filteredTiles = useMemo(() => {
+  const searchedTiles = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     if (!q) return activeTiles;
     return activeTiles.filter((tile) => tile.title.toLocaleLowerCase().includes(q));
   }, [activeTiles, query]);
-
-  const activeTotal = tab === "images" ? imageTotal : videoTotal;
+  const activeTotal = searchedTiles.length;
   const activePage = tab === "images" ? imagePage : videoPage;
-  const activeTotalPages = tab === "images" ? imagesPagination.totalPages : videosPagination.totalPages;
-  const mediaLoading = tab === "images" ? imagesLoading : videosLoading;
-  const mediaError = tab === "images" ? imagesError : videosError;
+  const activeTotalPages = Math.max(1, Math.ceil(activeTotal / pageSize));
+  const filteredTiles = useMemo(() => {
+    const start = (activePage - 1) * pageSize;
+    return searchedTiles.slice(start, start + pageSize);
+  }, [searchedTiles, activePage, pageSize]);
+
+  useEffect(() => {
+    const maxVideoPage = Math.max(1, Math.ceil(videoTotal / pageSize));
+    if (videoPage > maxVideoPage) setVideoPage(maxVideoPage);
+  }, [videoPage, videoTotal, pageSize]);
+  useEffect(() => {
+    const maxImagePage = Math.max(1, Math.ceil(imageTotal / pageSize));
+    if (imagePage > maxImagePage) setImagePage(maxImagePage);
+  }, [imagePage, imageTotal, pageSize]);
+
+  const mediaLoading = (tab === "images" ? imagesLoading : videosLoading) || !libraryReady;
+  const mediaError = (tab === "images" ? imagesError : videosError) || libraryData?.error || null;
 
   const selectTab = (next: ProfileTab) => {
     manualTab.current = true;
@@ -522,7 +583,7 @@ export function ArtistProfile({handle}: {handle: string}) {
       <header className={styles.head}>
         <div className={styles.container}>
           <div className={styles.headGrid}>
-            <ArtistPhoto name={displayName} src={avatarSrc} size={140} className={styles.photo} />
+            <ArtistPhoto name={displayName} src={avatarSrc} size={112} className={styles.photo} />
 
             <div className={styles.text}>
               <div className={styles.nameRow}>
@@ -530,54 +591,16 @@ export function ArtistProfile({handle}: {handle: string}) {
                 <IdCheckedPreviewPill />
               </div>
               {shortBio ? <p className={styles.bio}>{shortBio}</p> : null}
-              <div className={styles.tabs} role="tablist" aria-label="Profile sections">
-                {availableTabs.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === key}
-                    className={`${styles.tab} ${tab === key ? styles.tabOn : ""}`}
-                    onClick={() => selectTab(key)}
-                  >
-                    {key === "videos" ? "Videos" : key === "images" ? "Images" : "About"}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className={styles.actions}>
-              <div className={styles.ownerActions}>
-                <div className={styles.actionRow}>
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.btnPrimary}`}
-                    onClick={() => setPreviewNote(true)}
-                  >
-                    Subscribe
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.btnGhost}`}
-                    onClick={() => setPreviewNote(true)}
-                  >
-                    Share profile
-                  </button>
-                </div>
-                {isOwner ? (
-                  <div className={styles.actionRow}>
-                    <span className={styles.actionSpacer} aria-hidden />
-                    <a href={CREATOR_EDIT_PROFILE_HREF} className={`${styles.btn} ${styles.btnGhost}`}>
-                      Edit profile
-                    </a>
-                  </div>
-                ) : null}
-                {previewNote ? (
-                  <p className={styles.previewNote} role="status">
-                    Preview: not live yet
-                  </p>
-                ) : null}
-              </div>
+              <ProfileHeadActions
+                isOwner={isOwner}
+                artistName={displayName}
+                artistId={ownerId ?? ""}
+                previewNote={previewNote}
+                onShare={() => setPreviewNote(true)}
+              />
               {socials.length > 0 ? (
                 <div className={styles.visitWrap}>
                   <span className={styles.visit}>{`Visit ${first} on`}</span>
@@ -605,16 +628,23 @@ export function ArtistProfile({handle}: {handle: string}) {
 
       <section className={styles.section}>
         <div className={styles.container}>
-          {tab === "about" && bio && shortBio ? (
-            <div className={styles.about}>
-              <p className={styles.eyebrow}>{`About ${first}`}</p>
-              <p className={styles.quote}>{shortBio}</p>
-              {aboutRest ? <p className={styles.lede}>{aboutRest}</p> : null}
-              <p className={styles.note}>{`In ${first}'s own words. Saivd doesn't check what's written here.`}</p>
+          <div className={styles.workHead}>
+            <div className={styles.tabs} role="tablist" aria-label="Profile sections">
+              {availableTabs.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  className={`${styles.tab} ${tab === key ? styles.tabOn : ""}`}
+                  onClick={() => selectTab(key)}
+                >
+                  {key === "videos" ? "Videos" : key === "images" ? "Images" : "About"}
+                </button>
+              ))}
             </div>
-          ) : (
-            <>
-              {tab !== "about" ? (
+            {tab !== "about" ? (
+              <div className={styles.workControls}>
                 <div className={styles.tools}>
                   <label className={styles.search}>
                     <span className={styles.visuallyHidden}>{`Search ${first}'s work`}</span>
@@ -622,7 +652,11 @@ export function ArtistProfile({handle}: {handle: string}) {
                     <input
                       type="search"
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setVideoPage(1);
+                        setImagePage(1);
+                      }}
                       placeholder={`Search ${first}'s work`}
                       autoComplete="off"
                     />
@@ -645,22 +679,31 @@ export function ArtistProfile({handle}: {handle: string}) {
                     </select>
                   </label>
                 </div>
-              ) : null}
-
-              {activeTotalPages > 1 && tab !== "about" ? (
-                <ProfilePagination
-                  page={activePage}
-                  totalPages={activeTotalPages}
-                  total={activeTotal}
-                  pageSize={pageSize}
-                  itemLabel={tab === "images" ? "image" : "video"}
-                  itemLabelPlural={tab === "images" ? "images" : "videos"}
-                  disabled={mediaLoading}
-                  onPageChange={handlePageChange}
-                  onPageSizeChange={handlePageSizeChange}
-                />
-              ) : null}
-
+                {activeTotalPages > 1 ? (
+                  <ProfilePagination
+                    page={activePage}
+                    totalPages={activeTotalPages}
+                    total={activeTotal}
+                    pageSize={pageSize}
+                    itemLabel={tab === "images" ? "image" : "video"}
+                    itemLabelPlural={tab === "images" ? "images" : "videos"}
+                    disabled={mediaLoading}
+                    onPageChange={handlePageChange}
+                    onPageSizeChange={handlePageSizeChange}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          {tab === "about" && bio && shortBio ? (
+            <div className={styles.about}>
+              <p className={styles.eyebrow}>{`About ${first}`}</p>
+              <p className={styles.quote}>{shortBio}</p>
+              {aboutRest ? <p className={styles.lede}>{aboutRest}</p> : null}
+              <p className={styles.note}>{`In ${first}'s own words. Saivd doesn't check what's written here.`}</p>
+            </div>
+          ) : (
+            <>
               {profileLoading || mediaLoading || !mediaSettled ? (
                 <p className={styles.loading}>Loading…</p>
               ) : mediaError ? (
@@ -681,26 +724,7 @@ export function ArtistProfile({handle}: {handle: string}) {
               ) : (
                 <div className={styles.grid}>
                   {filteredTiles.map((tile) => (
-                    <Link
-                      key={`${tile.kind}-${tile.id}`}
-                      href={tile.kind === "image" ? `/i/${tile.id}` : `/v/${tile.id}`}
-                      className={styles.tile}
-                      aria-label={
-                        tile.kind === "video" ? `Open video ${tile.title}` : `Open image ${tile.title}`
-                      }
-                    >
-                      <span className={styles.thumb}>
-                        {tile.thumbSrc ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={tile.thumbSrc} alt="" />
-                        ) : null}
-                        <span className={styles.kind} aria-hidden="true">
-                          {tile.kind === "video" ? <PlayKindIcon /> : <ImageKindIcon />}
-                        </span>
-                        {tile.durationLabel ? <span className={styles.dur}>{tile.durationLabel}</span> : null}
-                      </span>
-                      <span className={styles.tileTitle}>{tile.title}</span>
-                    </Link>
+                    <ProfileWorkTile key={`${tile.kind}-${tile.id}`} tile={tile} />
                   ))}
                 </div>
               )}

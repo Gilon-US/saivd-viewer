@@ -5,6 +5,7 @@ import {Alert, AlertDescription} from "@/components/ui/alert";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {duplicateLibraryMessage, sameLibraryFilename, type LibraryName} from "@/lib/library-duplicates";
+import {displayFileName, withFileExtension} from "@/lib/display-file-name";
 import type {LibraryKind} from "@/lib/library-file";
 
 type DuplicateNamePromptProps = {
@@ -24,14 +25,15 @@ export function DuplicateNamePrompt({
   onUseName,
   onCancel,
 }: DuplicateNamePromptProps) {
-  const [draft, setDraft] = useState(filename);
+  const [draft, setDraft] = useState(displayFileName(filename));
 
   useEffect(() => {
-    setDraft(filename);
+    setDraft(displayFileName(filename));
   }, [filename]);
 
   const trimmed = draft.trim();
-  const taken = !trimmed || sameLibraryFilename(trimmed, existing);
+  const storedName = withFileExtension(trimmed, filename);
+  const taken = !trimmed || sameLibraryFilename(storedName, existing);
 
   return (
     <Alert variant="destructive">
@@ -51,7 +53,7 @@ export function DuplicateNamePrompt({
           <Button type="button" variant="outline" onClick={onCancel} disabled={disabled}>
             Cancel
           </Button>
-          <Button type="button" onClick={() => onUseName(trimmed)} disabled={disabled || taken}>
+          <Button type="button" onClick={() => onUseName(storedName)} disabled={disabled || taken}>
             Use this name
           </Button>
         </div>

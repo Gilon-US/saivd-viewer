@@ -2,10 +2,10 @@ import {duplicateLibraryMessage, sameLibraryImage, sameLibraryVideo} from "../li
 
 describe("library duplicates", () => {
   it("treats an image as a duplicate when the name matches", () => {
-    const existing = [{filename: "Portrait.PNG", file_size: 1200}];
+    const existing: {filename: string}[] = [{filename: "Portrait.PNG"}];
     expect(sameLibraryImage("portrait.png", existing)).toBe(true);
     expect(sameLibraryImage(" portrait.png ", existing)).toBe(true);
-    expect(sameLibraryImage("portrait.png", [{filename: "portrait.png", file_size: null}])).toBe(true);
+    expect(sameLibraryImage("portrait.png", [{filename: "portrait.png"}])).toBe(true);
     expect(sameLibraryImage("other.png", existing)).toBe(false);
     expect(sameLibraryImage("portrait.jpg", existing)).toBe(false);
   });
@@ -17,7 +17,8 @@ describe("library duplicates", () => {
   });
 
   it("names the library in the upload alert", () => {
-    expect(duplicateLibraryMessage("image", "hbv.png")).toContain("hbv.png");
+    expect(duplicateLibraryMessage("image", "hbv.png")).toContain("hbv");
+    expect(duplicateLibraryMessage("image", "hbv.png")).not.toContain("hbv.png");
     expect(duplicateLibraryMessage("image", "hbv.png")).toContain("My Images");
     expect(duplicateLibraryMessage("image", "hbv.png")).toContain("cancel");
     expect(duplicateLibraryMessage("video", "clip.mp4")).toContain("My Videos");

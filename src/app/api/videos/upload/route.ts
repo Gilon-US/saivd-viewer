@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { wasabiClient, WASABI_BUCKET, URL_EXPIRATION_SECONDS } from '@/lib/wasabi';
 import { getAllowedVideoTypes, getMaxVideoSizeBytes } from '@/lib/app-settings';
+import {refuseIfOverQuota} from '@/lib/billing/quota';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
@@ -70,19 +71,11 @@ export async function POST(request: NextRequest) {
       }
     }
     
-    // For debugging purposes, temporarily allow requests without authentication
-    const requireAuth = false; // Set to true in production
-    
-    if (requireAuth && !userData.user) {
+    if (!userData.user) {
       return NextResponse.json(
         { success: false, error: { code: 'unauthorized', message: 'Authentication required' } },
         { status: 401 }
       );
-    }
-    
-    // If no user is found but we're allowing requests for debugging
-    if (!userData.user) {
-      console.log('WARNING: Proceeding without authentication for debugging purposes');
     }
     
     // Parse request body
@@ -126,9 +119,12 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    const quotaError = await refuseIfOverQuota(userData.user.id, Number(filesize) || 0);
+    if (quotaError) return quotaError;
     
     // Generate a unique key for the file
-    const userId = userData.user?.id || 'anonymous';
+    const userId = userData.user.id;
     const timestamp = Date.now();
     const fileExtension = filename.split('.').pop();
     const key = `uploads/${userId}/${timestamp}-${uuidv4()}.${fileExtension}`;

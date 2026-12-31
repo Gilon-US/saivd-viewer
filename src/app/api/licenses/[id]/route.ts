@@ -3,7 +3,6 @@ import {
   createServiceRoleClient,
   dbMessage,
   jsonError,
-  premiumNow,
   licenseDisplayAspect,
   presentLicense,
   readRules,
@@ -21,7 +20,6 @@ export async function PATCH(request: NextRequest, context: {params: Promise<{id:
   const svc = createServiceRoleClient();
   const {data: existing} = await svc.from("drm_licenses").select(COLUMNS).eq("id", id).maybeSingle();
   if (!existing || existing.owner_id !== user.id) return jsonError(404, "not_found", "License not found");
-  if (!(await premiumNow(user.id))) return jsonError(403, "premium_required", "Premium is required to create or change a license");
   try {
     requireLinkSecret();
   } catch {

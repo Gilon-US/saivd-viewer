@@ -1,244 +1,220 @@
+/** @jest-environment node */
 /**
  * Upload API Tests
- * 
+ *
  * This file contains tests for the pre-signed URL generation API endpoint.
  * Run these tests with: npm test upload-api
- * 
- * Note: These tests require Jest to be installed:
- * npm install --save-dev jest @testing-library/react @testing-library/jest-dom jest-environment-jsdom
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
-import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
-import { wasabiClient, WASABI_BUCKET } from '@/lib/wasabi';
-import { POST } from '../route';
+import {NextRequest} from "next/server";
+import {createClient} from "@/utils/supabase/server";
+import {createPresignedPost} from "@aws-sdk/s3-presigned-post";
+import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
+import {getAllowedVideoTypes, getMaxVideoSizeBytes} from "@/lib/app-settings";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
+import {POST} from "../route";
 
-// Mock dependencies
-jest.mock('next/server', () => ({
-  NextRequest: jest.fn(),
-  NextResponse: {
-    json: jest.fn(),
-  },
+jest.mock("@/utils/supabase/server", () => ({
+  createClient: jest.fn(),
 }));
 
-jest.mock('@supabase/auth-helpers-nextjs', () => ({
-  createRouteHandlerClient: jest.fn(),
-}));
-
-jest.mock('next/headers', () => ({
-  cookies: jest.fn(),
-}));
-
-jest.mock('@aws-sdk/s3-presigned-post', () => ({
+jest.mock("@aws-sdk/s3-presigned-post", () => ({
   createPresignedPost: jest.fn(),
 }));
 
-jest.mock('@/lib/wasabi', () => ({
+jest.mock("@/lib/wasabi", () => ({
   wasabiClient: {},
-  WASABI_BUCKET: 'test-bucket',
+  WASABI_BUCKET: "test-bucket",
   MAX_FILE_SIZE: 5000 * 1024 * 1024,
-  ALLOWED_VIDEO_TYPES: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/webm'],
+  ALLOWED_VIDEO_TYPES: ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"],
   URL_EXPIRATION_SECONDS: 3600,
 }));
 
-jest.mock('uuid', () => ({
-  v4: jest.fn(() => 'mocked-uuid'),
+jest.mock("@/lib/app-settings", () => ({
+  getAllowedVideoTypes: jest.fn(),
+  getMaxVideoSizeBytes: jest.fn(),
 }));
 
-describe('Upload API Endpoint', () => {
-  const mockSession = {
-    user: {
-      id: 'test-user-id',
-    },
-  };
-  
-  const mockSupabaseClient = {
-    auth: {
-      getSession: jest.fn().mockResolvedValue({
-        data: { session: mockSession },
-      }),
-    },
-  };
-  
+jest.mock("@/lib/billing/quota", () => ({
+  refuseIfOverQuota: jest.fn(),
+}));
+
+jest.mock("uuid", () => ({
+  v4: jest.fn(() => "mocked-uuid"),
+}));
+
+describe("Upload API Endpoint", () => {
+  const mockUser = {id: "test-user-id"};
+  const mockGetUser = jest.fn();
+  const mockRefreshSession = jest.fn();
+
   const mockPresignedPost = {
-    url: 'https://test-bucket.wasabisys.com',
+    url: "https://test-bucket.wasabisys.com",
     fields: {
-      key: 'uploads/test-user-id/123456-mocked-uuid.mp4',
-      'Content-Type': 'video/mp4',
+      key: "uploads/test-user-id/123456-mocked-uuid.mp4",
+      "Content-Type": "video/mp4",
     },
   };
-  
+
   beforeEach(() => {
     jest.clearAllMocks();
-    
-    // Mock Supabase client
-    (createRouteHandlerClient as jest.Mock).mockReturnValue(mockSupabaseClient);
-    
-    // Mock createPresignedPost
+
+    mockGetUser.mockResolvedValue({data: {user: mockUser}});
+    mockRefreshSession.mockResolvedValue({data: {session: null, user: null}});
+    (createClient as jest.Mock).mockResolvedValue({
+      auth: {
+        getUser: mockGetUser,
+        refreshSession: mockRefreshSession,
+      },
+    });
+
     (createPresignedPost as jest.Mock).mockResolvedValue(mockPresignedPost);
-    
-    // Mock NextResponse.json
-    (NextResponse.json as jest.Mock).mockImplementation((data) => data);
+    (getAllowedVideoTypes as jest.Mock).mockResolvedValue([
+      "video/mp4",
+      "video/quicktime",
+      "video/x-msvideo",
+      "video/webm",
+    ]);
+    (getMaxVideoSizeBytes as jest.Mock).mockResolvedValue(5000 * 1024 * 1024);
+    (refuseIfOverQuota as jest.Mock).mockResolvedValue(null);
+    jest.spyOn(console, "log").mockImplementation(() => {});
   });
-  
-  it('returns a pre-signed URL for valid input', async () => {
-    // Mock request
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        filename: 'test-video.mp4',
-        contentType: 'video/mp4',
-        filesize: 1024 * 1024, // 1MB
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("returns a pre-signed URL for valid input", async () => {
+    const request = new NextRequest("https://example.com/api/videos/upload", {
+      method: "POST",
+      body: JSON.stringify({
+        filename: "test-video.mp4",
+        contentType: "video/mp4",
+        filesize: 1024 * 1024,
       }),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    const response = await POST(mockRequest);
-    
-    // Verify Supabase session was checked
-    expect(mockSupabaseClient.auth.getSession).toHaveBeenCalled();
-    
-    // Verify createPresignedPost was called with correct parameters
+    });
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(mockGetUser).toHaveBeenCalled();
     expect(createPresignedPost).toHaveBeenCalledWith(
       wasabiClient,
       expect.objectContaining({
         Bucket: WASABI_BUCKET,
-        Key: expect.stringContaining('uploads/test-user-id/'),
+        Key: expect.stringContaining("uploads/test-user-id/"),
         Fields: expect.objectContaining({
-          'Content-Type': 'video/mp4',
+          "Content-Type": "video/mp4",
         }),
-      })
+      }),
     );
-    
-    // Verify response
-    expect(response).toEqual({
+
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
       success: true,
       data: {
         uploadUrl: mockPresignedPost.url,
         fields: mockPresignedPost.fields,
-        key: expect.stringContaining('uploads/test-user-id/'),
+        key: expect.stringContaining("uploads/test-user-id/"),
       },
     });
   });
-  
-  it('returns 401 when user is not authenticated', async () => {
-    // Mock unauthenticated session
-    mockSupabaseClient.auth.getSession.mockResolvedValueOnce({
-      data: { session: null },
+
+  it("returns 401 when user is not authenticated", async () => {
+    mockGetUser.mockResolvedValueOnce({data: {user: null}});
+
+    const request = new NextRequest("https://example.com/api/videos/upload", {
+      method: "POST",
+      body: JSON.stringify({}),
     });
-    
-    // Mock request
-    const mockRequest = {
-      json: jest.fn(),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      { success: false, error: { code: 'unauthorized', message: 'Authentication required' } },
-      { status: 401 }
-    );
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(body).toEqual({
+      success: false,
+      error: {code: "unauthorized", message: "Authentication required"},
+    });
   });
-  
-  it('validates required fields', async () => {
-    // Mock request with missing fields
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        filename: 'test-video.mp4',
-        // Missing contentType and filesize
+
+  it("validates required fields", async () => {
+    const request = new NextRequest("https://example.com/api/videos/upload", {
+      method: "POST",
+      body: JSON.stringify({
+        filename: "test-video.mp4",
       }),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      { success: false, error: { code: 'validation_error', message: 'Missing required fields' } },
-      { status: 400 }
-    );
+    });
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body).toEqual({
+      success: false,
+      error: {code: "validation_error", message: "Missing required fields"},
+    });
   });
-  
-  it('validates file type', async () => {
-    // Mock request with invalid file type
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        filename: 'test-document.pdf',
-        contentType: 'application/pdf',
+
+  it("validates file type", async () => {
+    const request = new NextRequest("https://example.com/api/videos/upload", {
+      method: "POST",
+      body: JSON.stringify({
+        filename: "test-document.pdf",
+        contentType: "application/pdf",
         filesize: 1024 * 1024,
       }),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        success: false,
-        error: expect.objectContaining({
-          code: 'validation_error',
-          message: expect.stringContaining('Invalid file type'),
-        }),
-      }),
-      { status: 400 }
-    );
+    });
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.success).toBe(false);
+    expect(body.error.code).toBe("validation_error");
+    expect(body.error.message).toEqual(expect.stringContaining("Invalid file type"));
   });
-  
-  it('validates file size', async () => {
-    // Mock request with file too large
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        filename: 'large-video.mp4',
-        contentType: 'video/mp4',
-        filesize: 6000 * 1024 * 1024, // 6,000MB (exceeds 5,000MB limit)
+
+  it("validates file size", async () => {
+    const request = new NextRequest("https://example.com/api/videos/upload", {
+      method: "POST",
+      body: JSON.stringify({
+        filename: "large-video.mp4",
+        contentType: "video/mp4",
+        filesize: 6000 * 1024 * 1024,
       }),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        success: false,
-        error: expect.objectContaining({
-          code: 'validation_error',
-          message: expect.stringContaining('File too large'),
-        }),
-      }),
-      { status: 400 }
-    );
+    });
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.success).toBe(false);
+    expect(body.error.code).toBe("validation_error");
+    expect(body.error.message).toEqual(expect.stringContaining("File too large"));
   });
-  
-  it('handles errors during URL generation', async () => {
-    // Mock createPresignedPost to throw an error
-    (createPresignedPost as jest.Mock).mockRejectedValueOnce(new Error('S3 error'));
-    
-    // Mock request
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        filename: 'test-video.mp4',
-        contentType: 'video/mp4',
+
+  it("handles errors during URL generation", async () => {
+    (createPresignedPost as jest.Mock).mockRejectedValueOnce(new Error("S3 error"));
+    jest.spyOn(console, "error").mockImplementation(() => {});
+
+    const request = new NextRequest("https://example.com/api/videos/upload", {
+      method: "POST",
+      body: JSON.stringify({
+        filename: "test-video.mp4",
+        contentType: "video/mp4",
         filesize: 1024 * 1024,
       }),
-    } as unknown as NextRequest;
-    
-    // Mock console.error to prevent test output pollution
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      { success: false, error: { code: 'server_error', message: 'Failed to create upload URL' } },
-      { status: 500 }
-    );
-    
-    // Verify error was logged
+    });
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body).toEqual({
+      success: false,
+      error: {code: "server_error", message: "Failed to create upload URL"},
+    });
     expect(console.error).toHaveBeenCalled();
   });
 });

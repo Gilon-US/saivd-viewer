@@ -88,33 +88,38 @@ Facts
       header with the new one (_reference/pages/HEADER.md). Links: Dashboard, Profile, Preferences. No creator
       library link in the top bar. Studio opens Binding Studio; account menu has Settings and Log out, signed-in
       artists only (Andrew, Dec 16).
-- [ ] 1b. Dashboard: the existing My Media page (/artists/videos and /artists/images), restyled and extended,
-      not a new page. Keep everything that works today. Reference: _reference/pages/DASHBOARD.md.
-      Outline CTA is "Add from Studio" (opens Binding Studio), also the empty-Library call
-      to action for a new artist (Andrew, Dec 16).
-      Real data: the pieces already in the viewer. Needs from Elon: nothing for the restyle.
-- [ ] 1c. Profile: the artist's public portfolio page. Reference: _reference/pages/PROFILE.md.
-      Build at /artists/profile/[handle] with sample profile fields from _sample/profile.ts and the artist's
-      real viewer pieces. Needs from Elon: where profile fields live on the viewer side; opening this route
-      to signed-out visitors (middleware). Until then it shows only when signed in.
-- [ ] 1d. Profile editor: /artists/profile/edit. Reference: _reference/pages/PROFILE_EDITOR.md. UI only until
-      Elon confirms where profile fields are saved; "Preview: changes aren't saved yet." No photo upload: the
-      photo comes from the live portrait capture on the creator side.
-- [ ] 1e. Work page: one piece, owner only. /artists/work/video/[id] and /artists/work/image/[id].
-      Reference: _reference/pages/WORK_PAGE.md. Player, registration record, the piece's links with their
-      limits, remove from viewer. Needs from Elon: the link and limit backend (end date, view count, revoke)
-      and the stuck-playback fix. Link limits are UI only until then.
-- [ ] 1f. Claim page restyle: the existing /artists/upload with its claim-link tab. Look and wording only;
-      don't change how claiming works. Reference: _reference/pages/CLAIM.md.
-- [ ] 1g. Preferences restyle: the existing /artists/preferences (QR position). Look and wording only.
-      Reference: _reference/pages/PREFERENCES.md. The QR display options list is Andrew's to-do with Elon;
-      don't add options until that's agreed.
+- [x] 1b. (PR #23) Library: the existing My Media page (/artists/videos and /artists/images), restyled and
+      extended, not a new page. Later Library layout PRs: #25, #26, #27, #29, #30. The page is named Library.
+      Outline CTA opens Binding Studio. Real data: the pieces already in the viewer. The shared list hooks
+      still return only the first 20 videos and 20 images (open item; PR #24).
+- [x] 1c. (PR #31) Profile: the artist's portfolio page at /artists/profile/[handle]. Later layout and Follow
+      PRs: #39, #46. Signed-in owner only today. Public Profile without login is still open (needs Elon:
+      profile fields on the viewer side, and middleware).
+- [x] 1d. (PR #34) Profile editor: /artists/profile/edit. Preview only. "Preview: changes aren't saved yet."
+      No photo upload: the photo comes from the live portrait capture on the creator side.
+- [x] 1e. (PR #35) Work page: one piece, owner only. /artists/work/video/[id] and /artists/work/image/[id].
+      Player, registration record, the piece's links, remove from viewer. Link limits stay UI only until
+      Elon ships the link and limit backend.
+- [x] 1f. (PR #36) Claim page restyle: /artists/upload with its claim-link tab. Look and wording only.
+      Copy-progress screen: PR #45.
+- [x] 1g. (PR #37) Preferences restyle: /artists/preferences (QR position). Look and wording only.
+      Preferences link in the account menu: PR #42. The QR display options list is still Andrew's to-do
+      with Elon.
+- [x] Discover. (PR #40) /artists/discover.
+- [x] Pricing. (PR #44) /artists/pricing.
 
 ### 2. Validation page look (Elon's routes)
 - [ ] 2a. ASK ANDREW FIRST. /v/[id] and /i/[id] are outside src/app/artists, so the artists-only check blocks
       edits there. Build the new look as a screen component in src/app/artists/_viewer/ValidationScreen.tsx
       that takes its data through props, preview it signed in at /artists/preview/validation/[id], and hand
-      it to Elon to mount. Reference: _reference/pages/VALIDATION.md.
+      it to Elon to mount. Reference: _reference/pages/VALIDATION.md. Still open: Validation page look.
+
+### Open items (on main, not done)
+- Public Profile without login. /artists/profile/[handle] still needs a signed-in owner. Opening it to
+  signed-out visitors needs Elon (profile fields on the viewer side, and middleware).
+- Validation page look (item 2a).
+- Library limited to the first 20 videos and 20 images. The shared hooks default to limit 20. PR #24
+  (hooks and API, outside this folder) is still open.
 
 ### 3. Later (not now)
 - Public discovery home, licensing request page, "Join as an artist" page, report a copy, takedown kit,

@@ -1,3 +1,5 @@
+import {displayFileName} from "@/lib/display-file-name";
+
 export type ImageFingerprint = {
   filename: string;
   file_size?: number | string | null;
@@ -28,5 +30,6 @@ export function sameLibraryVideo(filename: string, existing: LibraryName[]): boo
 
 export function duplicateLibraryMessage(kind: "image" | "video", filename: string): string {
   const library = kind === "image" ? "My Images" : "My Videos";
-  return `You already have a file named "${filename}" in ${library}. Enter a different name, or cancel.`;
+  const shown = displayFileName(filename);
+  return `You already have a file named "${shown}" in ${library}. Enter a different name, or cancel.`;
 }

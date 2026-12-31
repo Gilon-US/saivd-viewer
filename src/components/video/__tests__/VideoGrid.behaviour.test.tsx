@@ -61,7 +61,7 @@ describe("VideoGrid behaviour", () => {
       json({success: true, data: {playbackUrl: "https://play.example/x.mp4", sourceDisplayAspect: 0.5625}}),
     );
     setup();
-    fireEvent.click(screen.getByAltText("clip.mp4 - Preview"));
+    fireEvent.click(screen.getByAltText("clip - Preview"));
     await screen.findByTestId("player");
     expect(global.fetch).toHaveBeenCalledWith("/api/videos/v1/play?variant=original");
     expect(playerProps).toMatchObject({
@@ -77,7 +77,7 @@ describe("VideoGrid behaviour", () => {
   it("falls back to the list URL when the play endpoint fails", async () => {
     (global.fetch as jest.Mock).mockRejectedValue(new Error("down"));
     setup();
-    fireEvent.click(screen.getByAltText("clip.mp4 - Preview"));
+    fireEvent.click(screen.getByAltText("clip - Preview"));
     await screen.findByTestId("player");
     expect(playerProps).toMatchObject({videoUrl: "https://list.example/clip.mp4", displayAspectRatio: 1.5});
   });
@@ -96,7 +96,7 @@ describe("VideoGrid behaviour", () => {
   it("deletes after confirmation and refreshes", async () => {
     (global.fetch as jest.Mock).mockResolvedValue(json({success: true}));
     setup();
-    fireEvent.click(screen.getByTitle('Delete "clip.mp4"'));
+    fireEvent.click(screen.getByTitle('Delete "clip"'));
     fireEvent.click(await screen.findByRole("button", {name: "Delete Video"}));
     await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
     expect(global.fetch).toHaveBeenCalledWith("/api/videos/v1", {method: "DELETE"});
@@ -106,7 +106,7 @@ describe("VideoGrid behaviour", () => {
     (global.fetch as jest.Mock).mockResolvedValue(json({success: false, error: {message: "nope"}}, false));
     jest.spyOn(console, "error").mockImplementation(() => {});
     setup();
-    fireEvent.click(screen.getByTitle('Delete "clip.mp4"'));
+    fireEvent.click(screen.getByTitle('Delete "clip"'));
     fireEvent.click(await screen.findByRole("button", {name: "Delete Video"}));
     await waitFor(() =>
       expect(toastFn).toHaveBeenCalledWith(expect.objectContaining({title: "Delete failed", description: "nope"})),
