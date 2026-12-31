@@ -739,9 +739,12 @@ export function ArtistProfile({handle}: {handle: string}) {
                 Bind it on Saivd before you post it. Your name and the date are bound to the exact file.
               </p>
             </div>
-            <Link href="/artists/upload" className={styles.pitchLink}>
+            <a
+              href="mailto:andrew@saivd.io?subject=Joining%20Saivd%20for%20Artists"
+              className={styles.pitchLink}
+            >
               Join as an artist →
-            </Link>
+            </a>
           </div>
         </div>
       </section>
