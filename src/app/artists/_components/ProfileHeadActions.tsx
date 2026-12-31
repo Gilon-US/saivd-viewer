@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import {FollowArtist} from "./follow/FollowArtist";
 import styles from "./artist-profile.module.css";
+
+const STUDIO_URL = "https://creator.saivd.io/artists/dashboard";
+const CREATOR_EDIT_PROFILE_HREF = `${new URL(STUDIO_URL).origin}/artists/profile/edit`;
 
 export function ProfileHeadActions({
   isOwner,
@@ -34,9 +36,9 @@ export function ProfileHeadActions({
           <button type="button" className={`${styles.btn} ${styles.btnGhost}`} onClick={onShare}>
             Share profile
           </button>
-          <Link href="/artists/profile/edit" className={`${styles.btn} ${styles.btnGhost}`}>
+          <a href={CREATOR_EDIT_PROFILE_HREF} className={`${styles.btn} ${styles.btnGhost}`}>
             Edit profile
-          </Link>
+          </a>
         </div>
       ) : (
         <div className={`${styles.actionRow} ${styles.actionRowSingle}`}>
