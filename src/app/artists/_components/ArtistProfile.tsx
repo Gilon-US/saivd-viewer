@@ -13,7 +13,7 @@ import {ProfileHeadActions} from "./ProfileHeadActions";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-profile.module.css";
 import {displayFileName} from "@/lib/utils";
-import {knownAspectFromDimensions, useThumbAspect} from "./libraryThumbAspect";
+import {knownAspect, knownAspectFromDimensions, useThumbAspect} from "./libraryThumbAspect";
 
 const PAGE_SIZES = [10, 20, 50] as const;
 type PageSize = (typeof PAGE_SIZES)[number];
@@ -129,20 +129,17 @@ function imageThumb(image: ImageRecord): string | null {
 
 function ProfileWorkTile({tile}: {tile: WorkTile}) {
   const imageTile = tile.kind === "image";
-  const thumb = useThumbAspect(imageTile ? tile.thumbAspect : null);
+  const thumb = useThumbAspect(tile.thumbAspect);
   return (
     <Link
       href={imageTile ? `/i/${tile.id}` : `/v/${tile.id}`}
       className={styles.tile}
       aria-label={imageTile ? `Open image ${tile.title}` : `Open video ${tile.title}`}
     >
-      <span
-        className={imageTile ? `${styles.thumb} ${styles.thumbNatural}` : styles.thumb}
-        style={imageTile ? thumb.style : undefined}
-      >
+      <span className={`${styles.thumb} ${styles.thumbNatural}`} style={thumb.style}>
         {tile.thumbSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={tile.thumbSrc} alt="" onLoad={imageTile ? thumb.onImgLoad : undefined} />
+          <img src={tile.thumbSrc} alt="" onLoad={thumb.onImgLoad} />
         ) : null}
         <span className={styles.kind} aria-hidden="true">
           {tile.kind === "video" ? <PlayKindIcon /> : <ImageKindIcon />}
@@ -437,7 +434,7 @@ export function ArtistProfile({handle}: {handle: string}) {
           kind: "video" as const,
           title: displayTitle(extras),
           thumbSrc: videoThumb(video),
-          thumbAspect: null,
+          thumbAspect: knownAspect(video.source_display_aspect),
           durationLabel: formatDurationSeconds(extras.duration),
           sortDate: video.upload_date || "",
         };

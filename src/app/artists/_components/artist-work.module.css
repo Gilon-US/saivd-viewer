@@ -83,7 +83,14 @@
 }
 
 .stageVideo {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--work-video-ar, 16 / 9);
+  width: min(100%, calc(80vh * var(--work-video-ar, 16 / 9)));
+  max-height: 80vh;
+  margin-inline: auto;
+}
+
+.stageVideo video {
+  object-fit: contain !important;
 }
 
 .stageImage {
