@@ -3,7 +3,7 @@ import {ReactNode} from "react";
 
 export const metadata: Metadata = {
   title: "Work | Saivd for Artists",
-  description: "One sealed image on Saivd.",
+  description: "One bound image on Saivd.",
 };
 
 export default function ArtistWorkImageLayout({children}: {children: ReactNode}) {
