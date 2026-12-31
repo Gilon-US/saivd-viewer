@@ -27,7 +27,7 @@ export const pricingContent = {
     "Provenance stays with the original.",
   ],
   storageLabel: "Storage",
-  minutesLabel: "Watermarking",
+  minutesLabel: "Binding",
   licensingLabel: "Licensing",
   popularLabel: "Most popular",
   memberLine: "Just here to watch and follow? Join free as a Member, with no ID check.",
@@ -35,7 +35,7 @@ export const pricingContent = {
   includesHeading: "Every Artist account includes",
   includes: [
     "Live selfie and ID check at sign-up",
-    "Sealed and dated originals",
+    "Bound and dated originals",
     "Public Profile",
     "Share links from the viewer",
   ],

@@ -706,7 +706,7 @@ function MediaListRow({
         <ArtistLibraryToggle kind={libraryKind} workId={workId} labelClassName="hidden sm:inline" />
       </div>
       {canShare ? (
-        <span className={cn("hidden shrink-0 sm:inline", watermarkedChipClass)}>watermarked</span>
+        <span className={cn("hidden shrink-0 sm:inline", watermarkedChipClass)}>bound</span>
       ) : null}
       {canShare ? (
         <button
@@ -799,7 +799,7 @@ function CompactTile({
           )}
         </button>
         {watermarked ? (
-          <span className={cn("absolute top-1.5 right-1.5", watermarkedChipClass)}>watermarked</span>
+          <span className={cn("absolute top-1.5 right-1.5", watermarkedChipClass)}>bound</span>
         ) : null}
       </div>
       <p className="truncate px-1.5 py-1.5 text-xs text-(--saivd-steel-deep)" title={shownName}>

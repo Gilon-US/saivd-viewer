@@ -78,7 +78,7 @@ export default function ArtistUploadPage() {
         <ArtistEyebrow>Library</ArtistEyebrow>
         <h1 className={styles.title}>Bring a piece over</h1>
         <p className={styles.intro}>
-          Paste the one-time link from Studio. The watermarked copy comes over. The unwatermarked file
+          Paste the one-time link from Studio. The bound copy comes over. The unbound file
           stays in Studio.
         </p>
       </div>

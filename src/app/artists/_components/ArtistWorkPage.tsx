@@ -350,8 +350,8 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
             </span>
             <div className={styles.headText}>
               <h1 className={styles.title}>{title}</h1>
-              <p className={styles.seal}>Sealed by {artist} on {sealDate}</p>
-              <p className={styles.seal}>Exact match to the sealed original</p>
+              <p className={styles.seal}>Bound by {artist} on {sealDate}</p>
+              <p className={styles.seal}>Exact match to the bound original</p>
               <p className={styles.seal}>On record with Saivd since {sealDate}</p>
             </div>
           </div>
@@ -428,14 +428,14 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
         </section>
 
         <section className={styles.card}>
-          <ArtistEyebrow className={styles.cardEyebrow}>Seal record</ArtistEyebrow>
+          <ArtistEyebrow className={styles.cardEyebrow}>Bind record</ArtistEyebrow>
           <dl className={styles.facts}>
             <div className={styles.fact}>
-              <dt>Sealed by</dt>
+              <dt>Bound by</dt>
               <dd>{artist}</dd>
             </div>
             <div className={styles.fact}>
-              <dt>Sealed on</dt>
+              <dt>Bound on</dt>
               <dd>{sealDate}</dd>
             </div>
             <div className={styles.fact}>
@@ -448,7 +448,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
             </div>
           </dl>
           <p className={styles.scope}>
-            What plays here is the file {artist} sealed. Copies posted elsewhere aren&apos;t checked.
+            What plays here is the file {artist} bound. Copies posted elsewhere aren&apos;t checked.
           </p>
         </section>
 

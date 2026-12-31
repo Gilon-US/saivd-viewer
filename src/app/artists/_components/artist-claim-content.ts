@@ -3,7 +3,7 @@
 export const claimContent = {
   eyebrow: "Library",
   title: "Add to Library",
-  intro: "This piece comes over from Studio. The unwatermarked file stays in Studio.",
+  intro: "This piece comes over from Studio. The unbound file stays in Studio.",
   loading: "Loading…",
   expired: "This link has expired. Make a new one in Studio.",
   errorFallback: "This link could not be opened. Make a new one in Studio.",
@@ -23,5 +23,5 @@ export const claimContent = {
 } as const;
 
 export function sealedByLine(artist: string, sealedOn: string | null) {
-  return sealedOn ? `Sealed by ${artist} on ${sealedOn}` : `Sealed by ${artist}`;
+  return sealedOn ? `Bound by ${artist} on ${sealedOn}` : `Bound by ${artist}`;
 }

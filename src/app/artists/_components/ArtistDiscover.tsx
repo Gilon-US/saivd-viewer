@@ -44,7 +44,7 @@ const c = {
   all: "All",
   filterByCategory: "Filter by category",
   sortLabel: "Sort",
-  sortWatermarked: "Most recently watermarked",
+  sortWatermarked: "Most recently bound",
   sortRegistered: "Most recently registered",
   joinTitle: "Bind your work to your name.",
   joinHighlight: "Start with one clip.",
