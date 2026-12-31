@@ -202,9 +202,10 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
   const validationPath = kind === "image" ? `/i/${id}` : `/v/${id}`;
 
   const titledVideo = videoState.video as TitledVideo | null;
-  const title = displayFileName(kind === "video" ? videoState.video?.filename : imageState.image?.filename);
-  const snippetTitle =
-    kind === "video" ? workTitle(titledVideo) : workTitle(imageState.image);
+  const filename = displayFileName(
+    kind === "video" ? videoState.video?.filename : imageState.image?.filename,
+  );
+  const title = kind === "video" ? workTitle(titledVideo) : workTitle(imageState.image);
   const sealedAt = kind === "video" ? videoState.video?.upload_date : imageState.image?.created_at;
   const loading =
     !initialized ||
@@ -246,7 +247,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
     if (kind !== "video" || !titledVideo) return;
     const snippet = videoEmbedSnippet({
       id,
-      title: snippetTitle,
+      title,
       artist,
       aspect: titledVideo.source_display_aspect,
     });
@@ -314,7 +315,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
     );
   }
 
-  if (loadError || missing || !title || !sealedAt) {
+  if (loadError || missing || !title || !filename || !sealedAt) {
     return (
       <div className={styles.page}>
         <div className={styles.container}>
@@ -440,7 +441,7 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
             </div>
             <div className={styles.fact}>
               <dt>File</dt>
-              <dd>{title}</dd>
+              <dd>{filename}</dd>
             </div>
             <div className={styles.fact}>
               <dt>Record ID</dt>
