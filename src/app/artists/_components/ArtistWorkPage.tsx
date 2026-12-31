@@ -19,6 +19,7 @@ import {PreviewLine} from "./PreviewLine";
 import {SaivdStamp} from "./SaivdStamp";
 import styles from "./artist-work.module.css";
 import {displayFileName} from "@/lib/utils";
+import {knownAspect, positiveAspect} from "./libraryThumbAspect";
 
 const FETCH_LIMIT = 100;
 
@@ -297,7 +298,17 @@ export function ArtistWorkPage({kind, id}: {kind: WorkKind; id: string}) {
       <div className={`${styles.container} ${styles.body}`}>
         <section>
           {kind === "video" ? (
-            <div className={`${styles.stage} ${styles.stageVideo}`}>
+            <div
+              className={`${styles.stage} ${styles.stageVideo}`}
+              style={{
+                ["--work-video-ar" as string]: String(
+                  positiveAspect(
+                    knownAspect(videoActions.videoPlayer.displayAspectRatio) ??
+                      knownAspect(videoState.video?.source_display_aspect),
+                  ),
+                ),
+              }}
+            >
               {videoActions.videoPlayer.videoUrl ? (
                 <VideoPlayer
                   videoUrl={videoActions.videoPlayer.videoUrl}
