@@ -13,6 +13,7 @@ import {ProfileHeadActions} from "./ProfileHeadActions";
 import {SaivdMark} from "./SaivdWordmark";
 import styles from "./artist-profile.module.css";
 import {displayFileName} from "@/lib/utils";
+import {knownAspectFromDimensions, useThumbAspect} from "./libraryThumbAspect";
 
 const PAGE_SIZES = [10, 20, 50] as const;
 type PageSize = (typeof PAGE_SIZES)[number];
@@ -31,6 +32,7 @@ type WorkTile = {
   kind: "video" | "image";
   title: string;
   thumbSrc: string | null;
+  thumbAspect: number | null;
   durationLabel: string | null;
   sortDate: string;
 };
@@ -42,6 +44,8 @@ type VideoExtras = Video & {
 
 type ImageExtras = ImageRecord & {
   title?: string | null;
+  width?: number | null;
+  height?: number | null;
 };
 
 function trimUrl(value: string | null | undefined): string | null {
@@ -121,6 +125,33 @@ function videoThumb(video: Video): string | null {
 
 function imageThumb(image: ImageRecord): string | null {
   return image.processed_url || image.original_url || null;
+}
+
+function ProfileWorkTile({tile}: {tile: WorkTile}) {
+  const imageTile = tile.kind === "image";
+  const thumb = useThumbAspect(imageTile ? tile.thumbAspect : null);
+  return (
+    <Link
+      href={imageTile ? `/i/${tile.id}` : `/v/${tile.id}`}
+      className={styles.tile}
+      aria-label={imageTile ? `Open image ${tile.title}` : `Open video ${tile.title}`}
+    >
+      <span
+        className={imageTile ? `${styles.thumb} ${styles.thumbNatural}` : styles.thumb}
+        style={imageTile ? thumb.style : undefined}
+      >
+        {tile.thumbSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={tile.thumbSrc} alt="" onLoad={imageTile ? thumb.onImgLoad : undefined} />
+        ) : null}
+        <span className={styles.kind} aria-hidden="true">
+          {tile.kind === "video" ? <PlayKindIcon /> : <ImageKindIcon />}
+        </span>
+        {tile.durationLabel ? <span className={styles.dur}>{tile.durationLabel}</span> : null}
+      </span>
+      <span className={styles.tileTitle}>{tile.title}</span>
+    </Link>
+  );
 }
 
 function IdCheckMark() {
@@ -406,6 +437,7 @@ export function ArtistProfile({handle}: {handle: string}) {
           kind: "video" as const,
           title: displayTitle(extras),
           thumbSrc: videoThumb(video),
+          thumbAspect: null,
           durationLabel: formatDurationSeconds(extras.duration),
           sortDate: video.upload_date || "",
         };
@@ -419,14 +451,18 @@ export function ArtistProfile({handle}: {handle: string}) {
   const imageTiles = useMemo((): WorkTile[] => {
     let mapped = images
       .filter((image) => libraryImageIds.has(image.id))
-      .map((image) => ({
-        id: image.id,
-        kind: "image" as const,
-        title: displayTitle(image as ImageExtras),
-        thumbSrc: imageThumb(image),
-        durationLabel: null,
-        sortDate: image.created_at || "",
-      }));
+      .map((image) => {
+        const extras = image as ImageExtras;
+        return {
+          id: image.id,
+          kind: "image" as const,
+          title: displayTitle(extras),
+          thumbSrc: imageThumb(image),
+          thumbAspect: knownAspectFromDimensions(extras.width, extras.height),
+          durationLabel: null,
+          sortDate: image.created_at || "",
+        };
+      });
     if (sort === "title") {
       mapped = [...mapped].sort((a, b) => titleSortKey(a.title).localeCompare(titleSortKey(b.title)));
     } else if (sort === "oldest") {
@@ -688,26 +724,7 @@ export function ArtistProfile({handle}: {handle: string}) {
               ) : (
                 <div className={styles.grid}>
                   {filteredTiles.map((tile) => (
-                    <Link
-                      key={`${tile.kind}-${tile.id}`}
-                      href={tile.kind === "image" ? `/i/${tile.id}` : `/v/${tile.id}`}
-                      className={styles.tile}
-                      aria-label={
-                        tile.kind === "video" ? `Open video ${tile.title}` : `Open image ${tile.title}`
-                      }
-                    >
-                      <span className={styles.thumb}>
-                        {tile.thumbSrc ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={tile.thumbSrc} alt="" />
-                        ) : null}
-                        <span className={styles.kind} aria-hidden="true">
-                          {tile.kind === "video" ? <PlayKindIcon /> : <ImageKindIcon />}
-                        </span>
-                        {tile.durationLabel ? <span className={styles.dur}>{tile.durationLabel}</span> : null}
-                      </span>
-                      <span className={styles.tileTitle}>{tile.title}</span>
-                    </Link>
+                    <ProfileWorkTile key={`${tile.kind}-${tile.id}`} tile={tile} />
                   ))}
                 </div>
               )}
