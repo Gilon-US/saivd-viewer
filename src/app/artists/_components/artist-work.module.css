@@ -137,6 +137,13 @@
   min-width: 0;
 }
 
+.shareActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .shareUrl {
   margin: 0;
   font-family: var(--saivd-font-mono);
